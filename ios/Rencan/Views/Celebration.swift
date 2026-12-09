@@ -80,15 +80,14 @@ extension Celebration {
         let standing = judgement.standing
         let isMajor = judgement.outcome == .majorBreakthrough
         let days = Formulas.durTxt(days: judgement.daysSincePrevious ?? 0)
+        let levelUp = levelUpText(judgement, move: move)
         return Celebration(
             heading: isMajor ? "大境界突破" : "境界突破",
             portrait: RencanPortrait.name(
                 realmIndex: standing.realmIndex, sex: sex, style: style
             ),
             title: standing.realm.name, stage: Tables.stages[standing.stageIndex],
-            lines: [
-                "距上一階 " + days, standing.realm.summary, levelUpText(judgement, move: move), note
-            ],
+            lines: ["距上一階 " + days, standing.realm.summary, levelUp, note],
             particleCount: isMajor ? 240 : 140
         )
     }

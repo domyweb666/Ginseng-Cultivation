@@ -304,7 +304,9 @@ final class CultivationHistoryTests: XCTestCase {
 
     func test現在的修為跟最後一筆突破走的是同一趟() throws {
         let body = [weighing(70, bodyFat: 18, on: "2026-02-01")]
-        let lifts = [lift(.squat, kg: 60, on: "2026-02-10"), lift(.bench, kg: 40, on: "2026-02-11")]
+        let squat = lift(.squat, kg: 60, on: "2026-02-10")
+        let bench = lift(.bench, kg: 40, on: "2026-02-11")
+        let lifts = [squat, bench]
         let total = try cultivation(lifts, body).total
         // 道行 20 + 深蹲 150 + 臥推 50 + 體魄 551
         XCTAssertEqual(total, 771)

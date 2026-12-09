@@ -185,8 +185,9 @@ final class WidgetSnapshotTests: XCTestCase {
     }
 
     func test舊版帶公斤數的內容就算讀到也不會丟錯() throws {
-        let old = #"{"realmName":"煉氣","stageName":"中期","isUnstable":false,"#
-            + #""nextLabel":"煉氣後期","kgToNext":0.5,"weekDays":[],"updatedAtMs":1000}"#
+        let head = #"{"realmName":"煉氣","stageName":"中期","isUnstable":false,"#
+        let tail = #""nextLabel":"煉氣後期","kgToNext":0.5,"weekDays":[],"updatedAtMs":1000}"#
+        let old = head + tail
         let made = try WidgetSnapshot.decode(Data(old.utf8))
         XCTAssertNil(made.pointsToNext)
         XCTAssertNil(made.trainDays)
