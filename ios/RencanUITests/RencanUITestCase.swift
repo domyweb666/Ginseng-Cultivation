@@ -163,8 +163,8 @@ extension RencanUITestCase {
         return found ?? query.firstMatch
     }
 
-    /// 等境界碑出現（量過體組成之後，境界頁最上面那張深色卡）。認的是立繪的旁白文字；
-    /// 還沒量過時那張雜役服立繪唸的是別的字，不會認錯。
+    /// 等境界碑出現（有任何一筆紀錄之後，境界頁最上面那張深色卡）。認的是立繪的旁白文字；
+    /// 一筆紀錄都沒有時那張雜役服立繪唸的是別的字，不會認錯。
     @discardableResult
     func seeStele(
         timeout: TimeInterval = 15, file: StaticString = #filePath, line: UInt = #line

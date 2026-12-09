@@ -5,7 +5,7 @@ import XCTest
 final class ShellUITests: RencanUITestCase {
     func test分頁列換頁() {
         launch(["-rencanSeed", "profile"])
-        seeText("還沒量過體組成", timeout: 30)
+        seeText("還沒開始修煉", timeout: 30)
         let tabs = tabButtons
         XCTAssertEqual(
             tabs.allElementsBoundByIndex.map(\.label), ["設定", "境界", "分析"],
@@ -32,14 +32,14 @@ final class ShellUITests: RencanUITestCase {
         shot("設定頁")
 
         openTab("境界")
-        seeText("還沒量過體組成")
+        seeText("還沒開始修煉")
         shot("回到境界頁")
     }
 
     /// 2026-11-18 多米要的：左右滑換頁，分頁列跟著換選中的那格。
     func test左右滑換頁() {
         launch(["-rencanSeed", "profile"])
-        seeText("還沒量過體組成", timeout: 30)
+        seeText("還沒開始修煉", timeout: 30)
         app.swipeLeft()
         XCTAssertTrue(waitUntil(timeout: 5) { self.tabSelected("分析") }, "從境界往左滑沒到分析")
         shot("往左滑到分析")

@@ -2,8 +2,9 @@ import XCTest
 
 @testable import RencanCore
 
-// 境界看最近三次的平均、只升不降（規則在 RealmAverage.swift 檔頭）。
-// 身高 174 的男性：去脂 58.22 是金丹初期、59.64 是金丹中期、60.4032 是金丹中期、57.4 是築基後期。
+// 體魄看最近三次的平均、取歷來最高（規則在 RealmAverage.swift 與 Cultivation.swift 檔頭）。
+// 身高 174 的男性，體魄 =（FFMI − 17.5）× 300 無條件捨去：
+//   去脂 57.4（70 公斤 18%）是 551、58.22（71 公斤 18%）是 632、60.4032（70.4 公斤 14.2%）是 848。
 
 private let heightCm: Double = 174
 
@@ -78,51 +79,44 @@ final class RealmAverageTests: XCTestCase {
         }
     }
 
-    // MARK: 境界碑
+    // MARK: 體魄
 
-    func test量到比較低時境界不降FFMI照這次的數字() throws {
+    func test量到比較低時體魄不降FFMI照這次的數字() throws {
         let high = weighing(70.4, bodyFat: 14.2, on: "2026-03-05")
         let low = weighing(70, bodyFat: 18, on: "2026-04-05")
-        let stele = try XCTUnwrap(try digest([high, low]).stele)
-        XCTAssertEqual(stele.standing.label, "金丹中期")
-        XCTAssertEqual(stele.ffmi, 57.4 / (1.74 * 1.74) + 6.3 * 0.06, accuracy: 1e-9)
-        // 金丹後期要 20.5：(20.5 − 0.378) × 3.0276 = 60.9214；兩次平均 58.9016，還差 2.0198
-        XCTAssertEqual(stele.gap?.nextLabel, "金丹後期")
-        XCTAssertEqual(try XCTUnwrap(stele.gap).leanNeededKg, 2.0198, accuracy: 1e-3)
-        XCTAssertEqual(stele.stagePercent, 2)
-        XCTAssertTrue(stele.hasBreakthrough)
+        let result = try digest([high, low])
+        XCTAssertEqual(result.realm?.cultivation.physiquePoints, 848)
+        XCTAssertEqual(result.realm?.standing.label, "金丹初期")
+        let ffmi = try XCTUnwrap(result.body?.ffmi)
+        XCTAssertEqual(ffmi, 57.4 / (1.74 * 1.74) + 6.3 * 0.06, accuracy: 1e-9)
     }
 
-    func test單次量高了但平均沒到不算突破() throws {
+    func test單次量高了體魄照平均算() throws {
+        // 去脂 58.22 與 60.4032 平均 59.3116：FFMI 19.9683，體魄 740（單看第二次會是 848）
         let first = weighing(71, bodyFat: 18, on: "2026-02-05")
         let spike = weighing(70.4, bodyFat: 14.2, on: "2026-03-05")
         let result = try digest([first, spike])
-        XCTAssertEqual(result.breakthroughs.map(\.label), ["金丹初期"])
-        XCTAssertEqual(result.stele?.standing.label, "金丹初期")
+        XCTAssertEqual(result.breakthroughs.map(\.points), [632, 740])
+        XCTAssertEqual(result.breakthroughs.map(\.label), ["築基後期", "金丹初期"])
+        XCTAssertEqual(result.realm?.cultivation.physiquePoints, 740)
     }
 
-    func test突破過的人體脂超標境界照舊只是根基不穩() throws {
+    func test體脂超標那次不算進體魄境界照舊只標根基不穩() throws {
         let stable = weighing(70, bodyFat: 18, on: "2026-03-05")
         let heavy = weighing(80, bodyFat: 24, on: "2026-04-05")
-        let stele = try XCTUnwrap(try digest([stable, heavy]).stele)
-        XCTAssertEqual(stele.standing.label, "築基後期")
-        XCTAssertEqual(stele.gate, .unstable(overBy: 4))
-        XCTAssertTrue(stele.hasBreakthrough)
+        let result = try digest([stable, heavy])
+        XCTAssertEqual(result.realm?.standing.label, "築基後期")
+        XCTAssertEqual(result.realm?.cultivation.physiquePoints, 551)
+        XCTAssertEqual(result.body?.gate, .unstable(overBy: 4))
     }
 
-    func test體脂從24降到18那次馬上生效不用等平均() throws {
+    func test體脂從24降到18那次馬上算進體魄不用等平均() throws {
         let heavy = weighing(80, bodyFat: 24, on: "2026-03-05")
         let lean = weighing(70, bodyFat: 18, on: "2026-04-05")
         let result = try digest([heavy, lean])
-        XCTAssertEqual(result.stele?.gate, .stable)
-        XCTAssertEqual(result.breakthroughs.map(\.label), ["築基後期"])
-    }
-
-    func test還沒突破過時境界照平均走() throws {
-        let heavy = weighing(80, bodyFat: 24, on: "2026-03-05")
-        let stele = try XCTUnwrap(try digest([heavy]).stele)
-        XCTAssertEqual(stele.standing.label, "金丹中期")
-        XCTAssertFalse(stele.hasBreakthrough)
+        XCTAssertEqual(result.body?.gate, .stable)
+        XCTAssertEqual(result.breakthroughs.map(\.label), ["築基初期", "築基後期"])
+        XCTAssertEqual(result.breakthroughs.map(\.points), [0, 551])
     }
 
     // MARK: 判定
@@ -145,7 +139,8 @@ final class RealmAverageTests: XCTestCase {
             new: fixed, before: [typo], lifts: [], heightCm: heightCm
         )
         XCTAssertEqual(result.outcome, .settled)
-        XCTAssertEqual(result.standing.label, "金丹初期")
+        // 打錯的那筆去脂 77.4 會到元嬰；蓋掉之後只剩 58.22 的 632，築基後期
+        XCTAssertEqual(result.standing.label, "築基後期")
         XCTAssertEqual(result.averageCount, 1)
     }
 }

@@ -1,7 +1,7 @@
 import AppIntents
 import RencanCore
 
-/// Siri／捷徑「問境界」（片 H2，PRD S18）：不開 app，回一句現在的境界、FFMI、距下一期還差多少。
+/// Siri／捷徑「問境界」（片 H2，PRD S18）：不開 app，回一句現在的境界與距下一期還差多少。
 /// 數字從 Digest 拿，跟境界碑同一份算法；句子由 RencanCore 的 SiriReply 組。
 struct RealmStatusIntent: AppIntent {
     static let title: LocalizedStringResource = "問境界"

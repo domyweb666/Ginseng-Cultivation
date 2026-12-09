@@ -1,8 +1,9 @@
 # 上架用：查與填 App Store Connect 上的版本資料（片 J2、J4）。只能手動按「Run workflow」，只准 main。
-# check 只讀不改（ios/ci/asc_release.mjs）；fill、media、submit 會改（ios/ci/asc_publish.mjs）：
+# check 只讀不改（ios/ci/asc_release.mjs）；fill、media、submit、prepare 會改（ios/ci/asc_publish.mjs）：
 #   fill   文字、類別、年齡分級、價格、地區、審核聯絡與備註（資料在 ios/ci/asc_listing.json 與 docs/上架文稿.md）
 #   media  商品頁截圖（ios/ci/store/6.9）與送審錄影（ios/ci/store/review.mp4）
-#   submit 選建置、內購加進送審、送出審核（送出後要等 Apple 審，撤回要到後台按）
+#   submit 選建置、版本加進送審、送出審核（送出後要等 Apple 審，撤回要到後台按）
+#   prepare 被退件後重送：只換建置與送審備註，不送出
 name: 上架資料
 
 on:
@@ -30,7 +31,7 @@ jobs:
     name: 上架資料（${{ inputs.mode }}）
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # 只准從 main 跑，跟 iap.yml 一樣
+    # 只准從 main 跑，分支上沒審過的資料不能碰正式後台
     if: github.ref == 'refs/heads/main'
     steps:
       - uses: actions/checkout@v4

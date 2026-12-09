@@ -8,7 +8,7 @@ struct Celebration: Identifiable, Equatable {
     /// 最上面那行小字：踏入仙途、境界突破、大境界突破、宗門晉升、第一筆修煉、功法突破、
     /// 功法精進、回來修煉。
     let heading: String
-    /// 立繪的資源名；記修煉的慶祝只有宗門晉升有圖。
+    /// 立繪的資源名；記修煉的慶祝只有宗門晉升與境界突破有圖。
     let portrait: String?
     /// 大字：境界名、宗門身分、等級名、引氣入體、精進、出關。
     let title: String
@@ -26,12 +26,15 @@ struct Celebration: Identifiable, Equatable {
 
 extension Celebration {
     /// 記一筆修煉之後要不要放煙火。開練與修煉 +1 回 nil，改用小提示。
-    static func make(for judgement: LiftJudgement, move: Move) -> Celebration? {
+    /// sex 是境界突破那兩種要放立繪用的（2026-12-09 境界改看修為，記修煉也會突破）。
+    static func make(for judgement: LiftJudgement, move: Move, sex: Sex) -> Celebration? {
         let moveText = "\(move.artName)・\(move.name)"
         let daysText = "累計修煉 \(judgement.trainDaysAfter) 天"
         // 不是出關時是空字串，畫面不佔位置。
         let returnText = judgement.isReturn ? "出關後的第一筆" : ""
         switch judgement.outcome {
+        case .breakthrough, .majorBreakthrough:
+            return breakthrough(judgement, move: move, note: returnText, sex: sex)
         case .sectPromotion:
             let extra = promotionText(judgement, move: move)
             return Celebration(
@@ -67,6 +70,24 @@ extension Celebration {
         }
     }
 
+    /// 記修煉讓境界突破：跟量體組成的境界突破同一種畫面（立繪、境界名、期別），內容用存完之後的境界。
+    /// 同一筆也讓功法突破就順便提一句；note 是出關後第一筆的那一句，不是出關時是空字串。
+    private static func breakthrough(
+        _ judgement: LiftJudgement, move: Move, note: String, sex: Sex
+    ) -> Celebration {
+        let standing = judgement.standing
+        let isMajor = judgement.outcome == .majorBreakthrough
+        let days = Formulas.durTxt(days: judgement.daysSincePrevious ?? 0)
+        let levelUp = levelUpText(judgement, move: move)
+        return Celebration(
+            heading: isMajor ? "大境界突破" : "境界突破",
+            portrait: RencanPortrait.name(realmIndex: standing.realmIndex, sex: sex),
+            title: standing.realm.name, stage: Tables.stages[standing.stageIndex],
+            lines: ["距上一階 " + days, standing.realm.summary, levelUp, note],
+            particleCount: isMajor ? 240 : 140
+        )
+    }
+
     /// 記一筆修煉之後的小提示（開練、修煉 +1）。
     static func toast(for judgement: LiftJudgement, move: Move) -> String {
         if judgement.outcome == .firstRecord, let level = judgement.level {
@@ -79,12 +100,9 @@ extension Celebration {
     }
 
     /// 量一次體組成之後要不要放煙火。根基不穩與結算回 nil，改用小提示。
-    static func make(
-        for judgement: MeasurementJudgement, sex: Sex, style: PortraitStyle
-    ) -> Celebration? {
+    static func make(for judgement: MeasurementJudgement, sex: Sex) -> Celebration? {
         let standing = judgement.standing
-        // 境界照最近三次的平均算，慶祝寫那個數字，跟突破紀錄同一個。
-        let ffmi = "FFMI \(Formulas.fmt(judgement.averageFFMI, digits: 2))"
+        // 境界看修為，不再把 FFMI 寫成突破的原因（2026-12-09）；FFMI 在表單預覽與分析頁看得到。
         var lines: [String] = []
         let heading: String
         let particleCount: Int
@@ -92,13 +110,13 @@ extension Celebration {
         case .enteredPath:
             heading = "踏入仙途"
             particleCount = 120
-            lines.append(ffmi + "，修煉從今天開始")
+            lines.append("修煉從今天開始")
         case .breakthrough, .majorBreakthrough:
             let isMajor = judgement.outcome == .majorBreakthrough
             heading = isMajor ? "大境界突破" : "境界突破"
             particleCount = isMajor ? 240 : 140
             let days = Formulas.durTxt(days: judgement.daysSincePrevious ?? 0)
-            lines.append(ffmi + "・距上一階 " + days)
+            lines.append("距上一階 " + days)
         case .unstable, .settled:
             return nil
         }
@@ -108,9 +126,7 @@ extension Celebration {
         }
         return Celebration(
             heading: heading,
-            portrait: RencanPortrait.name(
-                realmIndex: standing.realmIndex, sex: sex, style: style
-            ),
+            portrait: RencanPortrait.name(realmIndex: standing.realmIndex, sex: sex),
             title: standing.realm.name, stage: Tables.stages[standing.stageIndex], lines: lines,
             particleCount: particleCount
         )
@@ -121,16 +137,21 @@ extension Celebration {
         let label = judgement.standing.label
         guard judgement.outcome == .unstable else { return "境界結算：" + label }
         let limit = Formulas.fmt(sex.bodyFatStableThresholdPercent, digits: 0)
-        return "境界結算：\(label)（體脂超過 \(limit)%，暫不認證）"
+        return "境界結算：\(label)（體脂超過 \(limit)%，這次不算進體魄）"
     }
 
     /// 宗門晉升的第二行：同一筆也突破或破紀錄就講那個，沒有就是新身分的說明。
     private static func promotionText(_ judgement: LiftJudgement, move: Move) -> String {
-        if judgement.isLevelUp, let level = judgement.level {
-            return "\(move.artName)也同時突破至\(Tables.levelNames[level])"
-        }
+        let levelUp = levelUpText(judgement, move: move)
+        guard levelUp.isEmpty else { return levelUp }
         guard judgement.gainKg == nil else { return "\(move.artName)也破了紀錄" }
         return judgement.sectAfter.note
+    }
+
+    /// 同一筆也讓功法升了一階時順便提的那一句；沒有就是空字串，畫面不佔位置。
+    private static func levelUpText(_ judgement: LiftJudgement, move: Move) -> String {
+        guard judgement.isLevelUp, let level = judgement.level else { return "" }
+        return "\(move.artName)也同時突破至\(Tables.levelNames[level])"
     }
 
     /// 引氣入體的最後一行。

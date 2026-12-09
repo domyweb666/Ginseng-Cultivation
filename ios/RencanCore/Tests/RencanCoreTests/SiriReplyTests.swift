@@ -4,7 +4,8 @@ import XCTest
 
 // Siri 回的那一句話（組塊 H，PRD S17、S18）。每一種情況一條，整句比對。
 // 記修煉：身高 174 的男性，體重 70 公斤、體脂 18%（跟 JudgementTests 同一筆）。
-// 問境界：體重 70.4、體脂 14.2% 是金丹中期（跟 DigestTests 同一筆）。
+// 問境界：體重 70.4、體脂 14.2% 的體魄是 848，金丹初期（跟 DigestTests 同一筆）。
+// 修為怎麼算出來的看 CultivationTests 檔頭。
 
 private let heightCm: Double = 174
 
@@ -97,8 +98,23 @@ final class SiriLogReplyTests: XCTestCase {
     }
 
     func test第一筆修煉回引氣入體() throws {
+        // 55 公斤是入門：修為 551 + 50 + 10 = 611，還在築基後期
+        let text = try reply(lift(.squat, kg: 55), before: [], measurements: body)
+        XCTAssertEqual(text, "已記下坐馬樁 55 公斤 5 下，引氣入體。估計 1RM 64 公斤，這一組算入門。")
+    }
+
+    func test境界突破回突破到哪一期() throws {
+        // 60 公斤是小成：修為 551 + 150 + 10 = 711，從築基後期到金丹初期
         let text = try reply(lift(.squat, kg: 60), before: [], measurements: body)
-        XCTAssertEqual(text, "已記下坐馬樁 60 公斤 5 下，引氣入體。估計 1RM 70 公斤，這一組算小成。")
+        XCTAssertEqual(
+            text, "已記下坐馬樁 60 公斤 5 下，境界突破到金丹初期。估計 1RM 70 公斤，這一組算小成。"
+        )
+    }
+
+    func test同一個大境界裡的突破也講突破到哪一期() throws {
+        // 沒量過：5 天修為 50，第 6 天 60 到築基中期
+        let text = try reply(lift(.squat, kg: 60), before: squatDays(5), measurements: [])
+        XCTAssertEqual(text, "已記下坐馬樁 60 公斤 5 下，境界突破到築基中期。量過體重才算得出等級。")
     }
 
     func test沒量過體重的第一筆回引氣入體與一句提醒() throws {
@@ -171,73 +187,84 @@ final class SiriLogReplyTests: XCTestCase {
     }
 }
 
-/// 問境界（片 H2）。數字從 Digest 拿，跟境界碑同一份。
+/// 問境界（片 H2）。數字從 Digest 拿，跟境界頁同一份。
 final class SiriRealmReplyTests: XCTestCase {
     private func reply(
-        _ measurements: [MeasurementEntry], sex: Sex? = .male, heightCm: Double? = 174
+        _ measurements: [MeasurementEntry], lifts: [LiftEntry] = [], sex: Sex? = .male,
+        heightCm: Double? = 174
     ) throws -> String {
         let digest = try Digest(
-            measurements: measurements, lifts: [], heightCm: heightCm, sex: sex,
+            measurements: measurements, lifts: lifts, heightCm: heightCm, sex: sex,
             today: "2026-03-11"
         )
         return SiriReply.realmStatus(digest)
     }
 
-    func test金丹中期回境界FFMI與還差幾公斤肌肉() throws {
+    func test回境界修為與離下一期還差多少() throws {
         let text = try reply([weighing(70.4, bodyFat: 14.2, on: "2026-03-05")])
-        XCTAssertEqual(text, "金丹中期，FFMI 20.33，距金丹後期還差 0.5 公斤肌肉。")
+        XCTAssertEqual(text, "金丹初期，修為 848，離金丹中期還差 252。")
     }
 
     func test下一期跨大境界時講新境界的名字() throws {
-        let text = try reply([weighing(73, bodyFat: 15, on: "2026-03-05")])
-        XCTAssertEqual(text, "金丹後期，FFMI 20.87，距元嬰初期還差 0.4 公斤肌肉。")
+        let text = try reply([weighing(70, bodyFat: 18, on: "2026-03-05")])
+        XCTAssertEqual(text, "築基後期，修為 551，離金丹初期還差 149。")
     }
 
-    func testFFMI照最新一筆而境界不降差距看平均() throws {
-        // 前一筆是金丹後期；兩次去脂平均 61.2266，到元嬰初期的 62.4351 還差 1.2
-        let older = weighing(73, bodyFat: 15, on: "2026-01-05")
-        let newer = weighing(70.4, bodyFat: 14.2, on: "2026-03-05")
-        let text = try reply([newer, older])
-        XCTAssertEqual(text, "金丹後期，FFMI 20.33，距元嬰初期還差 1.2 公斤肌肉。")
+    func test修為把道行和功法也算進去() throws {
+        // 體重 70.4 時 60 公斤深蹲是入門 50；三天道行 30；體魄 848
+        let text = try reply([weighing(70.4, bodyFat: 14.2, on: "2025-12-01")], lifts: squatDays(3))
+        XCTAssertEqual(text, "金丹初期，修為 928，離金丹中期還差 172。")
     }
 
-    func test還沒量過回尚未入道() throws {
+    func test只記修煉沒量過也回得出境界() throws {
+        XCTAssertEqual(try reply([], lifts: squatDays(3)), "築基初期，修為 30，離築基中期還差 30。")
+    }
+
+    func test一筆紀錄都沒有回尚未入道() throws {
         XCTAssertEqual(try reply([]), "尚未入道，先量一次體組成。")
     }
 
-    func test還沒填身高或性別請他先打開app() throws {
-        let measurements = [weighing(70.4, bodyFat: 14.2, on: "2026-03-05")]
+    func test一筆紀錄都沒有又沒填身高性別請他先打開app() throws {
         let expected = "還沒填身高和性別，先打開人蔘修煉填一下。"
+        XCTAssertEqual(try reply([], heightCm: nil), expected)
+        XCTAssertEqual(try reply([], sex: nil), expected)
+    }
+
+    func test沒填身高或性別但有紀錄照樣回境界() throws {
+        let measurements = [weighing(70.4, bodyFat: 14.2, on: "2026-03-05")]
+        let expected = "築基初期，修為 0，離築基中期還差 60。"
         XCTAssertEqual(try reply(measurements, heightCm: nil), expected)
         XCTAssertEqual(try reply(measurements, sex: nil), expected)
     }
 
-    func test體脂24回根基不穩與要降到20以下() throws {
+    func test體脂24多一句降到20以下體魄才算() throws {
         let text = try reply([weighing(80, bodyFat: 24, on: "2026-03-05")])
-        XCTAssertEqual(text, "金丹中期，FFMI 20.46。根基不穩，體脂降到 20% 以下境界才生效。")
+        XCTAssertEqual(text, "築基初期，修為 0，離築基中期還差 60。體脂降到 20% 以下，體魄才算進修為。")
     }
 
-    func test突破過的人體脂超標回才能再突破境界照舊() throws {
+    func test以前算過體魄的人體脂超標境界照舊也多那一句() throws {
         let older = weighing(70.4, bodyFat: 14.2, on: "2026-02-05")
         let text = try reply([older, weighing(80, bodyFat: 24, on: "2026-03-05")])
-        XCTAssertEqual(text, "金丹中期，FFMI 20.46。根基不穩，體脂降到 20% 以下才能再突破。")
+        XCTAssertEqual(text, "金丹初期，修為 848，離金丹中期還差 252。體脂降到 20% 以下，體魄才算進修為。")
     }
 
-    func test渡劫後期回已是最高的一期() throws {
-        let top = weighing(90, bodyFat: 11, on: "2026-03-05", leanMassKg: 80)
-        XCTAssertEqual(try reply([top]), "渡劫後期，FFMI 26.80，已是最高的一期。")
+    func test飛升後期回已是最高的一期() throws {
+        // 身高 180 沒有校正項：去脂 325 的 FFMI 是 100.3086，體魄 (100.3086 − 17.5) × 300 = 24842
+        let top = weighing(400, bodyFat: 11, on: "2026-03-05", leanMassKg: 325)
+        XCTAssertEqual(try reply([top], heightCm: 180), "飛升後期，修為 24842，已是最高的一期。")
     }
 
-    func test女性用女性的境界與還差幾公斤() throws {
+    func test女性的體魄先換成男性等值() throws {
+        // 身高 160、去脂 46：體魄 1317（FemaleTests 有算式）
         let measurement = weighing(60, bodyFat: 23, on: "2026-03-05", leanMassKg: 46)
         let text = try reply([measurement], sex: .female, heightCm: 160)
-        XCTAssertEqual(text, "元嬰中期，FFMI 19.23，距元嬰後期還差 0.2 公斤肌肉。")
+        XCTAssertEqual(text, "金丹中期，修為 1317，離金丹後期還差 333。")
     }
 
-    func test女性體脂28回根基不穩與要降到27以下() throws {
+    func test女性體脂28多一句降到27以下體魄才算() throws {
         let measurement = weighing(60, bodyFat: 28, on: "2026-03-05", leanMassKg: 46)
         let text = try reply([measurement], sex: .female, heightCm: 160)
-        XCTAssertEqual(text, "元嬰中期，FFMI 19.23。根基不穩，體脂降到 27% 以下境界才生效。")
+        XCTAssertEqual(text, "築基初期，修為 0，離築基中期還差 60。體脂降到 27% 以下，體魄才算進修為。")
     }
 
     func test資料壞掉時回讀不出來與原因() {

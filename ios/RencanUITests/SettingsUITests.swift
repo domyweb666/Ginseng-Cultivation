@@ -1,6 +1,6 @@
 import XCTest
 
-// 設定頁「身體」以下：提醒、一般、資料（匯出、匯入、清除所有資料）、購買、支援、關於與頁尾。
+// 設定頁「身體」以下：提醒、一般、資料（匯出、匯入、清除所有資料）、支援、關於與頁尾。
 // 2026-11-19 照蔬菜家族共用規格重排，後面幾區用 VeggieKit 的共用元件。
 // 都從 `-rencanSeed demo` 起手：身高 174、男，三筆量測、十三筆修煉（UITestSupport.demoLifts）。
 // UI 測試模式下通知不碰系統、問權限一律當允許，所以提醒開關打得開。
@@ -97,7 +97,7 @@ final class SettingsOverviewUITests: RencanUITestCase {
     /// 每一區都在。設定頁不是懶載入，捲到哪裡都找得到，所以放在截完圖之後才查。
     /// 匯入要過系統的檔案選擇器，不測，只確認那一列在。
     private func checkSections() {
-        for title in ["身體", "提醒", "一般", "資料", "購買", "支援", "關於"] {
+        for title in ["身體", "提醒", "一般", "資料", "支援", "關於"] {
             waitForText(title)
         }
         require(element(id: "reminder-toggle"), "「每月量測提醒」開關")
@@ -108,7 +108,6 @@ final class SettingsOverviewUITests: RencanUITestCase {
         require(element(id: "settings-export"), "「匯出資料」那一列")
         require(element(id: "settings-import"), "「匯入資料」那一列")
         require(element(id: "settings-erase-all"), "「清除所有資料」那一列")
-        require(element(id: "settings-restore"), "「恢復購買」那一列")
         require(element(id: "settings-feedback"), "「意見回饋」那一列")
         require(element(id: "settings-share"), "「分享給朋友」那一列")
         require(element(id: "about-family"), "「蔬菜家族的其他 app」那一列")
@@ -215,7 +214,7 @@ final class SettingsEraseUITests: RencanUITestCase {
         XCTAssertTrue(isGone, "按了「取消」，確認視窗還在")
         backToRealmFromSettings()
         seeStele()
-        requireVisible(anyElements(containing: "FFMI 20.33"), "取消之後還在的 FFMI 20.33")
+        requireVisible(anyElements(containing: "體脂 14.2%"), "取消之後還在的體脂 14.2%")
         shot("取消之後境界頁紀錄還在")
 
         openTab("設定")
@@ -226,7 +225,7 @@ final class SettingsEraseUITests: RencanUITestCase {
         // 清完畫面整個換成第一次打開那頁（不跳小提示：提示掛在分頁上，分頁已經不在了）。
         seeText("先說你多高、男生還是女生，境界就能算。")
         shot("清除之後回到第一次打開")
-        XCTAssertEqual(anyElements(containing: "FFMI 20.33").count, 0, "清除之後 FFMI 20.33 還在")
+        XCTAssertEqual(anyElements(containing: "體脂 14.2%").count, 0, "清除之後體脂 14.2% 還在")
     }
 
     /// 捲到「清除所有資料」、點它，等第一次確認出來。回那顆「繼續」。

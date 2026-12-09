@@ -1,7 +1,7 @@
 import RencanCore
 import SwiftUI
 
-/// 版面數值照設計畫布「七個境界的深色卡」（390 寬）。
+/// 版面數值照設計畫布「七個境界的深色卡」（390 寬；畫布是舊七境時畫的，版面沒變）。
 private enum Metrics {
     /// 立繪四周露出底色的寬度、立繪的圓角（卡片圓角 24 減掉這一圈 7）、立繪與字之間
     static let framePadding: CGFloat = 7
@@ -17,31 +17,30 @@ private enum Metrics {
     /// 紅印章
     static let sealSize: CGFloat = 34
     static let sealCornerRadius: CGFloat = 6
-    /// 印章上的字，七個境界都刻「境」（境界的境）。
+    /// 印章上的字，每個境界都刻「境」（境界的境）。
     /// 2026-11-19 多米改的：原本一境一個代表字（氣、基、丹……），他要每張卡統一。
     /// 更早刻壹到柒（第幾境），他看真機覺得看不懂。
     static let sealGlyph = "境"
     /// 深色卡最窄多寬：立繪加左右各一圈邊。立繪不能縮，縮了像素的格子就不齊。
     static let minimumWidth = RencanLayout.largePortraitSize.width + framePadding * 2
-    /// 立繪左下角造型名那顆標籤離立繪邊多遠
-    static let styleTagInset: CGFloat = 8
     /// 下面白卡的內距（2026-12-09 改版 A：20 改 16，省下來讓「還差」那句露在記一筆上方）
     static let progressCardPadding: CGFloat = 16
 }
 
-/// 境界碑：上面一張深色卡（立繪當主角，下面一列境界與期別、FFMI 與根基、紅印章），
-/// 下面一張白卡（距下一期還差多少肌肉、三期進度）。
+/// 境界碑：上面一張深色卡（立繪當主角，下面一列境界與期別、修為與根基、紅印章），
+/// 下面一張白卡（距下一期還差多少修為、三期進度）。
 /// 深色卡的底色跟著境界換，深淺色模式長一樣。
-/// 體脂超過門檻時照樣顯示境界，但標「根基不穩」、進度條灰掉（PRD S7）。
-/// 境界不會降（2026-11-25）：突破過的人體脂超標，講的是「才能再突破」，原本的境界還在。
+/// 境界看修為（2026-12-09，.vibe/修為制規則.md）：記過一筆修煉就有境界，還沒量過體組成時沒有根基那一句。
+/// 體脂超過門檻時標「根基不穩」，白卡多一行說明；境界與進度照常，只是那次量測不算進體魄。
 struct SteleView: View {
     @Environment(AppFlow.self) private var flow
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
-    let stele: SteleDigest
-    let sex: Sex
-    /// 設定裡選的立繪造型（組塊 M1）
-    let style: PortraitStyle
+    let realm: RealmDigest
+    /// 最新一筆量測的數字；還沒量過體組成是 nil。不叫 body：那是 View 自己要用的名字。
+    let bodyDigest: BodyDigest?
+    /// 規則引擎那邊性別可以是空的；進得了這一頁的人都選過了，真的沒有就照空狀態用男生那套立繪。
+    let sex: Sex?
     /// 手機有沒有開低耗電模式。app 回到前景時重看一次。
     @State private var isLowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
     /// 動畫從哪一刻起算
@@ -61,7 +60,9 @@ struct SteleView: View {
         }
     }
 
-    private var standing: RealmStanding { stele.standing }
+    private var standing: RealmStanding { realm.standing }
+
+    private var portraitSex: Sex { sex ?? .male }
 
     private var hero: some View {
         VStack(spacing: Metrics.captionSpacing) {
@@ -112,46 +113,27 @@ struct SteleView: View {
         flow.page == .realm && flow.sheet == nil && flow.celebration == nil
     }
 
-    /// 點立繪打開選造型頁（2026-11-18 多米選的 B 版），左下角寫現在是哪個造型。
-    /// 動畫那張圖關掉了觸控，所以用 contentShape 講明整個立繪框都點得到。
+    /// 立繪只是一張圖，點了沒有反應（2026-12-09 付費造型拿掉，原本點了開選造型頁）。
+    /// 動畫與靜態圖合成一個旁白元素，唸「某某期人蔘立繪」，UI 測試也認這句。
     private var portrait: some View {
-        Button {
-            flow.sheet = .portraitStyle
-        } label: {
-            Group {
-                if isAnimating {
-                    animatedPortrait
-                } else {
-                    stillPortrait
-                }
+        Group {
+            if isAnimating {
+                animatedPortrait
+            } else {
+                stillPortrait
             }
-            .overlay(alignment: .bottomLeading) { styleTag }
-            .clipShape(RoundedRectangle(cornerRadius: Metrics.portraitCornerRadius))
-            .contentShape(RoundedRectangle(cornerRadius: Metrics.portraitCornerRadius))
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(standing.realm.name)期人蔘立繪，造型：\(style.displayName)")
-        .accessibilityHint("打開選造型的頁面")
-        .accessibilityIdentifier("portrait-style")
+        .clipShape(RoundedRectangle(cornerRadius: Metrics.portraitCornerRadius))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(standing.realm.name)期人蔘立繪")
+        .accessibilityAddTraits(.isImage)
         .onChange(of: scenePhase) { _, _ in
             isLowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
         }
     }
 
-    /// 寫造型名不只寫「換造型」：沒買過的人看到「原版」，才會想到還有別的版本。「›」讓人知道點得下去。
-    /// 底色用境界色實心（2026-12-09 改版 A）：原本透 75%，有幾境壓在立繪上字的對比不到 4.5。
-    private var styleTag: some View {
-        Text(style.displayName + " ›")
-            .font(RencanType.footnote)
-            .foregroundStyle(Color.rencan.realmName)
-            .padding(.horizontal, RencanLayout.chipHorizontalPadding)
-            .padding(.vertical, RencanLayout.chipVerticalPadding)
-            .background(Color.rencan.realmBase(standing.realmIndex), in: Capsule())
-            .padding(Metrics.styleTagInset)
-    }
-
     private var stillPortrait: some View {
-        Image(RencanPortrait.name(realmIndex: standing.realmIndex, sex: sex, style: style))
+        Image(RencanPortrait.name(realmIndex: standing.realmIndex, sex: portraitSex))
             .interpolation(.none)
             .resizable()
             .scaledToFill()
@@ -175,7 +157,7 @@ struct SteleView: View {
             let elapsed = context.date.timeIntervalSince(animationStart) / seconds
             let frame = Int(max(0, elapsed.rounded())) % (columns * rows)
             let name = RencanPortrait.animationName(
-                realmIndex: standing.realmIndex, sex: sex, style: style
+                realmIndex: standing.realmIndex, sex: portraitSex
             )
             Image(name)
                 .interpolation(.none)
@@ -211,21 +193,31 @@ struct SteleView: View {
         .padding([.trailing, .vertical], Metrics.captionPadding)
     }
 
-    /// FFMI 加根基那一句。根基不穩時換成淺紅，前面加三角符號：
+    /// 修為，量過體組成的人後面接根基那一句。根基不穩時換成淺紅，前面加三角符號：
     /// app 原本的紅在深色底上看不清楚，符號是給分不出紅色的人看的。
     private var statusLine: some View {
         HStack(alignment: .firstTextBaseline, spacing: Metrics.warningSpacing) {
-            if !stele.isStable {
+            if isUnstable {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .accessibilityHidden(true)
             }
-            Text("FFMI \(Formulas.fmt(stele.ffmi, digits: 2))・\(gateText)")
+            Text(statusText)
         }
         .font(RencanType.footnote)
         .foregroundStyle(
-            stele.isStable
-                ? Color.rencan.realmSub(standing.realmIndex) : Color.rencan.realmWarning
+            isUnstable
+                ? Color.rencan.realmWarning : Color.rencan.realmSub(standing.realmIndex)
         )
+    }
+
+    /// 最新那筆量測的體脂超過門檻。還沒量過不算不穩。
+    private var isUnstable: Bool { bodyDigest?.isStable == false }
+
+    /// 先接成字串再給 Text：直接把整數寫進 Text 的字面值，系統會自己加千分位。
+    private var statusText: String {
+        let points = "修為 " + String(realm.cultivation.total)
+        guard let bodyDigest else { return points }
+        return points + "・" + gateText(bodyDigest)
     }
 
     /// 純裝飾，旁白不唸。
@@ -240,21 +232,10 @@ struct SteleView: View {
             .accessibilityHidden(true)
     }
 
-    private var bodyFat: String {
-        Formulas.fmt(stele.measurement.bodyFatPercent, digits: 1)
-    }
-
-    private var limit: String {
-        Formulas.fmt(sex.bodyFatStableThresholdPercent, digits: 0)
-    }
-
-    private var gateEffect: String {
-        stele.hasBreakthrough ? "才能再突破" : "境界才生效"
-    }
-
     /// 根基那一句（照網頁版 index.html L357–361，「偏低」那種 2026-11-23 拿掉）。
-    private var gateText: String {
-        switch stele.gate {
+    private func gateText(_ latest: BodyDigest) -> String {
+        let bodyFat = Formulas.fmt(latest.measurement.bodyFatPercent, digits: 1)
+        switch latest.gate {
         case .stable:
             return "根基穩固・體脂 \(bodyFat)%"
         case .wavering:
@@ -264,28 +245,40 @@ struct SteleView: View {
         }
     }
 
-    @ViewBuilder
     private var progress: some View {
         VStack(alignment: .leading, spacing: RencanLayout.itemSpacing) {
-            if case .unstable(let overBy) = stele.gate {
-                Text("降到 \(limit)% 以下\(gateEffect)，還差 \(Formulas.fmt(overBy, digits: 1))%")
-                    .font(RencanType.subheadline)
-                    .foregroundStyle(Color.rencan.destructive)
-            } else if let gap = stele.gap {
+            if let gap = realm.gap {
                 HStack(alignment: .firstTextBaseline) {
-                    Text("下一期 \(gap.nextLabel)")
+                    Text("下一期 " + gap.nextLabel)
                         .font(RencanType.subheadline)
                         .foregroundStyle(Color.rencan.textSecondary)
                     Spacer()
-                    Text("還差 \(Formulas.fmt(gap.leanNeededKg, digits: 1)) 公斤肌肉")
+                    Text("還差 " + String(gap.pointsNeeded) + " 修為")
                         .font(RencanType.headline)
                 }
             } else {
-                Text("已達渡劫後期")
+                // 沒有下一期就是最高的那一期，名字照規則引擎給的寫。
+                Text("已達" + standing.label)
                     .font(RencanType.headline)
             }
             stageBars
+            if let gateNote {
+                Text(gateNote)
+                    .font(RencanType.footnote)
+                    .foregroundStyle(Color.rencan.destructive)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
+    }
+
+    /// 根基不穩時白卡最下面那一行：體脂要降到哪裡、還差多少。根基沒問題、還沒量過都是 nil。
+    private var gateNote: String? {
+        guard let bodyDigest, let sex, case .unstable(let overBy) = bodyDigest.gate else {
+            return nil
+        }
+        let limit = Formulas.fmt(sex.bodyFatStableThresholdPercent, digits: 0)
+        let over = Formulas.fmt(overBy, digits: 1)
+        return "體脂降到 \(limit)% 以下，體魄才算進修為，還差 \(over)%"
     }
 
     /// 初期、中期、後期三格：過了的填滿，現在這一期照比例，還沒到的空著。
@@ -295,7 +288,7 @@ struct SteleView: View {
             ForEach(Tables.stages.indices, id: \.self) { index in
                 VStack(alignment: .leading, spacing: RencanLayout.chipVerticalPadding) {
                     ProgressBar(
-                        percent: percent(ofStage: index), isMuted: !stele.isStable,
+                        percent: percent(ofStage: index), isMuted: isUnstable,
                         fillColor: Color.rencan.strong
                     )
                     Text(Tables.stages[index])
@@ -313,12 +306,12 @@ struct SteleView: View {
 
     private func percent(ofStage index: Int) -> Double {
         if index < standing.stageIndex { return 100 }
-        return index == standing.stageIndex ? stele.stagePercent : 0
+        return index == standing.stageIndex ? realm.stagePercent : 0
     }
 
     private var progressLabel: String {
         let stage = Tables.stages[standing.stageIndex]
-        let walked = Formulas.fmt(stele.stagePercent, digits: 0)
+        let walked = Formulas.fmt(realm.stagePercent, digits: 0)
         return "\(standing.realm.name)\(stage)走了百分之 \(walked)"
     }
 }

@@ -24,7 +24,7 @@ struct FirstLaunchView: View {
             VStack(spacing: RencanLayout.sectionSpacing) {
                 intro
                 form
-                Text("境界用身高校正過的 FFMI 算，男女各一套標準，之後可以在設定改。")
+                Text("身高和性別用來算體魄與功法等級，男女各一套標準，之後可以在設定改。")
                     .font(RencanType.footnote)
                     .foregroundStyle(Color.rencan.textSecondary)
                     .multilineTextAlignment(.center)
@@ -54,7 +54,7 @@ struct FirstLaunchView: View {
 
     private var intro: some View {
         VStack(spacing: RencanLayout.itemSpacing) {
-            Image(RencanPortrait.name(realmIndex: 0, sex: sex ?? .male))
+            Image(RencanPortrait.name(realmIndex: nil, sex: sex ?? .male))
                 .interpolation(.none)
                 .resizable()
                 .scaledToFill()

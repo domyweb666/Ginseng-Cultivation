@@ -215,11 +215,17 @@ struct LiftFormView: View {
     private func submit() {
         // 存好之後表單還在往下收，這時再按到「記下」不能再存一筆。
         guard flow.sheet != nil else { return }
+        // 沒選性別存不了（addLift 也會擋）；先在這裡擋下來，後面慶祝的立繪才有性別可用。
+        guard let sex = digest.sex else {
+            errorMessage = RencanError.message(for: RencanError.profileMissing)
+            return
+        }
         let draft = LiftDraft(move: moveKey, kg: kg, reps: reps, sets: sets, day: day)
         do {
             let judgement = try store.addLift(draft, digest: digest)
             flow.sheet = nil
-            if let celebration = Celebration.make(for: judgement, move: move) {
+            let celebration = Celebration.make(for: judgement, move: move, sex: sex)
+            if let celebration {
                 // 這條路不震：慶祝畫面出來時自己震，這裡再震就是兩次。
                 flow.celebration = celebration
             } else {

@@ -2,14 +2,14 @@ import Foundation
 
 // Siri 回的那一句話（組塊 H，PRD S17、S18）。句子在這裡組、在這裡測；
 // App Intent 只負責取資料、存檔，再把這句交給 Siri，不自己拼字。
-// 數字的寫法跟畫面同一套（Formulas.fmt）：1RM 寫整數、倍數與 FFMI 寫兩位、還差幾公斤肌肉寫一位。
+// 數字的寫法跟畫面同一套（Formulas.fmt）：1RM 寫整數、倍數寫兩位；修為本來就是整數。
 // 重量的寫法跟清單那一列一樣：整數不寫小數點，引體向上寫「自重」或「自重加幾公斤」。
 // 錯誤只回 RencanError 那一句，不夾數值（規矩檔第 4 節）。
 
 public enum SiriReply {
-    /// 還沒填身高、還沒選性別：境界與等級都算不出來，也不替他猜，請他先打開 app。
+    /// 還沒填身高、還沒選性別：等級算不出來，也不替他猜，請他先打開 app。
     public static let profileMissing = "還沒填身高和性別，先打開人蔘修煉填一下。"
-    /// 還沒量過（PRD S18 的原句）。
+    /// 一筆紀錄都沒有（PRD S18 的原句）。量一次體組成或記一筆修煉都會有境界，這句只講一條路。
     public static let notMeasured = "尚未入道，先量一次體組成。"
 
     // MARK: 記修煉
@@ -37,19 +37,25 @@ public enum SiriReply {
 
     // MARK: 問境界
 
-    /// 問境界回的話。數字全部從 Digest 拿，跟境界碑是同一份。
+    /// 問境界回的話。數字全部從 Digest 拿，跟境界頁是同一份。
+    /// 修為制之後有任何一筆紀錄就有境界，不用先填身高性別；一筆都沒有時照舊先看有沒有填。
     public static func realmStatus(_ digest: Digest) -> String {
-        guard let sex = digest.sex, digest.heightCm != nil else { return profileMissing }
-        guard let stele = digest.stele else { return notMeasured }
-        let head = "\(stele.standing.label)，FFMI \(Formulas.fmt(stele.ffmi, digits: 2))"
-        if case .unstable = stele.gate {
-            let limit = Formulas.fmt(sex.bodyFatStableThresholdPercent, digits: 0)
-            let effect = stele.hasBreakthrough ? "才能再突破" : "境界才生效"
-            return head + "。根基不穩，體脂降到 \(limit)% 以下\(effect)。"
+        guard let realm = digest.realm else {
+            let isProfileMissing = digest.sex == nil || digest.heightCm == nil
+            return isProfileMissing ? profileMissing : notMeasured
         }
-        guard let gap = stele.gap else { return head + "，已是最高的一期。" }
-        let needed = Formulas.fmt(gap.leanNeededKg, digits: 1)
-        return head + "，距\(gap.nextLabel)還差 \(needed) 公斤肌肉。"
+        var text = "\(realm.standing.label)，修為 \(realm.cultivation.total)，"
+        if let gap = realm.gap {
+            text += "離\(gap.nextLabel)還差 \(gap.pointsNeeded)。"
+        } else {
+            text += "已是最高的一期。"
+        }
+        // 體脂超標不擋境界，只是最新這次量測不算進體魄，多講一句要降到多少。
+        if let sex = digest.sex, let body = digest.body, case .unstable = body.gate {
+            let limit = Formulas.fmt(sex.bodyFatStableThresholdPercent, digits: 0)
+            text += "體脂降到 \(limit)% 以下，體魄才算進修為。"
+        }
+        return text
     }
 
     /// 境界算不出來時回的話（例如某一筆的日期壞了）。
@@ -78,9 +84,11 @@ public enum SiriReply {
         return Formulas.fmt(value, digits: isWhole ? 0 : 1)
     }
 
-    /// 這次是哪一種，照判定規則白話表的七種結果。
+    /// 這次是哪一種，照判定規則白話表的九種結果。大小境界突破都講突破到哪一期。
     private static func outcomeText(_ judgement: LiftJudgement) -> String {
         switch judgement.outcome {
+        case .majorBreakthrough, .breakthrough:
+            return "境界突破到\(judgement.standing.label)"
         case .sectPromotion:
             return "宗門晉升為\(judgement.sectAfter.title)"
         case .firstLift:

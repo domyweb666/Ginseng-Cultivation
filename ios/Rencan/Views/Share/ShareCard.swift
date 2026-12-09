@@ -70,30 +70,38 @@ struct ShareCardContent: Hashable {
     let portraitName: String
     let sectTitle: String
     let trainDays: Int
-    let ffmi: String
-    /// nil：使用者在分享頁把體脂關掉了，那一格整個拿掉
+    /// 修為（道行、功法、體魄加起來），寫成字
+    let cultivation: String
+    /// nil：使用者在分享頁把體脂關掉了，或還沒量過體組成，那一格整個拿掉
     let bodyFat: String?
-    let gate: String
+    /// 根基那一格的兩個字；還沒量過體組成是 nil，那一格不放
+    let gate: String?
     let moves: [MoveLine]
     let date: String
 
-    /// 還沒量過體組成（沒有境界碑）就沒有卡可以分享。
-    init?(
-        digest: Digest, style: PortraitStyle, daoName: String, showsBodyFat: Bool
-    ) {
-        guard let stele = digest.stele, let sex = digest.sex else { return nil }
-        let standing = stele.standing
+    /// 一筆紀錄都沒有（沒有境界碑）就沒有卡可以分享。
+    init?(digest: Digest, daoName: String, showsBodyFat: Bool) {
+        guard let realm = digest.realm else { return nil }
+        let standing = realm.standing
         self.daoName = daoName
         realmIndex = standing.realmIndex
         realmName = standing.realm.name
         stage = Tables.stages[standing.stageIndex]
-        portraitName = RencanPortrait.name(realmIndex: standing.realmIndex, sex: sex, style: style)
+        // 沒選性別時照境界頁空狀態的做法，用男生那套立繪。
+        portraitName = RencanPortrait.name(
+            realmIndex: standing.realmIndex, sex: digest.sex ?? .male
+        )
         sectTitle = digest.sect.title
         trainDays = digest.trainDays
-        ffmi = Formulas.fmt(stele.ffmi, digits: 2)
-        let bodyFatText = Formulas.fmt(stele.measurement.bodyFatPercent, digits: 1) + "%"
-        bodyFat = showsBodyFat ? bodyFatText : nil
-        gate = Self.gateWord(stele.gate)
+        cultivation = String(realm.cultivation.total)
+        if let latest = digest.body {
+            let bodyFatText = Formulas.fmt(latest.measurement.bodyFatPercent, digits: 1) + "%"
+            bodyFat = showsBodyFat ? bodyFatText : nil
+            gate = Self.gateWord(latest.gate)
+        } else {
+            bodyFat = nil
+            gate = nil
+        }
         // 分數高的在前；同分照功法表的順序，每次排出來都一樣
         moves = digest.moveCards.enumerated()
             .sorted { lhs, rhs in
@@ -229,15 +237,17 @@ struct ShareCard: View {
         )
     }
 
-    /// 三格數字（體脂關掉就剩兩格），下面兩排各三門功法。
+    /// 三格數字（體脂關掉就剩兩格，還沒量過體組成只有修為一格），下面兩排各三門功法。
     private var numbers: some View {
         VStack(spacing: Metrics.cellGap) {
             HStack(spacing: Metrics.cellGap) {
-                stat(content.ffmi, label: "FFMI")
+                stat(content.cultivation, label: "修為")
                 if let bodyFat = content.bodyFat {
                     stat(bodyFat, label: "體脂")
                 }
-                stat(content.gate, label: "根基")
+                if let gate = content.gate {
+                    stat(gate, label: "根基")
+                }
             }
             let half = (content.moves.count + 1) / 2
             moveRow(Array(content.moves.prefix(half)))
@@ -308,11 +318,13 @@ struct ShareCard: View {
         if !content.daoName.isEmpty {
             parts.insert("道號" + content.daoName, at: 1)
         }
-        parts.append("FFMI " + content.ffmi)
+        parts.append("修為 " + content.cultivation)
         if let bodyFat = content.bodyFat {
             parts.append("體脂 " + bodyFat)
         }
-        parts.append("根基" + content.gate)
+        if let gate = content.gate {
+            parts.append("根基" + gate)
+        }
         return parts.joined(separator: "，")
     }
 }

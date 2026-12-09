@@ -12,17 +12,18 @@ enum HealthLinkText {
     static let guideButton = "去設定打開讀取"
     static let unreadable = "健康 app 讀不到體重和體脂。"
     static let failed = "健康 app 讀不出來，這是上次的數字。"
-    private static let manualHint = "輸入一次體重和體脂率，境界馬上算給你看。"
+    /// 記一筆修煉或量一次體組成都會有境界（2026-12-09 境界改看修為），所以兩條路都講。
+    private static let startHint = "記一筆修煉，或輸入一次體重和體脂率，境界馬上算給你看。"
 
-    /// 還沒量過時那句說明。讀不到那句照畫布 RealmEmpty。
+    /// 一筆紀錄都沒有時那句說明。
     static func emptyHint(for status: HealthLinkStatus) -> String {
         switch status {
         case .needsGuide:
-            return "健康 app 還沒開放讀取。去設定打開，或手動" + manualHint
+            return "健康 app 還沒開放讀取，可以去設定打開。" + startHint
         case .failed:
-            return "健康 app 讀不出來。先手動" + manualHint
+            return "健康 app 讀不出來。" + startHint
         case .idle, .reading:
-            return manualHint
+            return startHint
         }
     }
 

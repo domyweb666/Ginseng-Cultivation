@@ -36,7 +36,7 @@ private func judge(
 
 /// 出關：比歷來最晚那筆晚 21 天以上（含）。
 final class ReturnJudgementTests: XCTestCase {
-    func test第5列剛好隔21天是出關() throws {
+    func test第7列剛好隔21天是出關() throws {
         let result = try judge(lift(.squat, kg: 60, on: "2026-01-24"), before: squatDays(3))
         XCTAssertEqual(result.outcome, .returned)
         XCTAssertTrue(result.isReturn)
@@ -117,10 +117,11 @@ final class ReturnJudgementTests: XCTestCase {
 
 /// 引氣入體：第一筆修煉，有沒有量過體重都一樣。
 final class FirstLiftJudgementTests: XCTestCase {
-    func test第2列第一筆修煉是引氣入體而且算得出等級() throws {
-        let result = try judge(lift(.squat, kg: 60, on: "2026-01-03"), before: [])
+    func test第3列第一筆修煉是引氣入體而且算得出等級() throws {
+        // 55 公斤 5 下是入門：修為 551（體魄）+ 10 + 50 = 611，還在築基後期，不會變成大境界突破
+        let result = try judge(lift(.squat, kg: 55, on: "2026-01-03"), before: [])
         XCTAssertEqual(result.outcome, .firstLift)
-        XCTAssertEqual(result.level, 2)
+        XCTAssertEqual(result.level, 1)
         XCTAssertEqual(result.trainDaysAfter, 1)
         XCTAssertFalse(result.isReturn)
     }

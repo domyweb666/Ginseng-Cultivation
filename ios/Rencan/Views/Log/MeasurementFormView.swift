@@ -19,7 +19,6 @@ struct MeasurementFormView: View {
     @Environment(AppFlow.self) private var flow
     @Environment(StoreService.self) private var store
     @Environment(HealthKitService.self) private var health
-    @Environment(PurchaseService.self) private var purchases
     @Query private var settingsRows: [UserSettings]
     let digest: Digest
 
@@ -225,7 +224,7 @@ struct MeasurementFormView: View {
     private func load() {
         guard !isLoaded else { return }
         isLoaded = true
-        guard let last = digest.stele?.measurement else { return }
+        guard let last = digest.body?.measurement else { return }
         weightText = Formulas.fmt(last.weightKg, digits: 1)
         bodyFatText = Formulas.fmt(last.bodyFatPercent, digits: 1)
     }
@@ -242,8 +241,7 @@ struct MeasurementFormView: View {
             writeBackIfEnabled(draft)
             flow.sheet = nil
             flow.page = .realm
-            let style = purchases.effective(settingsRows.first?.portraitStyle ?? .original)
-            if let celebration = Celebration.make(for: judgement, sex: sex, style: style) {
+            if let celebration = Celebration.make(for: judgement, sex: sex) {
                 // 這條路不震：慶祝畫面出來時自己震，這裡再震就是兩次。
                 flow.celebration = celebration
             } else {
@@ -333,12 +331,12 @@ private struct MeasurementPreview: View {
             Text("FFMI \(Formulas.fmt(judgement.ffmi, digits: 2))" + leanText)
                 .font(RencanType.subheadline)
             if judgement.averageCount > 1 {
-                Text("境界看近 \(judgement.averageCount) 次的平均，升上去就不會掉。")
+                Text("體魄看近 \(judgement.averageCount) 次的平均，升上去就不會掉。")
                     .font(RencanType.footnote)
                     .foregroundStyle(Color.rencan.textSecondary)
             }
             if judgement.outcome == .unstable {
-                Text("體脂超過 \(limit)%，根基不穩：這次會記下，但不算突破。")
+                Text("體脂超過 \(limit)%，根基不穩：這次會記下，但不算進體魄。")
                     .font(RencanType.footnote)
                     .foregroundStyle(Color.rencan.destructive)
             }

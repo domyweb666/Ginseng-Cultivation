@@ -118,13 +118,6 @@ extension StoreService {
         try save()
     }
 
-    /// 換立繪造型（組塊 M1）。境界碑與慶祝畫面讀 UserSettings.portraitStyle，存了就跟著換。
-    func setPortraitStyle(_ style: PortraitStyle) throws {
-        let current = try settings()
-        current.portraitStyleCode = style.rawValue
-        try save()
-    }
-
     /// 修煉卡上的道號，打過一次就記住。前後空白去掉、超過字數截掉（卡上那一格只放得下這麼多字）。
     func setDaoName(_ name: String) throws {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)

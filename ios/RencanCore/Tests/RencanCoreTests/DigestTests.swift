@@ -3,7 +3,8 @@ import XCTest
 @testable import RencanCore
 
 // 畫面摘要（Digest）：境界頁、分析頁、小工具、Siri 顯示的數字都從這裡拿。
-// 身高 174 的男性。體重 70.4、體脂 14.2% 是金丹中期（跟 FormulasTests 同一筆）。
+// 身高 174 的男性。體重 70.4、體脂 14.2%：FFMI 20.3289，體魄 (20.3289 − 17.5) × 300 = 848，
+// 只量過這一次、沒練過的話修為就是 848，金丹初期（700 到 1100）。算式在 CultivationTests 檔頭。
 
 private func weighing(_ kg: Double, bodyFat: Double, on date: String) -> MeasurementEntry {
     MeasurementEntry(id: date, date: date, weightKg: kg, bodyFatPercent: bodyFat)
@@ -34,35 +35,54 @@ private func digest(
     )
 }
 
-final class DigestSteleTests: XCTestCase {
-    func test境界碑的境界FFMI還差幾公斤與進度一次算好() throws {
+final class DigestRealmTests: XCTestCase {
+    func test境界修為還差多少與進度一次算好() throws {
         let result = try digest([weighing(70.4, bodyFat: 14.2, on: "2026-03-05")])
-        let stele = try XCTUnwrap(result.stele)
-        XCTAssertEqual(stele.standing.label, "金丹中期")
-        XCTAssertEqual(stele.ffmi, 20.328852160126836, accuracy: 1e-9)
-        XCTAssertEqual(stele.leanMassKg, 60.4032, accuracy: 1e-9)
-        XCTAssertEqual(stele.gap?.nextLabel, "金丹後期")
-        XCTAssertEqual(try XCTUnwrap(stele.gap).leanNeededKg, 0.5181672, accuracy: 1e-6)
-        // 金丹中期從 20.0 到 20.5；20.3289 走了 65.77%
-        XCTAssertEqual(stele.stagePercent, 65.7704, accuracy: 1e-3)
-        XCTAssertEqual(stele.gate, .stable)
-        XCTAssertTrue(stele.isStable)
+        let realm = try XCTUnwrap(result.realm)
+        XCTAssertEqual(realm.standing.label, "金丹初期")
+        let expected = Cultivation(dayPoints: 0, movePoints: 0, physiquePoints: 848)
+        XCTAssertEqual(realm.cultivation, expected)
+        XCTAssertEqual(realm.gap, StageGap(nextLabel: "金丹中期", pointsNeeded: 252))
+        // 金丹初期從 700 到 1100；848 走了 37%
+        XCTAssertEqual(realm.stagePercent, 37, accuracy: 1e-9)
     }
 
-    func test境界碑用的是日期最新的那一筆量測() throws {
+    func test最新一筆量測的體組成數字() throws {
+        let result = try digest([weighing(70.4, bodyFat: 14.2, on: "2026-03-05")])
+        let body = try XCTUnwrap(result.body)
+        XCTAssertEqual(body.ffmi, 20.328852160126836, accuracy: 1e-9)
+        XCTAssertEqual(body.leanMassKg, 60.4032, accuracy: 1e-9)
+        XCTAssertEqual(body.gate, .stable)
+        XCTAssertTrue(body.isStable)
+    }
+
+    func test體組成用的是日期最新的那一筆量測() throws {
         let older = weighing(72, bodyFat: 18, on: "2026-01-05")
         let newer = weighing(70.4, bodyFat: 14.2, on: "2026-03-05")
         let result = try digest([newer, older])
-        XCTAssertEqual(result.stele?.measurement.date, "2026-03-05")
+        XCTAssertEqual(result.body?.measurement.date, "2026-03-05")
     }
 
-    func test體脂24的境界碑照樣有境界但標根基不穩還差4個百分點() throws {
+    func test修為三份加起來而且突破紀錄一天一天累加() throws {
+        // 道行 4 天 40；深蹲圓滿 500、臥推小成 150、引體向上小成 150（DigestMoveTests 有算式）；體魄 848
+        let result = try digest([weighing(70.4, bodyFat: 14.2, on: "2026-03-05")], fiveLifts())
+        let realm = try XCTUnwrap(result.realm)
+        let expected = Cultivation(dayPoints: 40, movePoints: 800, physiquePoints: 848)
+        XCTAssertEqual(realm.cultivation, expected)
+        XCTAssertEqual(realm.standing.label, "金丹後期")
+        // 3/1 深蹲圓滿 510、3/5 加體魄 1358、3/9 加臥推到 1678；3/10 的 1688 還在同一期
+        XCTAssertEqual(result.breakthroughs.map(\.label), ["築基後期", "金丹中期", "金丹後期"])
+        XCTAssertEqual(result.breakthroughs.map(\.points), [510, 1358, 1678])
+    }
+
+    func test體脂24照樣有境界但那次不算進體魄標根基不穩() throws {
         let result = try digest([weighing(80, bodyFat: 24, on: "2026-03-05")])
-        let stele = try XCTUnwrap(result.stele)
-        XCTAssertEqual(stele.standing.label, "金丹中期")
-        XCTAssertEqual(stele.gate, .unstable(overBy: 4))
-        XCTAssertFalse(stele.isStable)
-        XCTAssertEqual(result.breakthroughs, [])
+        let body = try XCTUnwrap(result.body)
+        XCTAssertEqual(body.gate, .unstable(overBy: 4))
+        XCTAssertFalse(body.isStable)
+        XCTAssertEqual(result.realm?.standing.label, "築基初期")
+        XCTAssertEqual(result.realm?.cultivation.total, 0)
+        XCTAssertEqual(result.breakthroughs.map(\.label), ["築基初期"])
     }
 
     func test男性體脂19是根基浮動9和15都是穩固() {
@@ -79,51 +99,63 @@ final class DigestSteleTests: XCTestCase {
         XCTAssertEqual(Formulas.bodyFatGate(bodyFatPercent: 28, sex: .female), .unstable(overBy: 1))
     }
 
-    func test還沒填身高或還沒選性別時沒有境界碑() throws {
+    func test還沒填身高或還沒選性別時沒有體組成數字但有境界() throws {
         let measurements = [weighing(70.4, bodyFat: 14.2, on: "2026-03-05")]
-        XCTAssertNil(try digest(measurements, heightCm: nil).stele)
-        XCTAssertNil(try digest(measurements, sex: nil).stele)
+        XCTAssertNil(try digest(measurements, heightCm: nil).body)
+        XCTAssertNil(try digest(measurements, sex: nil).body)
+        XCTAssertEqual(try digest(measurements, heightCm: nil).realm?.standing.label, "築基初期")
+        XCTAssertEqual(try digest(measurements, sex: nil).realm?.cultivation.total, 0)
         XCTAssertEqual(try digest(measurements, sex: nil).sect.title, "雜役弟子")
     }
 
-    func test還沒量過時沒有境界碑宗門是雜役弟子() throws {
+    func test一筆紀錄都沒有時沒有境界宗門是雜役弟子() throws {
         let result = try digest([])
-        XCTAssertNil(result.stele)
+        XCTAssertNil(result.realm)
+        XCTAssertNil(result.body)
         XCTAssertEqual(result.sect.title, "雜役弟子")
         XCTAssertEqual(result.ffmiHistory, [])
+        XCTAssertEqual(result.breakthroughs, [])
     }
 
-    func testFFMI低於煉氣下限時進度條最少畫2() {
-        let standing = Formulas.realmOf(ffmi: 15, sex: .male)
-        XCTAssertEqual(Formulas.stageProgressPercent(ffmi: 15, standing: standing), 2)
+    func test只記修煉沒量過也有境界() throws {
+        // 四天修煉、沒有體重：只有道行 40，築基初期，離築基中期還差 20
+        let result = try digest([], fiveLifts())
+        let realm = try XCTUnwrap(result.realm)
+        XCTAssertEqual(realm.standing.label, "築基初期")
+        XCTAssertEqual(realm.gap, StageGap(nextLabel: "築基中期", pointsNeeded: 20))
+        XCTAssertNil(result.body)
     }
 
-    func test渡劫後期的進度條是滿的() {
-        let standing = Formulas.realmOf(ffmi: 26.8, sex: .male)
-        XCTAssertEqual(Formulas.stageProgressPercent(ffmi: 26.8, standing: standing), 100)
+    func test宗門用修為算出來的大境界() throws {
+        // 去脂 80：FFMI 26.80，體魄 2790，元嬰初期；修煉 0 天所以是客卿
+        let strong = MeasurementEntry(
+            id: "a", date: "2026-03-05", weightKg: 90, bodyFatPercent: 11, leanMassKg: 80
+        )
+        let result = try digest([strong])
+        XCTAssertEqual(result.realm?.standing.label, "元嬰初期")
+        XCTAssertEqual(result.sect.title, "客卿")
     }
 
-    func test女性的境界碑用女性門檻算進度與還差幾公斤() throws {
-        // 身高 160、去脂 46 的女性是元嬰中期（FemaleTests 有算式）
+    func test女性的體魄先換成男性等值() throws {
+        // 身高 160、去脂 46：男性等值 21.8917，體魄 1317，金丹中期，離金丹後期還差 333
         let measurement = MeasurementEntry(
             id: "a", date: "2026-03-05", weightKg: 60, bodyFatPercent: 23, leanMassKg: 46
         )
         let result = try digest([measurement], sex: .female, heightCm: 160)
-        let stele = try XCTUnwrap(result.stele)
-        XCTAssertEqual(stele.standing.label, "元嬰中期")
-        XCTAssertEqual(stele.ffmi, 19.22875, accuracy: 1e-9)
-        XCTAssertEqual(try XCTUnwrap(stele.gap).leanNeededKg, 0.2472, accuracy: 1e-4)
-        XCTAssertEqual(stele.gate, .stable)
+        let realm = try XCTUnwrap(result.realm)
+        XCTAssertEqual(realm.standing.label, "金丹中期")
+        XCTAssertEqual(realm.gap, StageGap(nextLabel: "金丹後期", pointsNeeded: 333))
+        XCTAssertEqual(try XCTUnwrap(result.body?.ffmi), 19.22875, accuracy: 1e-9)
+        XCTAssertEqual(result.body?.gate, .stable)
     }
 
-    func test突破紀錄帶著那次平均的FFMI而且走勢圖每筆量測一點() throws {
+    func test突破紀錄帶著那天的修為而且走勢圖每筆量測一點() throws {
         let first = weighing(71, bodyFat: 18, on: "2026-02-05")
         let second = weighing(71, bodyFat: 14, on: "2026-03-05")
         let result = try digest([second, first])
-        XCTAssertEqual(result.breakthroughs.map(\.label), ["金丹初期", "金丹中期"])
-        // 去脂 58.22 與 61.06 的平均是 59.64
-        let average = 59.64 / (1.74 * 1.74) + 6.3 * 0.06
-        XCTAssertEqual(result.breakthroughs[1].ffmi, average, accuracy: 1e-9)
+        // 去脂 58.22：FFMI 19.6078，體魄 632。兩次平均 59.64：FFMI 20.0768，體魄 773
+        XCTAssertEqual(result.breakthroughs.map(\.label), ["築基後期", "金丹初期"])
+        XCTAssertEqual(result.breakthroughs.map(\.points), [632, 773])
         XCTAssertEqual(result.ffmiHistory.map(\.date), ["2026-02-05", "2026-03-05"])
         XCTAssertEqual(result.ffmiHistory[0].ffmi, 19.60775293962214, accuracy: 1e-9)
     }

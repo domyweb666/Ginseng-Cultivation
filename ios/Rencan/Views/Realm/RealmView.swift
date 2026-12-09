@@ -12,6 +12,7 @@ private enum Metrics {
 
 /// 境界頁（中頁，照畫布 Main 與 RealmEmpty；第一屏 2026-12-09 改成改版 A）：頂列（宗門身分與分享）、
 /// 境界碑、體組成來源列、兩格天數、今天的修煉，
+/// 有任何一筆紀錄就有境界碑（2026-12-09 境界改看修為）；還沒量過體組成時來源列換成手動輸入的入口。
 /// 底部浮著一顆「記一筆修煉」。記一筆與手動輸入都是彈出表單，掛在 PagesView。
 struct RealmView: View {
     @Environment(AppFlow.self) private var flow
@@ -22,17 +23,11 @@ struct RealmView: View {
     let latestSource: RecordSource?
     /// 健康 app 這條線現在怎麼樣（RootTabView 回到前景時去讀一次）。
     let healthStatus: HealthLinkStatus
-    /// 設定裡選的立繪造型（組塊 M1）
-    let portraitStyle: PortraitStyle
 
-    init(
-        digest: Digest, latestSource: RecordSource?,
-        healthStatus: HealthLinkStatus, portraitStyle: PortraitStyle
-    ) {
+    init(digest: Digest, latestSource: RecordSource?, healthStatus: HealthLinkStatus) {
         self.digest = digest
         self.latestSource = latestSource
         self.healthStatus = healthStatus
-        self.portraitStyle = portraitStyle
         // 過了午夜 digest.today 會換，RootTabView 重畫時這裡跟著換成新的一天。
         let today = digest.today
         let isToday = #Predicate<LiftRecord> { $0.day == today }
@@ -43,12 +38,16 @@ struct RealmView: View {
         ScrollView {
             VStack(spacing: RencanLayout.groupSpacing) {
                 header
-                if let stele = digest.stele, let sex = digest.sex {
-                    SteleView(stele: stele, sex: sex, style: portraitStyle)
-                    SourceRow(
-                        measurement: stele.measurement, source: latestSource,
-                        today: digest.today, status: healthStatus
-                    )
+                if let realm = digest.realm {
+                    SteleView(realm: realm, bodyDigest: digest.body, sex: digest.sex)
+                    if let latest = digest.body {
+                        SourceRow(
+                            measurement: latest.measurement, source: latestSource,
+                            today: digest.today, status: healthStatus
+                        )
+                    } else {
+                        measureInvite
+                    }
                 } else {
                     emptyStele
                 }
@@ -68,7 +67,7 @@ struct RealmView: View {
     private var header: some View {
         HStack(spacing: RencanLayout.itemSpacing) {
             sectLine
-            if digest.stele != nil {
+            if digest.realm != nil {
                 ShareCardButton()
             }
         }
@@ -135,24 +134,41 @@ struct RealmView: View {
             .foregroundStyle(Color.rencan.textSecondary)
     }
 
-    /// 還沒量過：雜役服立繪、一句說明、手動輸入的入口。健康 app 讀不到時照畫布 RealmEmpty
+    /// 有境界但還沒量過體組成（只記了修煉）：沒有量測可以放來源列，改放手動輸入的入口和一句為什麼要量。
+    /// 健康 app 讀不到時跟空狀態一樣多一顆「去設定打開讀取」。
+    private var measureInvite: some View {
+        VStack(spacing: RencanLayout.itemSpacing) {
+            Button("手動輸入體組成") {
+                flow.sheet = .measurementForm
+            }
+            .buttonStyle(RencanSecondaryButtonStyle())
+            Text("量過體組成，體魄也會算進修為")
+                .font(RencanType.footnote)
+                .foregroundStyle(Color.rencan.textSecondary)
+                .multilineTextAlignment(.center)
+            if healthStatus == .needsGuide {
+                HealthGuideButton()
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    /// 一筆紀錄都沒有：雜役服立繪、一句說明、手動輸入的入口。健康 app 讀不到時照畫布 RealmEmpty
     /// 多一顆「去設定打開讀取」。
     private var emptyStele: some View {
         VStack(spacing: RencanLayout.groupSpacing) {
-            Image(
-                RencanPortrait.name(realmIndex: 0, sex: digest.sex ?? .male, style: portraitStyle)
-            )
-            .interpolation(.none)
-            .resizable()
-            .scaledToFill()
-            .frame(
-                width: RencanLayout.portraitSize.width,
-                height: RencanLayout.portraitSize.height
-            )
-            .background(Color.rencan.tint)
-            .clipShape(RoundedRectangle(cornerRadius: RencanLayout.portraitCornerRadius))
-            .accessibilityLabel("雜役服人蔘立繪")
-            Text("還沒量過體組成")
+            Image(RencanPortrait.name(realmIndex: nil, sex: digest.sex ?? .male))
+                .interpolation(.none)
+                .resizable()
+                .scaledToFill()
+                .frame(
+                    width: RencanLayout.portraitSize.width,
+                    height: RencanLayout.portraitSize.height
+                )
+                .background(Color.rencan.tint)
+                .clipShape(RoundedRectangle(cornerRadius: RencanLayout.portraitCornerRadius))
+                .accessibilityLabel("雜役服人蔘立繪")
+            Text("還沒開始修煉")
                 .font(RencanType.title3)
             Text(HealthLinkText.emptyHint(for: healthStatus))
                 .font(RencanType.subheadline)

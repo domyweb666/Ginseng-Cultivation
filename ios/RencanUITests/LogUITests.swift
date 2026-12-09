@@ -2,13 +2,14 @@ import XCTest
 
 /// 記一筆修煉（核心動作），從只填了身高性別、還沒量過體重的狀態起手：
 /// 開表單、選功法、用加減鈕調數字、記下、「引氣入體」的全螢幕慶祝、「今天的修煉」多一行。
+/// 記了這一筆就有境界（築基初期），境界頁從空狀態換成境界碑；還沒量過，碑下面是「手動輸入體組成」。
 /// 沒量過體重時預覽那格是一句說明；有體重的即時預覽在 LogPreviewUITests。
 final class LogUITests: RencanUITestCase {
     private let emptyNote = "今天還沒記。練完記最重那一組就好，三十秒。"
 
     func test記一筆後今天的修煉多一行() {
         launch(["-rencanSeed", "profile"])
-        seeText("還沒量過體組成", timeout: 30)
+        seeText("還沒開始修煉", timeout: 30)
         waitForText(emptyNote)
         tapVisibleButton("記一筆修煉")
         let submit = require(app.buttons["記下"], "記一筆表單的「記下」按鈕")
@@ -32,11 +33,13 @@ final class LogUITests: RencanUITestCase {
         passCelebration(heading: "引氣入體", shotName: "引氣入體慶祝", sheetButton: submit)
         let isClosed = waitUntil(timeout: 5) { !submit.exists }
         XCTAssertTrue(isClosed, "按了「記下」，表單沒有收回去")
+        requireVisible(anyElements(containing: "築基期人蔘立繪"), "記了第一筆之後的境界碑")
+        XCTAssertFalse(app.staticTexts["還沒開始修煉"].exists, "記了一筆，空狀態還在")
         shot("記下之後")
 
-        scrollDown()
+        // 境界碑比空狀態那張卡高，「今天的修煉」要多捲一點才看得到。
         let rows = anyElements(containing: "25 公斤 × 6 下 × 3 組")
-        requireVisible(rows, "今天的修煉裡剛記的那一筆")
+        scrollToSee(rows, "今天的修煉裡剛記的那一筆")
         requireVisible(anyElements(containing: "拔山式"), "今天的修煉裡的「拔山式」")
         XCTAssertFalse(app.staticTexts[emptyNote].exists, "記了一筆，「今天還沒記」那句還在")
         shot("今天的修煉多一行")
@@ -91,7 +94,8 @@ final class LogPreviewUITests: RencanUITestCase {
 }
 
 /// 回來還沒記、再記一筆（2026-11-25）：`-rencanSeed away` 是示範資料，修煉全部往前推 40 天。
-/// 境界頁第一屏頂列的宗門身分寫「9 天修煉都還在」，不放「本週 0 天」；照上次的數字記一筆就是「出關」。
+/// 境界頁第一屏的頂列的宗門身分寫「9 天修煉都還在」，不放「本週 0 天」；照上次的數字記一筆就是「出關」。
+/// 這一筆多 10 點道行，離下一期還遠，不會變成境界突破；9 天、金丹是外門弟子，下一步是升內門。
 final class AwayUITests: RencanUITestCase {
     func test隔40天回來記一筆是出關() {
         launch(["-rencanSeed", "away"])
@@ -121,7 +125,7 @@ final class AwayUITests: RencanUITestCase {
         requireVisible(anyElements(containing: "本週"), "記了一筆之後回來的「本週」")
         shot("出關之後的境界頁")
         let next = element(id: "realm-sect").label
-        XCTAssertTrue(next.contains("轉為正式真傳弟子"), "記完之後頂列的宗門身分沒換回下一步：\(next)")
+        XCTAssertTrue(next.contains("升內門弟子"), "記完之後頂列的宗門身分沒換回下一步：\(next)")
     }
 }
 
@@ -129,7 +133,7 @@ final class AwayUITests: RencanUITestCase {
 final class LogHoldUITests: RencanUITestCase {
     func test加減鈕按住連續走() {
         launch(["-rencanSeed", "profile"])
-        seeText("還沒量過體組成", timeout: 30)
+        seeText("還沒開始修煉", timeout: 30)
         tapVisibleButton("記一筆修煉")
         require(app.buttons["記下"], "記一筆表單的「記下」按鈕")
         waitForText("次數 5")

@@ -8,11 +8,12 @@ import Foundation
 // 網頁版的欄位名太短（bf、bw、t），用 CodingKeys 對到完整名。
 // 檔案裡還有宗門身分的答案（sectGrid、各組的 sect），2026-11-17 起不讀：app 的宗門規則跟網頁版不一樣了。
 // 突破紀錄與最高境界（breakthroughs、realmMax）2026-11-25 起也不讀：app 看最近三次的平均。
+// 每筆量測的境界、FFMI 對境界的對照表（ladder）2026-12-09 起也不讀：app 的境界改修為制。
+// 檔案本身不動，沒讀的欄位留在裡面。
 
 struct GoldenFile: Decodable {
     let today: String
     let groups: [GoldenGroup]
-    let ladder: [GoldenLadderStep]
     let durations: [GoldenDuration]
     let dayGaps: [GoldenDayGap]
 }
@@ -97,18 +98,11 @@ struct GoldenExpected: Decodable {
     let best: [GoldenLiftAnswer]
 }
 
-/// 一筆量測在網頁版算出來的境界。
+/// 一筆量測在網頁版算出來的去脂體重與 FFMI。
 struct GoldenStanding: Decodable {
     let date: String
     let lean: Double
     let ffmi: Double
-    let realmIndex: Int
-    let stageIndex: Int
-    let label: String
-    let nextFFMI: Double?
-    let fromFFMI: Double
-    let nextLabel: String?
-    let leanNeeded: Double?
 }
 
 /// 一筆修煉的答案。best 裡的每一筆多帶功法代號。
@@ -119,13 +113,6 @@ struct GoldenLiftAnswer: Decodable {
     let ratio: Double
     let bodyweight: Double
     let level: Int
-}
-
-struct GoldenLadderStep: Decodable {
-    let ffmi: Double
-    let label: String
-    let nextFFMI: Double?
-    let fromFFMI: Double
 }
 
 struct GoldenDuration: Decodable {

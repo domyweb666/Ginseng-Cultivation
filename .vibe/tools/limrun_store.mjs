@@ -1,6 +1,7 @@
 // 上架用：在 Limrun 雲端 iPhone 模擬器上拍商品頁截圖的原圖、錄送審影片（多米 2026-11-18：拍照和錄影都用 Limrun）。
 // 截圖腳本照 docs/上架文稿.md 第五節；錄影照同一份文稿第四節送審備註的步驟走。
 // 模擬器版是檢查線 artifact「rencan-sim-app」（Debug 版，認得 -rencanUITest 等啟動參數）。
+// 2026-12-09：境界改修為制，境界頁等「修為」兩個字出現；空狀態等「境界馬上算給你看」那句。
 // Limrun 以分鐘計費：finally 一定刪這次開的機器，閒置 3 分鐘、最長 20 分鐘自動關。
 // 用法：node .vibe/tools/limrun_store.mjs <rencan-sim.zip> <輸出資料夾> [shots,video]
 // 金鑰：環境變數 LIM_API_KEY，沒有就讀 ~/.lim/config.yaml 的 api-key。模擬器裡只有合成資料。
@@ -172,26 +173,26 @@ async function shots() {
     "--batteryLevel", "100", "--wifiBars", "3", "--cellularBars", "4"]);
 
   await launch("demo");
-  check("1 境界頁", await waitFor("FFMI"));
+  check("1 境界頁", await waitFor("修為"));
   await shot("1-realm");
   await scrollBy(0.45);
   await shot("3-next-stage");
 
   await launch("profile", ["-rencanHoldCelebration"]);
-  await waitFor("還沒量過", 10000);
+  await waitFor("境界馬上算給你看", 10000);
   const celebrated = await measure(["70", "15", "60"]);
   check("2 第一次量測出慶祝", celebrated);
   await sleep(1100);
   await shot("2-celebration");
 
   await launch("unstable");
-  await waitFor("FFMI");
+  await waitFor("修為");
   await scrollBy(0.3);
   check("5 根基不穩", await has("根基不穩"));
   await shot("5-unstable");
 
   await launch("demo");
-  await waitFor("FFMI");
+  await waitFor("修為");
   if (await tap("記一筆", { contains: true })) {
     await sleep(800);
     await tap("坐馬樁", { contains: true });
@@ -204,7 +205,7 @@ async function shots() {
   }
 
   await launch("demo");
-  await waitFor("FFMI");
+  await waitFor("修為");
   await tap("分析");
   await sleep(1000);
   const title = (await nodes())
@@ -218,23 +219,13 @@ async function shots() {
   await shot("7-moves");
 
   await shotData();
-
-  await launch("demo", ["-rencanOwn", "all", "-rencanStyle", "celadon"]);
-  await waitFor("FFMI");
-  await shot("10b-realm-celadon");
-  await tap("設定");
-  await sleep(1000);
-  const row = await findNode("settings-portrait-style");
-  if (row) await tapNode(row, 1200);
-  else await tap("目前的造型", { contains: true, wait: 1200 });
-  check("10 選造型頁", await has("青花瓷"));
-  await shot("10-styles");
+  // 第 10 張選造型頁 2026-12-09 隨付費造型拿掉（-rencanOwn、-rencanStyle 啟動參數 app 也不認了）。
 }
 
 /// 第 8 張：設定頁的資料區。捲到「資料」標題貼近頂端，上面的健康 app 區（測試模式會寫「這台裝置沒有健康 app」）不入鏡。
 async function shotData() {
   await launch("demo");
-  await waitFor("FFMI");
+  await waitFor("修為");
   await tap("設定");
   await sleep(1000);
   for (let index = 0; index < 8; index += 1) {
@@ -263,7 +254,7 @@ async function video() {
   await tap("男");
   await sleep(800);
   await tap("開始");
-  check("錄影：進到境界頁", await waitFor("還沒量過", 8000));
+  check("錄影：進到境界頁", await waitFor("境界馬上算給你看", 8000));
   await sleep(1500);
 
   // 手動輸入體組成 70／15／60 → 結算 → 慶祝
@@ -306,17 +297,7 @@ async function video() {
   await scrollBy(0.4);
   await sleep(1500);
 
-  // 設定 → 立繪造型 → 點有鎖的 → 購買 → 恢復購買
-  await tap("設定");
-  await sleep(1500);
-  const row = await findNode("settings-portrait-style");
-  if (row) await tapNode(row, 1800);
-  else await tap("目前的造型", { contains: true, wait: 1800 });
-  await tap("青花瓷", { contains: true, wait: 2000 });
-  check("錄影：購買鍵出現", await has("購買"));
-  await tap("購買「", { contains: true, wait: 2500 });
-  await tap("恢復購買", { wait: 2500 });
-  await tap("完成", { wait: 1500 });
+  // 原本這裡接「設定 → 立繪造型 → 購買 → 恢復購買」，2026-12-09 隨付費造型拿掉。
   await tap("境界");
   await sleep(3000);
 

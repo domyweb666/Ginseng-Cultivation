@@ -2,8 +2,8 @@ import Foundation
 
 // 網頁版 index.html L231–331 的公式，一行對一行搬過來，數字不改（PRD 第 3 節）。
 // 函式名跟網頁版同名（.vibe/架構藍圖.md 第五節），參數與欄位改成完整名：
-//   R.i → realmIndex、R.s → stageIndex、R.nextF → nextFFMI、R.fromF → fromFFMI、
-//   idx → stageRank、sectOf 的 ri → rankIndex、pct → progressPercent、
+//   R.i → realmIndex、R.s → stageIndex、idx → stageRank、
+//   sectOf 的 ri → rankIndex、pct → progressPercent、
 //   liftCalc 的 e → estimatedOneRepMaxKg、bw → bodyweightKg、l → lift。
 // 跟網頁版不一樣的只有這幾處：
 //   1. 身高不再預設 174，一律由呼叫端傳進來。
@@ -11,22 +11,23 @@ import Foundation
 //   3. 「今天」由呼叫端傳日期字串進來，規則引擎不看時鐘，測試才不會隔天就變。
 //   4. 日期字串壞掉時丟 RencanError.invalidDate（網頁版會算出 NaN）。
 //   5. bestByMove 的 excludeId 參數網頁版沒人用，不搬。
-//   6. sectOf 把境界序號夾在 -1 到 6 之間，離譜的輸入不會查表查出界（網頁版沒夾）。
+//   6. sectOf 把境界序號夾在境界表的範圍裡，離譜的輸入不會查表查出界（網頁版沒夾）。
 //   7. 跟性別有關的函式都要傳 sex（片 B5，.vibe/女性版規則.md）；男性的算法跟網頁版一樣。
 //      不帶 sex 的版本在 WebParity.swift，只給測試對網頁版用。
-//   8. 宗門六階的境界門檻比網頁版各降一階（2026-11-17 多米定的，只改 app），
-//      所以 sectOf 的結果跟網頁版不一樣；客卿、執事的規則照舊。細節在 Sect.swift 檔頭。
-//   9. 境界看最近三次的平均、只升不降（2026-11-25 多米定），所以 breakthroughs、realmMax
-//      跟網頁版不一樣。細節在 RealmAverage.swift 檔頭。
+//   8. 宗門六階的境界門檻照名字對到修為制的六境（2026-12-09），內門以下不看境界，
+//      所以 sectOf 的結果跟網頁版不一樣；執事的規則照舊。細節在 Sect.swift 檔頭。
+//   9. 2026-12-09 起境界改修為制（.vibe/修為制規則.md）：境界看修為，不再只看 FFMI。
+//      realmOf、nextStageGap、stageProgressPercent、breakthroughs、realmMax 都搬到
+//      Cultivation.swift，算法是 app 自己的，不再對網頁版；網頁版還是舊規則。
 
-/// realmOf 的結果：在哪個大境界、哪一期、下一期與這一期的 FFMI 門檻。
+/// realmOf 的結果：在哪個大境界、哪一期、下一期與這一期的修為門檻。
 public struct RealmStanding: Equatable {
     public let realmIndex: Int
     public let stageIndex: Int
-    /// 下一期的 FFMI 門檻；已是渡劫後期時為 nil。
-    public let nextFFMI: Double?
-    /// 這一期的起點 FFMI，進度條從這裡算。
-    public let fromFFMI: Double
+    /// 下一期的修為門檻；已是飛升後期時為 nil。
+    public let nextPoints: Int?
+    /// 這一期的起點修為，進度條從這裡算。
+    public let fromPoints: Int
 
     public var realm: Realm { Tables.realms[realmIndex] }
     /// 境界加期別，例如「金丹中期」。
@@ -35,10 +36,10 @@ public struct RealmStanding: Equatable {
     public var stageRank: Int { realmIndex * Tables.stages.count + stageIndex }
 }
 
-/// 距下一期還差多少肌肉（網頁版境界碑那一行）。
+/// 距下一期還差多少修為。
 public struct StageGap: Equatable {
     public let nextLabel: String
-    public let leanNeededKg: Double
+    public let pointsNeeded: Int
 }
 
 /// 突破紀錄的一筆：第一次到達某一期。
@@ -50,8 +51,8 @@ public struct Breakthrough: Equatable {
     public let isFirst: Bool
     /// 距上一階幾天；第一筆是 0。
     public let daysSincePrevious: Int
-    /// 那次最近三次平均的 FFMI（女性不換算）。
-    public let ffmi: Double
+    /// 那天結束時的修為。
+    public let points: Int
 }
 
 /// 一筆修煉算出來的結果。
@@ -65,7 +66,7 @@ public struct LiftCalc: Equatable {
 }
 
 public enum Formulas {
-    // MARK: 境界
+    // MARK: 體組成
 
     public static func ffmi(leanMassKg: Double, heightCm: Double) -> Double {
         let heightMeters = heightCm / 100
@@ -89,61 +90,6 @@ public enum Formulas {
         return measurement.weightKg * (1 - measurement.bodyFatPercent / 100)
     }
 
-    /// 查境界。女性先把 FFMI 換成男性等值再查同一張表，回傳的門檻再換回她自己的 FFMI；
-    /// 男性原樣不動（.vibe/女性版規則.md 第一節）。
-    public static func realmOf(ffmi: Double, sex: Sex) -> RealmStanding {
-        let equivalent = sex.maleEquivalentFFMI(ffmi)
-        let lastRealmIndex = Tables.realms.count - 1
-        let lastStageIndex = Tables.stages.count - 1
-        let realmIndex = Tables.realms.firstIndex { equivalent < $0.upperFFMI } ?? lastRealmIndex
-        let lower = Tables.realms[realmIndex].lowerFFMI
-        // 先在浮點數裡夾住再轉整數，離譜的輸入才不會讓 Int 轉換當掉。
-        let rawStage = ((equivalent - lower) / Tables.stageWidthFFMI).rounded(.down)
-        let stageIndex = Int(max(0, min(Double(lastStageIndex), rawStage)))
-        let nextEquivalent: Double?
-        if equivalent < lower {
-            nextEquivalent = lower
-        } else if realmIndex == lastRealmIndex && stageIndex == lastStageIndex {
-            nextEquivalent = nil
-        } else {
-            nextEquivalent = lower + Double(stageIndex + 1) * Tables.stageWidthFFMI
-        }
-        // 網頁版低於煉氣下限時 fromF 寫死 16.5；那時一定是煉氣初期，下限加 0 就是 16.5。
-        let fromEquivalent = lower + Double(stageIndex) * Tables.stageWidthFFMI
-        return RealmStanding(
-            realmIndex: realmIndex, stageIndex: stageIndex,
-            nextFFMI: nextEquivalent.map { sex.ownFFMI(fromMaleEquivalent: $0) },
-            fromFFMI: sex.ownFFMI(fromMaleEquivalent: fromEquivalent)
-        )
-    }
-
-    /// 距下一期還差多少肌肉；已是渡劫後期回 nil。
-    /// 女性的下一期門檻已經在 realmOf 換回她自己的 FFMI，所以這裡的算法男女一樣。
-    public static func nextStageGap(leanMassKg: Double, heightCm: Double, sex: Sex) -> StageGap? {
-        let standing = realmOf(ffmi: ffmi(leanMassKg: leanMassKg, heightCm: heightCm), sex: sex)
-        return nextStageGap(
-            from: standing, leanMassKg: leanMassKg, heightCm: heightCm, sex: sex
-        )
-    }
-
-    /// 從某一期算到它的下一期。境界不降，現在的去脂體重可能比 standing 那一期的起點還低。
-    static func nextStageGap(
-        from standing: RealmStanding, leanMassKg: Double, heightCm: Double, sex: Sex
-    ) -> StageGap? {
-        guard let nextFFMI = standing.nextFFMI else { return nil }
-        // 網頁版用「門檻再多一點點」去查下一期叫什麼名字。
-        let nextStanding = realmOf(ffmi: nextFFMI + nextStageProbe, sex: sex)
-        let needed = leanFor(ffmi: nextFFMI, heightCm: heightCm) - leanMassKg
-        return StageGap(nextLabel: nextStanding.label, leanNeededKg: max(0, needed))
-    }
-
-    /// 這一期走了百分之幾（網頁版境界碑的進度條，index.html L354）。最少畫 2，才看得到一點點。
-    public static func stageProgressPercent(ffmi: Double, standing: RealmStanding) -> Double {
-        guard let nextFFMI = standing.nextFFMI else { return fullStagePercent }
-        let raw = (ffmi - standing.fromFFMI) / (nextFFMI - standing.fromFFMI) * fullStagePercent
-        return max(minimumStagePercent, min(fullStagePercent, raw))
-    }
-
     /// 體脂對根基的影響（網頁版 index.html L357–361）。男性：超過 20 不穩、18 到 20 浮動，
     /// 其他穩固。女性各加 7 個百分點。網頁版低於 10 的「偏低」沒找到可引用的出處，2026-11-23 拿掉。
     public static func bodyFatGate(bodyFatPercent: Double, sex: Sex) -> BodyFatGate {
@@ -151,45 +97,6 @@ public enum Formulas {
         if bodyFatPercent > limit { return .unstable(overBy: bodyFatPercent - limit) }
         if bodyFatPercent > limit - Tables.bodyFatWaveringBandPercent { return .wavering }
         return .stable
-    }
-
-    /// 突破紀錄：照日期排，只採計體脂在門檻以下的量測，最近三次的平均到達更高的期別就記一筆。
-    public static func breakthroughs(
-        measurements: [MeasurementEntry], heightCm: Double, sex: Sex
-    ) throws -> [Breakthrough] {
-        let stable = byDate(measurements).filter { isWithinBodyFatLimit($0, sex: sex) }
-        var result: [Breakthrough] = []
-        var highestRank = -1
-        var previousDate: String?
-        for (index, measurement) in stable.enumerated() {
-            let average = try leanAverage(of: measurement, earlier: stable[..<index])
-            let averageFFMI = ffmi(leanMassKg: average.leanMassKg, heightCm: heightCm)
-            let standing = realmOf(ffmi: averageFFMI, sex: sex)
-            guard standing.stageRank > highestRank else { continue }
-            var daysSincePrevious = 0
-            if let previousDate {
-                daysSincePrevious = try daysBetween(previousDate, measurement.date)
-            }
-            result.append(
-                Breakthrough(
-                    date: measurement.date, stageRank: standing.stageRank, label: standing.label,
-                    isFirst: highestRank < 0, daysSincePrevious: daysSincePrevious,
-                    ffmi: averageFFMI
-                )
-            )
-            highestRank = standing.stageRank
-            previousDate = measurement.date
-        }
-        return result
-    }
-
-    /// 曾到達的最高大境界序號；還沒有任何穩固量測回 -1。
-    public static func realmMax(
-        measurements: [MeasurementEntry], heightCm: Double, sex: Sex
-    ) throws -> Int {
-        let all = try breakthroughs(measurements: measurements, heightCm: heightCm, sex: sex)
-        guard let top = all.last else { return Tables.noRealmIndex }
-        return top.stageRank / Tables.stages.count
     }
 
     // MARK: 功法
@@ -334,10 +241,6 @@ public enum Formulas {
 // MARK: 日期與常數
 
 extension Formulas {
-    private static let minimumStagePercent: Double = 2
-    private static let fullStagePercent: Double = 100
-    /// 查下一期叫什麼名字時，在門檻上多加的一點點。
-    private static let nextStageProbe = 0.001
     private static let daysShownAsDaysBelow = 60
     private static let daysPerYear = 365
     private static let daysPerMonth: Double = 30
