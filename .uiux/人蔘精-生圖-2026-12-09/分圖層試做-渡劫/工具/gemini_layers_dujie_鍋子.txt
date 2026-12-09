@@ -1,0 +1,9 @@
+Decompose this image into 3 separate full-canvas registered layers, in this exact order from bottom to top. Every layer must keep the exact same canvas size, position, scale and watercolor style as the original, pixel-aligned with the original. Do not make anything bigger, smaller or move it. Layers 1 and 2 must have fully transparent backgrounds.
+
+IMPORTANT: copy both halves of the broken cauldron exactly as they appear in the original, including the red paper pieces exactly as they are: the left half has the big torn piece of red paper with most of the character 煮, the right half has only a small blank torn piece of red paper. Do not complete or redraw the character. No shake lines, no motion lines.
+
+Layer 0 (base background, opaque): the scene with the ginseng character, the lightning, both cauldron halves and the floating rocks removed.
+
+Layer 1: the left half of the broken iron cauldron only (bottom left), with its big torn red paper and its glowing broken edge, exactly as in the original.
+
+Layer 2: the right half of the broken iron cauldron only (bottom right), with its small blank torn red paper and its glowing broken edge, exactly as in the original.

@@ -1,0 +1,11 @@
+Decompose this image into 4 separate full-canvas registered layers, in this exact order from bottom to top. Every layer must keep the exact same canvas size, position, scale and watercolor style as the original, pixel-aligned with the original. Layers 1 to 3 must have fully transparent backgrounds.
+
+IMPORTANT: there must be NO shake lines, NO motion lines and NO speed lines in ANY layer.
+
+Layer 0 (base background, opaque): the landscape only: purple sky and clouds, floating mountains with waterfalls and pavilions, the golden palace, the yellow banners, the long stone staircase with railings, the stone steps in the foreground with the fallen petals lying on them, the tree trunk and branches at the top left. Remove the ginseng character with its pot-lid hat and sprout, the golden wind ribbons and golden sparkles, all the hanging purple wisteria flower clusters (both on the tree at the top left and the bush on the right), and the petals floating in the air. Repaint those areas so the scene continues naturally (sky, branches, stairs, railings).
+
+Layer 1: the glowing golden wind ribbons swirling around the character and the small golden sparkles only, complete, including the parts hidden behind the character.
+
+Layer 2: all the hanging purple wisteria flower clusters with their small green leaves only: the ones hanging from the tree at the top left and the bush at the right edge. No tree trunk, no branches.
+
+Layer 3: the few purple petals floating in the air only (not the petals lying on the steps).

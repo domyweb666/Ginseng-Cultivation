@@ -1,0 +1,11 @@
+Decompose this image into 4 separate full-canvas registered layers, in this exact order from bottom to top. Every layer must keep the exact same canvas size, position, scale and watercolor style as the original, pixel-aligned with the original. Layers 1 to 3 must have fully transparent backgrounds.
+
+IMPORTANT: there must be NO shake lines, NO motion lines, NO speed lines, NO wind streaks and NO impact lines in ANY layer.
+
+Layer 0 (base background, opaque): the landscape with the ginseng character removed.
+
+Layer 1: the round ginseng character ONLY, complete: angry face with gritted teeth, the two green leaves and the cluster of red berries on top, the raised fist, the other fist, the blue robe with white cloud patterns and white sash, the wooden sword on its back with the strap across the chest, the bent raised leg, and the stomping leg. Paint the stomping leg complete all the way down including the foot that is hidden inside the cauldron mouth, as if the cauldron were not there. No cauldron, no dust, no debris, no golden thread, no white wind streaks around the robe.
+
+Layer 2: the thin golden glowing light thread that goes from the character's forehead to the small glowing baby figure on the right, only the thread.
+
+Layer 3: all the small pink cherry blossom petals floating in the air only (not the flowers on the trees).

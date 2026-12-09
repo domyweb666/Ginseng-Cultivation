@@ -1,0 +1,11 @@
+Decompose this image into 4 separate full-canvas registered layers, in this exact order from bottom to top. Every layer must keep the exact same canvas size, position, scale and watercolor style as the original. Layers 1 to 3 must have fully transparent backgrounds.
+
+IMPORTANT: there must be NO shake lines, NO motion lines and NO speed lines in ANY layer.
+
+Layer 0 (base background, opaque): the forest landscape with the ginseng character removed.
+
+Layer 1: the round ginseng character ONLY, complete: round head with face (sideways glancing eyes, small smile, blush), the two green leaves and the cluster of red berries on top, the green robe with cream collar and hem, the rope belt with the glowing golden pendant, both arms, both root legs, the green tea cup held in its left hand, and its right hand still in the same gripping pose. Do NOT include the wooden ladle: repaint the parts of the hand and body that the ladle covered. Do NOT include the blue sweat drop: repaint the face skin under it. Paint the parts of the robe hidden behind the cauldron. No golden swirl light trails, no steam, no cauldron.
+
+Layer 2: the long wooden ladle ONLY, complete from the top end of the handle down to the bowl, including the part of the handle hidden inside the character's hand. Same position and angle as in the original.
+
+Layer 3: the blue sweat drop on the character's face ONLY.

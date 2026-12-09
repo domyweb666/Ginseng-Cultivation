@@ -1,0 +1,13 @@
+Decompose this image into 5 separate full-canvas registered layers, in this exact order from bottom to top. Every layer must keep the exact same canvas size, position, scale and watercolor style as the original, pixel-aligned with the original. Layers 1 to 4 must have fully transparent backgrounds.
+
+IMPORTANT: there must be NO shake lines, NO motion lines and NO speed lines in ANY layer.
+
+Layer 0 (base background, opaque): the landscape with the ginseng character removed.
+
+Layer 1: the round ginseng character's body ONLY: round head, the purple cape with gold trim, spiral patterns and the round gold clasp, and the two legs. Paint the face with NO eyes: smooth skin where the eyes were, but keep the small smirking mouth. Paint the top of the head complete where the hat covers it. No hat, no sprout, no golden ribbons.
+
+Layer 2: the iron pot lid that it wears as a hat ONLY, complete: the wide brim, the red diamond paper with the character 煮, and the ring knob on top. Paint the ring knob complete where the sprout stem passes through it. No sprout, no head.
+
+Layer 3: the sprout ONLY: the cluster of red berries, the two green leaves and the green stem, complete down to where it enters the ring knob of the hat.
+
+Layer 4: the two half-closed sleepy eyes ONLY: the thick upper eyelid lines, the white of the eyes and the dark pupils, exactly where they are in the original.

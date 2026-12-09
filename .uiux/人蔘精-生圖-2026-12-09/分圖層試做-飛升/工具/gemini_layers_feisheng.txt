@@ -1,0 +1,15 @@
+Decompose this image into 6 separate full-canvas registered layers, in this exact order from bottom to top. Every layer must keep the exact same canvas size, position, scale and watercolor style as the original, pixel-aligned with the original. Do not make anything bigger, smaller or move it. Layers 1 to 5 must have fully transparent backgrounds.
+
+IMPORTANT: there must be NO shake lines, NO motion lines and NO speed lines in ANY layer.
+
+Layer 0 (base background, opaque): blue sky, white clouds, floating islands with cherry blossom trees and waterfalls, the golden palace at the top right, the cherry blossom branch at the top left, the floating petals. Remove the ginseng character, the golden halo ring with its light rays, the flowing cream silk ribbons, the iron cauldron and the golden cloud inside it. Repaint those areas so the sky and clouds continue naturally.
+
+Layer 1: the big golden halo ring and the soft light rays behind the character's head only, complete including the parts hidden behind the character.
+
+Layer 2: the long flowing cream silk ribbons only, complete, including the parts hidden behind the character and the cauldron.
+
+Layer 3: the black iron cauldron only, complete: round body, thick rim, exactly two ring handles (left and right, as in the original), the red diamond paper with the character 煮 and the golden sparkles around the paper. No cloud.
+
+Layer 4: the fluffy golden swirling cloud that fills the cauldron and that the character sits on only, complete, including the part hidden behind the character.
+
+Layer 5: the ginseng character only, complete: round body with closed calm eyes and small smile, the two green leaves and red berries on top, the arms, the crossed root legs and root tail. Paint the bottom of the body complete where the cloud covers it.

@@ -1,0 +1,7 @@
+Decompose this image into 2 separate full-canvas registered layers, in this exact order from bottom to top. Every layer must keep the exact same canvas size, position, scale and watercolor style as the original, pixel-aligned with the original. Do not make anything bigger, smaller or move it. Layer 1 must have a fully transparent background.
+
+IMPORTANT: keep the ginseng character exactly the same size and position as in the original. It is small: the red berries start about 14% from the top of the canvas, the root tail ends about 65% from the top, and the two leaves span from about 24% to 68% of the canvas width. Do not enlarge it, do not center it, do not redraw it bigger. No shake lines, no motion lines, no speed lines.
+
+Layer 0 (base background, opaque): the whole scene with the ginseng character removed. Keep the halo ring, ribbons, cauldron and golden cloud as in the original.
+
+Layer 1: the ginseng character only, exactly as in the original: round body with closed calm eyes and small smile, the two green leaves and red berries on top, the arms, the crossed root legs and root tail. Paint the bottom of the body complete where the golden cloud covers it. No ribbons, no cloud, no halo.
