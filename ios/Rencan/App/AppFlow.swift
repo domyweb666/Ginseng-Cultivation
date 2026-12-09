@@ -20,6 +20,9 @@ final class AppFlow {
         case moveDetail(MoveKey)
         /// 修煉卡：分享出去的那張圖（2026-11-19 加，從境界頁、分析頁右上角打開）
         case shareCard
+        /// 所有成就、一張成就的詳情（2026-12-10 加，從設定頁入口卡與拿到時的橫幅打開）
+        case achievements
+        case achievement(String)
 
         var id: String {
             switch self {
@@ -33,6 +36,10 @@ final class AppFlow {
                 return "move-" + key.rawValue
             case .shareCard:
                 return "shareCard"
+            case .achievements:
+                return "achievements"
+            case .achievement(let code):
+                return "achievement-" + code
             }
         }
     }

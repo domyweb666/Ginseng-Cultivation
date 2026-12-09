@@ -55,6 +55,8 @@ struct RencanSecondaryButtonStyle: ButtonStyle {
 struct RencanTabBar: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Binding var page: RencanPage
+    /// 有拿到還沒看過的成就：設定那格的圖示右上角掛一個小紅點（2026-12-10 加）。
+    var hasNewAchievement = false
 
     /// 一格的寬高、膠囊的內距
     private static let itemWidth: CGFloat = 88
@@ -69,6 +71,9 @@ struct RencanTabBar: View {
     /// 分頁列上面再空一點，內容的最後一行才不會貼著它
     private static let topGap: CGFloat = 8
     private static let barHeight = itemHeight + barPadding * 2
+    /// 成就小紅點的直徑，與它往圖示右上角挪多少
+    private static let badgeSize: CGFloat = 8
+    private static let badgeOffset = CGSize(width: 4, height: -2)
 
     /// 分頁列從底部留白的上緣往下移多少（負的是往上）。翻頁的 TabView 裡 ignoresSafeArea 不生效
     /// （2026-11-18 檢查線截圖：分頁列停在留白上面，蓋到「記一筆修煉」），所以用位移。
@@ -123,6 +128,14 @@ struct RencanTabBar: View {
                 Image(systemName: symbol)
                     .symbolVariant(.fill)
                     .font(RencanType.tabIcon)
+                    .overlay(alignment: .topTrailing) {
+                        if showsBadge(on: target) {
+                            Circle()
+                                .fill(Color.rencan.destructive)
+                                .frame(width: Self.badgeSize, height: Self.badgeSize)
+                                .offset(Self.badgeOffset)
+                        }
+                    }
                 Text(title)
                     .font(RencanType.caption)
             }
@@ -132,8 +145,13 @@ struct RencanTabBar: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
+        .accessibilityValue(showsBadge(on: target) ? "有新成就" : "")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("tab-\(title)")
+    }
+
+    private func showsBadge(on target: RencanPage) -> Bool {
+        hasNewAchievement && target == .settings
     }
 }
 
