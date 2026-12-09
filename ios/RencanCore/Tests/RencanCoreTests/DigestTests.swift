@@ -137,14 +137,14 @@ final class DigestRealmTests: XCTestCase {
     }
 
     func test女性的體魄先換成男性等值() throws {
-        // 身高 160、去脂 46：男性等值 21.8917，體魄 1317，金丹中期，離金丹後期還差 333
+        // 身高 160、去脂 46：男性等值 22.0128，體魄 1353，金丹中期，離金丹後期還差 297
         let measurement = MeasurementEntry(
             id: "a", date: "2026-03-05", weightKg: 60, bodyFatPercent: 23, leanMassKg: 46
         )
         let result = try digest([measurement], sex: .female, heightCm: 160)
         let realm = try XCTUnwrap(result.realm)
         XCTAssertEqual(realm.standing.label, "金丹中期")
-        XCTAssertEqual(realm.gap, StageGap(nextLabel: "金丹後期", pointsNeeded: 333))
+        XCTAssertEqual(realm.gap, StageGap(nextLabel: "金丹後期", pointsNeeded: 297))
         XCTAssertEqual(try XCTUnwrap(result.body?.ffmi), 19.22875, accuracy: 1e-9)
         XCTAssertEqual(result.body?.gate, .stable)
     }

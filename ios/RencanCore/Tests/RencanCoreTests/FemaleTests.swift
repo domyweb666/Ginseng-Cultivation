@@ -3,11 +3,11 @@ import XCTest
 @testable import RencanCore
 
 // 女性版（片 B5）。網頁版沒有女性表，沒有標準答案可以對，所以測試把算式寫出來：
-//   k =（22 − 14.6）÷（25 − 16.7）≈ 0.8916
-//   男性等值 = 16.7 +（女性 FFMI − 14.6）÷ k，再拿去算體魄：（男性等值 − 17.5）× 300 無條件捨去
+//   k =（22 − 14.3）÷（25 − 16.7）≈ 0.9277
+//   男性等值 = 16.7 +（女性 FFMI − 14.3）÷ k，再拿去算體魄：（男性等值 − 17.5）× 300 無條件捨去
 // 規則與出處在 .vibe/女性版規則.md 與 .vibe/修為制規則.md 第三節。測試用的女性身高一律 160。
 
-private let scale = (22 - 14.6) / (25 - 16.7)
+private let scale = (22 - 14.3) / (25 - 16.7)
 private let heightCm: Double = 160
 
 private func weighing(_ kg: Double, bodyFat: Double) -> MeasurementEntry {
@@ -16,16 +16,16 @@ private func weighing(_ kg: Double, bodyFat: Double) -> MeasurementEntry {
 
 /// 體魄：女性 FFMI 換成男性等值再算。
 final class FemalePhysiqueTests: XCTestCase {
-    func test女性身高160去脂46公斤的男性等值FFMI是21點89() {
+    func test女性身高160去脂46公斤的男性等值FFMI是22點01() {
         // FFMI = 46 ÷ 1.6² + 6.3 ×（1.8 − 1.6）= 19.22875
         let ffmi = Formulas.ffmi(leanMassKg: 46, heightCm: heightCm)
         XCTAssertEqual(ffmi, 46 / (1.6 * 1.6) + 6.3 * (1.8 - 1.6), accuracy: 1e-9)
-        // 男性等值 = 16.7 +（19.22875 − 14.6）÷ k = 21.8917
+        // 男性等值 = 16.7 +（19.22875 − 14.3）÷ k = 22.0128
         let equivalent = Sex.female.maleEquivalentFFMI(ffmi)
-        XCTAssertEqual(equivalent, 16.7 + (ffmi - 14.6) / scale, accuracy: 1e-9)
-        XCTAssertEqual(equivalent, 21.8917, accuracy: 1e-4)
-        // 體魄 =（21.8917 − 17.5）× 300 = 1317.5，捨去是 1317
-        XCTAssertEqual(Formulas.physiquePoints(ffmi: ffmi, sex: .female), 1317)
+        XCTAssertEqual(equivalent, 16.7 + (ffmi - 14.3) / scale, accuracy: 1e-9)
+        XCTAssertEqual(equivalent, 22.0128, accuracy: 1e-4)
+        // 體魄 =（22.0128 − 17.5）× 300 = 1353.8，捨去是 1353
+        XCTAssertEqual(Formulas.physiquePoints(ffmi: ffmi, sex: .female), 1353)
     }
 
     func test男性的FFMI不換算() {
@@ -33,14 +33,14 @@ final class FemalePhysiqueTests: XCTestCase {
     }
 
     func test女性FFMI15的男性等值不到17點5體魄是0() {
-        // 16.7 +（15 − 14.6）÷ k = 17.1486
-        XCTAssertEqual(Sex.female.maleEquivalentFFMI(15), 17.1486, accuracy: 1e-4)
+        // 16.7 +（15 − 14.3）÷ k = 17.4545
+        XCTAssertEqual(Sex.female.maleEquivalentFFMI(15), 17.4545, accuracy: 1e-4)
         XCTAssertEqual(Formulas.physiquePoints(ffmi: 15, sex: .female), 0)
     }
 
     func test同樣的FFMI女性的體魄比男性高() {
-        // 女性 19：男性等值 16.7 + 4.4 ÷ k = 21.6351，體魄 1240；男性 19 是 450
-        XCTAssertEqual(Formulas.physiquePoints(ffmi: 19, sex: .female), 1240)
+        // 女性 19：男性等值 16.7 + 4.7 ÷ k = 21.7662，體魄 1279；男性 19 是 450
+        XCTAssertEqual(Formulas.physiquePoints(ffmi: 19, sex: .female), 1279)
         XCTAssertEqual(Formulas.physiquePoints(ffmi: 19, sex: .male), 450)
     }
 }
