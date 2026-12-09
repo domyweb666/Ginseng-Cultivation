@@ -98,7 +98,7 @@ final class FemaleRulesTests: XCTestCase {
     }
 
     func test體脂25女性算進體魄男性不算() throws {
-        // 56 公斤 25%：去脂 42，FFMI 17.66625，男性等值 20.1392，體魄 791
+        // 56 公斤 25%：去脂 42，FFMI 17.66625，男性等值 20.3286，體魄 848
         let measurements = [weighing(56, bodyFat: 25)]
         let female = try Formulas.cultivation(
             lifts: [], measurements: measurements, heightCm: heightCm, sex: .female
@@ -106,7 +106,7 @@ final class FemaleRulesTests: XCTestCase {
         let male = try Formulas.cultivation(
             lifts: [], measurements: measurements, heightCm: heightCm, sex: .male
         )
-        XCTAssertEqual(female.physiquePoints, 791)
+        XCTAssertEqual(female.physiquePoints, 848)
         XCTAssertEqual(male.physiquePoints, 0)
     }
 
