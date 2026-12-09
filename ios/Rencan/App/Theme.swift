@@ -176,9 +176,11 @@ enum RencanLayout {
     static let shadowRadius: CGFloat = 9
     static let shadowY: CGFloat = 4
     static let shadowOpacity: Double = 0.06
-    /// 境界頁的小提示與復原列離分頁列多遠（讓出「記一筆修煉」：按鈕 52、上面 8、下面 12）
-    static let bannerBottomInset: CGFloat = 72
-    /// 浮動膠囊按鈕（境界頁的「記一筆修煉」）：左右內距與陰影
+    /// 境界頁的小提示與復原列離分頁列多遠（讓出「記一筆修煉」：膠囊 60、上面 8、下面 12）
+    static let bannerBottomInset: CGFloat = 80
+    /// 浮動膠囊按鈕（境界頁的「記一筆修煉」）：高度、左右內距與陰影。
+    /// 高度 2026-12-09 改版 A 由 52 加到 60（主要動作 60 的硬規則）；表單裡的主按鈕還是 buttonHeight。
+    static let floatingButtonHeight: CGFloat = 60
     static let floatingButtonPadding: CGFloat = 28
     static let floatingShadowRadius: CGFloat = 12
     static let floatingShadowY: CGFloat = 6

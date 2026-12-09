@@ -5,13 +5,22 @@ import SwiftUI
 private enum Metrics {
     /// 走勢線的高度
     static let sparklineHeight: CGFloat = 30
+    /// 卡的內距（2026-12-09 改版 A 由 14 改 16）
+    static let cardPadding: CGFloat = 16
+    /// 「再加幾公斤」和底下「上次 X」貼近一點，看得出是同一組
+    static let footerGap: CGFloat = 4
 }
 
-/// 分析頁功法段的一張功法卡：功法名、等級、五階進度、最佳 1RM 與幾倍體重、走勢線、離下一階多遠。
-/// 整張是一顆按鈕，點了彈出這門功法的走勢與全部紀錄（MoveDetailView）。
+/// 分析頁功法段的一張功法卡：功法名、等級、五階進度、最佳 1RM 與幾倍體重、走勢線、離下一階多遠、
+/// 上次練是哪天。整張是一顆按鈕，點了彈出這門功法的走勢與全部紀錄（MoveDetailView）。
+/// 右上角的箭頭是讓人看得出點得開（2026-12-09 改版 A）。
 struct MoveCardView: View {
     @Environment(AppFlow.self) private var flow
     let card: MoveCard
+    /// 這門最晚那筆的日期（yyyy-MM-dd）；沒紀錄時為 nil，不寫「上次」那一行。
+    let lastDay: String?
+    /// 今天的日期字串；「上次」那一行靠它決定寫「今天」還是「11 月 19 日」。
+    let today: String
 
     var body: some View {
         Button {
@@ -19,17 +28,18 @@ struct MoveCardView: View {
         } label: {
             VStack(alignment: .leading, spacing: RencanLayout.itemSpacing) {
                 header
-                SegmentBar(total: card.move.thresholds.count, filled: card.level)
+                SegmentBar(
+                    total: card.move.thresholds.count, filled: card.level,
+                    fillColor: Color.rencan.strong
+                )
                 if let oneRepMaxText = card.oneRepMaxText, let ratioText = card.ratioText {
                     numbers(oneRepMaxText: oneRepMaxText, ratioText: ratioText)
                     Sparkline(values: card.history, label: card.trendText)
                         .frame(height: Metrics.sparklineHeight)
                 }
-                Text(card.statusText)
-                    .font(RencanType.caption)
-                    .foregroundStyle(Color.rencan.textSecondary)
+                footer
             }
-            .padding(RencanLayout.panelPadding)
+            .padding(Metrics.cardPadding)
             // 同一排兩張卡要一樣高：內容少的那張把底拉到跟旁邊一樣（GongView 的 cardRow）。
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(
@@ -57,9 +67,13 @@ struct MoveCardView: View {
                 Spacer(minLength: 0)
                 RencanChip(text: card.levelName)
                     .fixedSize()
+                Image(systemName: "chevron.right")
+                    .font(RencanType.footnote.weight(.semibold))
+                    .foregroundStyle(Color.rencan.textSecondary)
+                    .accessibilityHidden(true)
             }
             Text(card.move.name)
-                .font(RencanType.footnote)
+                .font(RencanType.subheadline)
                 .foregroundStyle(Color.rencan.textSecondary)
                 .lineLimit(1)
                 .minimumScaleFactor(RencanLayout.minimumTextScale)
@@ -71,9 +85,30 @@ struct MoveCardView: View {
             Text(oneRepMaxText)
                 .font(RencanType.headline)
             Text(ratioText)
-                .font(RencanType.footnote)
+                .font(RencanType.subheadline)
                 .foregroundStyle(Color.rencan.textSecondary)
         }
+    }
+
+    /// 最下面：離下一階多遠，底下一行「上次 今天」（2026-12-09 改版 A：看得出多久沒練）。
+    private var footer: some View {
+        VStack(alignment: .leading, spacing: Metrics.footerGap) {
+            Text(card.statusText)
+                .font(RencanType.subheadline)
+                .foregroundStyle(Color.rencan.textSecondary)
+            if let lastText {
+                Text(lastText)
+                    .font(RencanType.caption)
+                    .foregroundStyle(Color.rencan.textSecondary)
+            }
+        }
+    }
+
+    /// 「上次 今天」或「上次 11 月 19 日」。日期寫法跟記一筆表單的「上次」一樣（LiftText.last）。
+    private var lastText: String? {
+        guard let lastDay else { return nil }
+        let day = lastDay == today ? "今天" : DayStamp.monthDay(lastDay, today: today)
+        return "上次 " + day
     }
 
     /// 整張卡念給 VoiceOver 的一句話（畫布的寫法：「坐馬樁 大成，五格亮 3 格」再接數字）。
@@ -87,6 +122,9 @@ struct MoveCardView: View {
             parts.append(card.trendText)
         }
         parts.append(card.statusText)
+        if let lastText {
+            parts.append(lastText)
+        }
         return parts.joined(separator: "，")
     }
 }

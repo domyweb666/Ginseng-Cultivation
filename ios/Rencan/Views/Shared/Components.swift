@@ -82,6 +82,9 @@ struct ProgressBar: View {
     /// 0 到 100
     let percent: Double
     var isMuted = false
+    /// 走過那段的顏色。境界頁第一屏改用 strong（2026-12-09 改版 A：實心產品色只留給記一筆），
+    /// 其他地方照舊用產品色。
+    var fillColor = Color.rencan.accent
 
     var body: some View {
         GeometryReader { proxy in
@@ -89,7 +92,7 @@ struct ProgressBar: View {
                 Capsule()
                     .fill(Color.rencan.soft)
                 Capsule()
-                    .fill(isMuted ? Color.rencan.textTertiary : Color.rencan.accent)
+                    .fill(isMuted ? Color.rencan.textTertiary : fillColor)
                     .frame(width: proxy.size.width * CGFloat(max(0, min(100, percent)) / 100))
             }
         }
@@ -101,12 +104,15 @@ struct ProgressBar: View {
 struct SegmentBar: View {
     let total: Int
     let filled: Int
+    /// 亮的那幾格的顏色。功法卡改用 strong（2026-12-09 改版 A：實心產品色只留給記一筆），
+    /// 其他地方照舊用產品色。
+    var fillColor = Color.rencan.accent
 
     var body: some View {
         HStack(spacing: RencanLayout.barGap) {
             ForEach(0..<total, id: \.self) { index in
                 Capsule()
-                    .fill(index < filled ? Color.rencan.accent : Color.rencan.soft)
+                    .fill(index < filled ? fillColor : Color.rencan.soft)
                     .frame(height: RencanLayout.barHeight)
             }
         }

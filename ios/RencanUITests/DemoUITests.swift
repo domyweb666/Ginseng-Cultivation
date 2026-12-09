@@ -17,7 +17,7 @@ final class DemoRealmUITests: RencanUITestCase {
         launch(["-rencanSeed", "demo"])
         seeStele(timeout: 30)
         requireVisible(anyElements(containing: "FFMI 20.33"), "境界碑上的 FFMI 20.33")
-        require(element(id: "realm-sect"), "境界頁最上面的宗門小卡")
+        require(element(id: "realm-sect"), "境界頁頂列的宗門身分")
         shot("境界頁")
         scrollToSee(anyElements(containing: "100 公斤 × 5 下 × 3 組"), "今天的坐馬樁那一筆")
         shot("境界頁-今天的修煉")
@@ -115,7 +115,8 @@ final class DemoRealmUITests: RencanUITestCase {
     }
 }
 
-/// 分析頁的功法段：三格統計、十二張功法卡、點一張進單一功法頁、最近修煉、功法等級怎麼算。
+/// 分析頁的功法段：功法雷達、三格統計、練過的四張功法卡、沒練過的收合卡、點一張進單一功法頁、
+/// 最近修煉先列 5 筆、功法等級怎麼算。
 final class DemoGongUITests: RencanUITestCase {
     func test示範資料功法段與單一功法頁() {
         launch(["-rencanSeed", "demo"])
@@ -123,16 +124,23 @@ final class DemoGongUITests: RencanUITestCase {
         openAnalysis()
         tapVisibleButton("功法")
         seeText("功法雷達")
+        // 改版 A（2026-12-09）雷達排第一塊，第一屏就看得到整張雷達，不被分頁列蓋到。
+        let radar = requireVisible(idQuery("gong-radar"), "第一屏的功法雷達")
+        let tabBarTop = app.buttons["tab-分析"].frame.minY
+        XCTAssertLessThan(radar.frame.maxY, tabBarTop, "第一屏的雷達圖下緣被分頁列蓋到")
         shot("功法段-頂")
-        // 刻度在雷達圖下面 40（2026-11-23），第一屏會被分頁列蓋到一點，捲一下截整張卡。
+        // 往下捲時「境界｜功法」分段黏在頂上
         scrollDown()
         seeText("十二門功法")
-        shot("功法段-雷達與刻度")
+        requireVisible(app.buttons.matching(identifier: "segment-境界"), "黏在頂上的分段")
+        shot("功法段-往下捲分段黏頂")
 
         openMoveDetail()
-        scrollShots("功法段", count: 4)
-        waitForText("最近修煉")
+        expandUntrained()
+        showAllRecent()
+        require(app.staticTexts["最近修煉"], "「最近修煉」的標題")
         XCTAssertFalse(element(id: "gong-empty").exists, "有修煉紀錄，卻顯示「還沒有修煉紀錄」")
+        scrollShots("功法段", count: 2)
 
         let rules = app.buttons.matching(named("功法等級怎麼算"))
         scrollToSee(rules, "「功法等級怎麼算」那一列").tap()
@@ -143,15 +151,9 @@ final class DemoGongUITests: RencanUITestCase {
     }
 
     /// 點拔山式那張卡（120 公斤 × 5 下 → 1RM 140 公斤），看單一功法頁，再按「關閉」回來。
-    /// 十二門照腿推拉排之後拔山式是第九張，要先往下捲才看得到。
+    /// 改版 A 只攤開練過的四門（坐馬樁、推山掌、拔山式、攀雲梯），拔山式是第三張。
     private func openMoveDetail() {
-        let card = scrollToSee(idQuery("move-card-dead"), "拔山式的功法卡", maxDrags: 8)
-        // 懸浮分頁列蓋在畫面底部，卡停在它底下時 isHittable 照樣是真的，點下去卻點到分頁列
-        // （2026-11-19 雷達圖改直寫變高後紅過一次）。卡的下緣要在分頁列上方才點。
-        let tabBarTop = app.buttons["tab-分析"].frame.minY
-        for _ in 0..<2 where card.frame.maxY > tabBarTop {
-            scrollDown()
-        }
+        let card = scrollAboveTabBar(idQuery("move-card-dead"), "拔山式的功法卡")
         let cardText = card.label
         XCTAssertTrue(cardText.contains("1RM 140 公斤"), "拔山式卡不是 1RM 140 公斤：\(cardText)")
         card.tap()
@@ -162,6 +164,36 @@ final class DemoGongUITests: RencanUITestCase {
         tapButton("關閉")
         let isClosed = waitUntil(timeout: 5) { !records.exists }
         XCTAssertTrue(isClosed, "按了「關閉」，單一功法頁沒有收回去")
+    }
+
+    /// 沒練過的八門收成一張卡，名字寫在卡上；點了原地展開，看得到抱鼎樁那一格。
+    private func expandUntrained() {
+        let toggle = scrollAboveTabBar(idQuery("gong-untrained"), "「還沒練過的 8 門」那張卡")
+        XCTAssertTrue(toggle.label.contains("抱鼎樁"), "收合卡上沒寫抱鼎樁：\(toggle.label)")
+        toggle.tap()
+        require(element(id: "move-card-frontSquat"), "展開後抱鼎樁那一格")
+        shot("功法段-沒練過的展開")
+    }
+
+    /// 最近修煉先列 5 筆，第 6 列「顯示全部 13 筆」點了才把其他幾筆列出來。
+    private func showAllRecent() {
+        let button = scrollAboveTabBar(idQuery("recent-show-all"), "「顯示全部」那一列")
+        XCTAssertEqual(button.label, "顯示全部 13 筆", "最近修煉第 6 列的字不對")
+        button.tap()
+        let isGone = waitUntil(timeout: 5) { !button.exists }
+        XCTAssertTrue(isGone, "點了「顯示全部」，那一列還在")
+        shot("功法段-最近修煉顯示全部")
+    }
+
+    /// 捲到看得到，再捲到它的下緣在分頁列上方才回傳。懸浮分頁列蓋在畫面底部，元素停在它底下時
+    /// isHittable 照樣是真的，點下去卻點到分頁列（2026-11-19 雷達圖改直寫變高後紅過一次）。
+    private func scrollAboveTabBar(_ query: XCUIElementQuery, _ what: String) -> XCUIElement {
+        let target = scrollToSee(query, what, maxDrags: 8)
+        let tabBarTop = app.buttons["tab-分析"].frame.minY
+        for _ in 0..<2 where target.frame.maxY > tabBarTop {
+            scrollDown()
+        }
+        return target
     }
 }
 

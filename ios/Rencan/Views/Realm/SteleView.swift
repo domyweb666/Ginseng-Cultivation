@@ -23,9 +23,10 @@ private enum Metrics {
     static let sealGlyph = "境"
     /// 深色卡最窄多寬：立繪加左右各一圈邊。立繪不能縮，縮了像素的格子就不齊。
     static let minimumWidth = RencanLayout.largePortraitSize.width + framePadding * 2
-    /// 立繪左下角造型名那顆標籤：離立繪邊多遠、底色多不透明（要透一點看得到後面的地面）
+    /// 立繪左下角造型名那顆標籤離立繪邊多遠
     static let styleTagInset: CGFloat = 8
-    static let styleTagOpacity: Double = 0.75
+    /// 下面白卡的內距（2026-12-09 改版 A：20 改 16，省下來讓「還差」那句露在記一筆上方）
+    static let progressCardPadding: CGFloat = 16
 }
 
 /// 境界碑：上面一張深色卡（立繪當主角，下面一列境界與期別、FFMI 與根基、紅印章），
@@ -48,11 +49,15 @@ struct SteleView: View {
     /// 深色卡排完版有多寬。立繪上面露出的底色要跟左右一樣寬，左右多寬要量了才知道。
     @State private var heroWidth: CGFloat = 0
 
+    /// 深卡到白卡 8（2026-12-09 改版 A，原本 12）：白卡往上貼，第一屏多露一點。
     var body: some View {
-        VStack(spacing: RencanLayout.groupSpacing) {
+        VStack(spacing: RencanLayout.itemSpacing) {
             hero
             progress
-                .rencanCard()
+                .rencanCard(
+                    verticalPadding: Metrics.progressCardPadding,
+                    horizontalPadding: Metrics.progressCardPadding
+                )
         }
     }
 
@@ -134,16 +139,14 @@ struct SteleView: View {
     }
 
     /// 寫造型名不只寫「換造型」：沒買過的人看到「原版」，才會想到還有別的版本。「›」讓人知道點得下去。
+    /// 底色用境界色實心（2026-12-09 改版 A）：原本透 75%，有幾境壓在立繪上字的對比不到 4.5。
     private var styleTag: some View {
         Text(style.displayName + " ›")
             .font(RencanType.footnote)
             .foregroundStyle(Color.rencan.realmName)
             .padding(.horizontal, RencanLayout.chipHorizontalPadding)
             .padding(.vertical, RencanLayout.chipVerticalPadding)
-            .background(
-                Color.rencan.realmBase(standing.realmIndex).opacity(Metrics.styleTagOpacity),
-                in: Capsule()
-            )
+            .background(Color.rencan.realmBase(standing.realmIndex), in: Capsule())
             .padding(Metrics.styleTagInset)
     }
 
@@ -286,11 +289,15 @@ struct SteleView: View {
     }
 
     /// 初期、中期、後期三格：過了的填滿，現在這一期照比例，還沒到的空著。
+    /// 填深一號的金棕（2026-12-09 改版 A）：實心的產品色只留給記一筆。
     private var stageBars: some View {
         HStack(spacing: RencanLayout.barGap) {
             ForEach(Tables.stages.indices, id: \.self) { index in
                 VStack(alignment: .leading, spacing: RencanLayout.chipVerticalPadding) {
-                    ProgressBar(percent: percent(ofStage: index), isMuted: !stele.isStable)
+                    ProgressBar(
+                        percent: percent(ofStage: index), isMuted: !stele.isStable,
+                        fillColor: Color.rencan.strong
+                    )
                     Text(Tables.stages[index])
                         .font(RencanType.caption)
                         .foregroundStyle(

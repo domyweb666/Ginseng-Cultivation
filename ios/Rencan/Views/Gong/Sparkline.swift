@@ -2,8 +2,8 @@ import SwiftUI
 
 /// 這個檔自己的版面常數（數值照畫布 AnalysisGong 功法卡上的走勢線）。
 private enum Metrics {
-    /// 線的粗細
-    static let lineWidth: CGFloat = 2
+    /// 線的粗細（2026-12-09 改版 A 由 2 改 1.5，顏色改 strong：實心產品色只留給記一筆）
+    static let lineWidth: CGFloat = 1.5
     /// 只有一筆、或每一筆都一樣時，線畫在多高（0 是底、1 是頂）
     static let flatLevel: Double = 0.5
 }
@@ -18,7 +18,7 @@ struct Sparkline: View {
     var body: some View {
         Line(values: values)
             .stroke(
-                Color.rencan.accent,
+                Color.rencan.strong,
                 style: StrokeStyle(lineWidth: Metrics.lineWidth, lineCap: .round, lineJoin: .round)
             )
             .accessibilityElement(children: .ignore)

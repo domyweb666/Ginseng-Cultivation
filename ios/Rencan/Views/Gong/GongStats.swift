@@ -1,7 +1,8 @@
 import RencanCore
 import SwiftUI
 
-/// 功法段最上面的三格（畫布 AnalysisGong）：累計修煉、這個月、練到大成幾門。
+/// 功法段雷達下面的三格（畫布 AnalysisGong；2026-12-09 改版 A 從最上面移到雷達下面）：
+/// 累計修煉、這個月、練到大成幾門。
 struct GongStats: View {
     let digest: Digest
 

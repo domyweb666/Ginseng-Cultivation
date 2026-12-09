@@ -17,25 +17,35 @@ private enum Metrics {
     static let scaleEndGap: CGFloat = 6
     /// 串起五個點的細線：從第一格中心畫到最後一格中心，五格平分，所以兩端各縮半格（十分之一）
     static let scaleLineInset: CGFloat = 0.1
+    /// 「還沒練過」那張收合卡的內距
+    static let collapsedPadding: CGFloat = 16
+    /// 收合卡展開後一格的左右內距
+    static let cellPadding: CGFloat = 12
 }
 
-/// 分析頁的功法段（照畫布 AnalysisGong）：三格統計、功法雷達、十二張功法卡排兩欄、最近修煉、等級怎麼算。
+/// 分析頁的功法段（2026-12-09 改版 A，畫板 gong-A、gong-A-scroll）：功法雷達、三格統計、
+/// 十二門功法（練過的攤開排兩欄，沒練過的收成一張卡）、最近修煉、等級怎麼算。
 /// 放在 AnalysisView 的 ScrollView 裡，所以自己不捲動。數字全部來自 Digest，這裡只排版。
-/// 一筆修煉都沒有時，三格是 0、每張卡寫「還沒有紀錄」，「最近修煉」那格換成一句說明。
+/// 一筆修煉都沒有時，三格是 0、十二門都收在「還沒練過」那張卡裡，「最近修煉」那格換成一句說明。
 struct GongView: View {
+    @Environment(AppFlow.self) private var flow
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let digest: Digest
+    /// 「還沒練過的幾門」那張卡展開了沒
+    @State private var showsUntrained = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: RencanLayout.sectionSpacing) {
-            GongStats(digest: digest)
             radar
+            GongStats(digest: digest)
             moveCards
-            RecentLiftsList(today: digest.today)
+            RecentLiftsList(today: digest.today, totalCount: digest.lifts.count)
             GongRulesCard(sex: digest.sex)
         }
     }
 
-    /// 雷達圖放在統計下面、功法卡上面：先看全貌，再往下看每一門（2026-11-18 多米要的）。
+    /// 雷達圖排第一塊、三格統計移到它下面：打開功法段第一屏就看得到整張雷達連刻度條
+    /// （2026-12-09 改版 A；原本排在三格下面，刻度條被分頁列蓋住）。
     private var radar: some View {
         VStack(alignment: .leading, spacing: RencanLayout.itemSpacing) {
             SectionTitle(text: "功法雷達")
@@ -63,7 +73,7 @@ struct GongView: View {
                     VStack(spacing: Metrics.scaleLabelGap) {
                         let size = Metrics.scaleDotBase + Metrics.scaleDotStep * CGFloat(index)
                         Circle()
-                            .strokeBorder(Color.rencan.accent, lineWidth: Metrics.scaleDotStroke)
+                            .strokeBorder(Color.rencan.strong, lineWidth: Metrics.scaleDotStroke)
                             .background(Circle().fill(Color.rencan.surface))
                             .frame(width: size, height: size)
                             .frame(height: largestDot)
@@ -93,38 +103,174 @@ struct GongView: View {
         .accessibilityLabel("五圈由內到外：" + levels.joined(separator: "、"))
     }
 
-    /// 刻度條兩端的「內」「外」：比階名淡一點，跟點那一列靠上對齊
+    /// 刻度條兩端的「內」「外」，跟點那一列靠上對齊。原本用 textTertiary 比階名淡，
+    /// 但那個色只准畫裝飾，寫字對比不夠，改成跟階名一樣（2026-12-09 改版 A）。
     private func scaleEnd(_ text: String) -> some View {
         Text(text)
             .font(RencanType.caption)
-            .foregroundStyle(Color.rencan.textTertiary)
+            .foregroundStyle(Color.rencan.textSecondary)
     }
 
+    /// 十二門功法：練過的照腿推拉的順序攤開排兩欄，沒練過的收成最後一張卡（2026-12-09 改版 A：
+    /// 原本八張「未入門」一路排下去，練過的被擠散，整段捲很長）。
     private var moveCards: some View {
-        VStack(alignment: .leading, spacing: RencanLayout.itemSpacing) {
+        let trained = digest.moveCards.filter(\.hasRecords)
+        let untrained = digest.moveCards.filter { !$0.hasRecords }
+        let lastDays = lastDayByMove
+        return VStack(alignment: .leading, spacing: RencanLayout.itemSpacing) {
             SectionTitle(text: "十二門功法")
                 .padding(.horizontal, Metrics.titleInset)
             VStack(spacing: RencanLayout.groupSpacing) {
-                ForEach(rowStarts, id: \.self) { start in
-                    cardRow(from: start)
+                ForEach(rowStarts(of: trained), id: \.self) { start in
+                    cardRow(trained, from: start, lastDays: lastDays)
+                }
+                if !untrained.isEmpty {
+                    untrainedCard(untrained)
                 }
             }
         }
     }
 
-    /// 每一排第一張卡在 digest.moveCards 裡的位置（0、2、4）。
-    private var rowStarts: [Int] {
-        Array(stride(from: 0, to: digest.moveCards.count, by: Metrics.columnCount))
+    /// 每門功法最晚那筆的日期，功法卡上「上次」那一行用。這裡只是找最晚的日期，不算等級。
+    /// 日期是固定寬度的「yyyy-MM-dd」，照字串比就是照日期比。
+    private var lastDayByMove: [MoveKey: String] {
+        Dictionary(digest.lifts.map { ($0.move, $0.date) }, uniquingKeysWith: { max($0, $1) })
+    }
+
+    /// 每一排第一張卡在 cards 裡的位置（0、2、4）。
+    private func rowStarts(of cards: [MoveCard]) -> [Int] {
+        Array(stride(from: 0, to: cards.count, by: Metrics.columnCount))
     }
 
     /// 一排兩張。fixedSize 讓這一排先量出最高那張的高度，再叫兩張都撐到那麼高。
-    private func cardRow(from start: Int) -> some View {
-        let end = min(start + Metrics.columnCount, digest.moveCards.count)
+    /// 練過的是單數時最後一排只有一張，旁邊補一格空白，卡才不會撐滿整排。
+    private func cardRow(
+        _ cards: [MoveCard], from start: Int, lastDays: [MoveKey: String]
+    ) -> some View {
+        let end = min(start + Metrics.columnCount, cards.count)
         return HStack(alignment: .top, spacing: RencanLayout.groupSpacing) {
-            ForEach(digest.moveCards[start..<end], id: \.move.key) { card in
-                MoveCardView(card: card)
+            ForEach(cards[start..<end], id: \.move.key) { card in
+                MoveCardView(card: card, lastDay: lastDays[card.move.key], today: digest.today)
+            }
+            if end - start < Metrics.columnCount {
+                Color.clear
+                    .frame(maxWidth: .infinity)
+                    .accessibilityHidden(true)
             }
         }
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// 還沒練過的收成一張卡：標題寫幾門、底下直接列出名字，點了原地展開成兩欄小格，
+    /// 每格點了跟功法卡一樣看那一門。名字留在卡上，收起來也知道是哪幾門。
+    private func untrainedCard(_ cards: [MoveCard]) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                withAnimation(expandAnimation) {
+                    showsUntrained.toggle()
+                }
+            } label: {
+                untrainedSummary(cards)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(untrainedSpokenLabel(cards))
+            .accessibilityHint(showsUntrained ? "收起來" : "展開看這幾門")
+            .accessibilityIdentifier("gong-untrained")
+            if showsUntrained {
+                untrainedGrid(cards)
+                    .padding([.horizontal, .bottom], Metrics.collapsedPadding)
+            }
+        }
+        .background(
+            Color.rencan.surface, in: RoundedRectangle(cornerRadius: RencanLayout.cardCornerRadius)
+        )
+    }
+
+    /// 開了減少動態效果就直接換。
+    private var expandAnimation: Animation? {
+        reduceMotion ? nil : .easeOut(duration: RencanLayout.fadeSeconds)
+    }
+
+    /// 收合卡的上半：「還沒練過的 8 門」加箭頭；收著的時候底下列出名字。
+    private func untrainedSummary(_ cards: [MoveCard]) -> some View {
+        VStack(alignment: .leading, spacing: RencanLayout.itemSpacing) {
+            HStack(spacing: RencanLayout.itemSpacing) {
+                Text(untrainedTitle(cards))
+                    .font(RencanType.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.rencan.textPrimary)
+                Spacer(minLength: 0)
+                Image(systemName: showsUntrained ? "chevron.up" : "chevron.down")
+                    .font(RencanType.footnote.weight(.semibold))
+                    .foregroundStyle(Color.rencan.textSecondary)
+            }
+            if !showsUntrained {
+                Text(untrainedNames(cards))
+                    .font(RencanType.radarLabel)
+                    .foregroundStyle(Color.rencan.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .padding(Metrics.collapsedPadding)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+    }
+
+    private func untrainedTitle(_ cards: [MoveCard]) -> String {
+        "還沒練過的 \(cards.count) 門"
+    }
+
+    private func untrainedNames(_ cards: [MoveCard]) -> String {
+        cards.map(\.move.artName).joined(separator: "、")
+    }
+
+    private func untrainedSpokenLabel(_ cards: [MoveCard]) -> String {
+        untrainedTitle(cards) + "：" + untrainedNames(cards)
+    }
+
+    /// 展開後排兩欄，跟上面的功法卡同一個欄數與間距。
+    private func untrainedGrid(_ cards: [MoveCard]) -> some View {
+        let columns = Array(
+            repeating: GridItem(.flexible(), spacing: RencanLayout.groupSpacing),
+            count: Metrics.columnCount
+        )
+        return LazyVGrid(
+            columns: columns, alignment: .leading, spacing: RencanLayout.groupSpacing
+        ) {
+            ForEach(cards, id: \.move.key) { card in
+                untrainedCell(card)
+            }
+        }
+    }
+
+    /// 展開後的一格：功法名一行、現代名一行，淡灰底、沒有陰影。點了看那一門（還沒有紀錄的那一頁）。
+    private func untrainedCell(_ card: MoveCard) -> some View {
+        Button {
+            flow.sheet = .moveDetail(card.move.key)
+        } label: {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(card.move.artName)
+                    .font(RencanType.termBody)
+                    .foregroundStyle(Color.rencan.textPrimary)
+                Text(card.move.name)
+                    .font(RencanType.subheadline)
+                    .foregroundStyle(Color.rencan.textSecondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(RencanLayout.minimumTextScale)
+            }
+            .padding(.horizontal, Metrics.cellPadding)
+            .padding(.vertical, RencanLayout.itemSpacing)
+            .frame(
+                maxWidth: .infinity, minHeight: RencanLayout.moveButtonHeight, alignment: .leading
+            )
+            .background(
+                Color.rencan.surfaceMuted,
+                in: RoundedRectangle(cornerRadius: RencanLayout.fieldCornerRadius)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: RencanLayout.fieldCornerRadius))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(card.move.artName + "・" + card.move.name + "，還沒有紀錄")
+        .accessibilityHint("看這門功法")
+        .accessibilityIdentifier("move-card-" + card.move.key.rawValue)
     }
 }

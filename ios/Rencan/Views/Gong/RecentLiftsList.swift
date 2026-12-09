@@ -5,6 +5,8 @@ import SwiftUI
 private enum Metrics {
     /// 最多列幾筆（跟網頁版一樣）
     static let limit = 20
+    /// 還沒按「顯示全部」時先列幾筆（2026-12-09 改版 A：原本 20 列夾在功法卡和說明中間，整段太長）
+    static let collapsedCount = 5
     /// 區塊標題比卡片邊再縮進一點
     static let titleInset: CGFloat = 4
     /// 卡片的左右內距
@@ -15,16 +17,23 @@ private enum Metrics {
 }
 
 /// 最近修煉（畫布 AnalysisGong）：最新的 20 筆，同一天的排在一起、新的在上，右邊寫日期。
+/// 先列 5 筆，最後一列是「顯示全部 N 筆」，點了原地展開（2026-12-09 改版 A）。
 /// 點一列進編輯（PRD S15）；刪除在編輯表單裡，這裡不做左滑。
 struct RecentLiftsList: View {
     @Environment(AppFlow.self) private var flow
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// 最新的 20 筆，資料庫排好、只撈這幾筆。原本把全部紀錄排一次再取前 20（2026-11-26 性能審查）。
     @Query private var recent: [LiftRecord]
     /// 今天的日期字串；日期欄靠它決定寫「今天」還是「11/10」。
     let today: String
+    /// 全部記過幾筆；超過 20 筆時展開也只列最新 20 筆，按鈕就不寫「全部」。
+    let totalCount: Int
+    /// 按過「顯示全部」了沒
+    @State private var showsAll = false
 
-    init(today: String) {
+    init(today: String, totalCount: Int) {
         self.today = today
+        self.totalCount = totalCount
         _recent = Query(RecentLiftsList.newestFirstQuery(limit: Metrics.limit))
     }
 
@@ -72,12 +81,18 @@ struct RecentLiftsList: View {
     }
 
     private func rows(_ recent: [LiftRecord]) -> some View {
-        VStack(spacing: 0) {
-            ForEach(recent) { record in
-                if record.uid != recent.first?.uid {
+        let isFolded = !showsAll && recent.count > Metrics.collapsedCount
+        let shown = isFolded ? Array(recent.prefix(Metrics.collapsedCount)) : recent
+        return VStack(spacing: 0) {
+            ForEach(shown) { record in
+                if record.uid != shown.first?.uid {
                     RowDivider()
                 }
                 row(record)
+            }
+            if isFolded {
+                RowDivider()
+                showAllButton(count: recent.count)
             }
         }
         .padding(.horizontal, Metrics.cardInset)
@@ -101,5 +116,24 @@ struct RecentLiftsList: View {
         }
         .buttonStyle(.plain)
         .accessibilityHint("編輯這一筆")
+    }
+
+    /// 第 6 列的文字按鈕：「顯示全部 13 筆」，點了把其他幾筆原地展開。
+    /// 記過超過 20 筆時只撈得到最新 20 筆，寫「顯示最近 20 筆」，不說成全部。
+    private func showAllButton(count: Int) -> some View {
+        let title = totalCount > count ? "顯示最近 \(count) 筆" : "顯示全部 \(count) 筆"
+        return Button {
+            withAnimation(reduceMotion ? nil : .easeOut(duration: RencanLayout.fadeSeconds)) {
+                showsAll = true
+            }
+        } label: {
+            Text(title)
+                .font(RencanType.body)
+                .foregroundStyle(Color.rencan.strong)
+                .frame(maxWidth: .infinity, minHeight: RencanLayout.rowHeight, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("recent-show-all")
     }
 }

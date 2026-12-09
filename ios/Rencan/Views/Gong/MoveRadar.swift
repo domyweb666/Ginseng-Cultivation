@@ -13,10 +13,17 @@ private enum Metrics {
     static let charPitchRatio: CGFloat = 1.02
     /// 字很大時最外圈至少留這麼大，再小就看不出形狀
     static let minimumRadius: CGFloat = 60
-    static let gridLineWidth: CGFloat = 1
+    /// 一般的圈與輻線用細淡線；「大成」那圈和最外圈用深一點的粗線，才看得出刻度（2026-12-09 改版 A：
+    /// 原本五圈都是淡線，跟底色只差 1.3 倍，看不出哪圈是哪階）。
+    static let minorGridWidth: CGFloat = 0.5
+    static let majorGridWidth: CGFloat = 1
+    /// 「大成」在 Tables.levelNames 裡的位置，也是第幾圈（跟 Digest 的 accomplishedLevel 同一個數）。
+    static let accomplishedRing = 3
     static let shapeLineWidth: CGFloat = 2
-    static let fillOpacity = 0.22
+    static let fillOpacity = 0.16
     static let dotSize: CGFloat = 6
+    /// 沒練過的功法在軸端畫的空心點的框線
+    static let hollowDotStroke: CGFloat = 1
 }
 
 /// 功法雷達圖（2026-11-18 多米要的，參考足球球員的能力雷達圖）：每門功法一根軸，
@@ -45,22 +52,26 @@ struct MoveRadar: View {
         GeometryReader { proxy in
             let center = CGPoint(x: proxy.size.width / 2, y: proxy.size.height / 2)
             let dataRadii = cards.map { dataRadius($0, outer: layout.radius) }
+            // 練過的點落在分數上，沒練過的落在軸端
+            let dotRadii = zip(cards, dataRadii).map { $0.hasRecords ? $1 : layout.radius }
             ZStack {
                 ForEach(1...ringCount, id: \.self) { ring in
+                    let isMajor = isMajorRing(ring)
                     polygon(center: center, radii: ringRadii(ring, outer: layout.radius))
-                        .stroke(Color.rencan.separator, lineWidth: Metrics.gridLineWidth)
+                        .stroke(
+                            isMajor ? Color.rencan.textSecondary : Color.rencan.separator,
+                            lineWidth: isMajor ? Metrics.majorGridWidth : Metrics.minorGridWidth
+                        )
                 }
                 spokes(center: center, outer: layout.radius)
-                    .stroke(Color.rencan.separator, lineWidth: Metrics.gridLineWidth)
+                    .stroke(Color.rencan.separator, lineWidth: Metrics.minorGridWidth)
                 polygon(center: center, radii: dataRadii)
-                    .fill(Color.rencan.accent.opacity(Metrics.fillOpacity))
+                    .fill(Color.rencan.strong.opacity(Metrics.fillOpacity))
                 polygon(center: center, radii: dataRadii)
-                    .stroke(Color.rencan.accent, lineWidth: Metrics.shapeLineWidth)
+                    .stroke(Color.rencan.strong, lineWidth: Metrics.shapeLineWidth)
                 ForEach(cards.indices, id: \.self) { index in
-                    Circle()
-                        .fill(Color.rencan.accent)
-                        .frame(width: Metrics.dotSize, height: Metrics.dotSize)
-                        .position(point(index, radius: dataRadii[index], center: center))
+                    dot(cards[index])
+                        .position(point(index, radius: dotRadii[index], center: center))
                     let nameLength = cards[index].move.artName.count
                     let distance = layout.labelDistance(index, nameLength: nameLength)
                     label(cards[index], layout: layout)
@@ -74,7 +85,24 @@ struct MoveRadar: View {
         .accessibilityIdentifier("gong-radar")
     }
 
+    /// 練過的點畫在它的分數上（實心）；沒練過的在軸端畫一個空心點，看得出那一門還空著
+    /// （2026-12-09 改版 A：原本八門的點全疊在圓心，看不出少了哪幾門）。
+    @ViewBuilder
+    private func dot(_ card: MoveCard) -> some View {
+        if card.hasRecords {
+            Circle()
+                .fill(Color.rencan.strong)
+                .frame(width: Metrics.dotSize, height: Metrics.dotSize)
+        } else {
+            Circle()
+                .strokeBorder(Color.rencan.textSecondary, lineWidth: Metrics.hollowDotStroke)
+                .background(Circle().fill(Color.rencan.surface))
+                .frame(width: Metrics.dotSize, height: Metrics.dotSize)
+        }
+    }
+
     /// 軸端只寫功法名（文楷、直寫）：練過的深金色、還沒入門的灰色。等級看點落在第幾圈。
+    /// 灰色用 textSecondary：textTertiary 只准畫裝飾，寫字對比不夠（2026-12-09 改版 A）。
     private func label(_ card: MoveCard, layout: RadarLayout) -> some View {
         VStack(spacing: 0) {
             ForEach(Array(card.move.artName.enumerated()), id: \.offset) { _, character in
@@ -84,7 +112,12 @@ struct MoveRadar: View {
                     .frame(width: layout.charWidth, height: layout.charPitch)
             }
         }
-        .foregroundStyle(card.level > 0 ? Color.rencan.strong : Color.rencan.textTertiary)
+        .foregroundStyle(card.level > 0 ? Color.rencan.strong : Color.rencan.textSecondary)
+    }
+
+    /// 「大成」那圈和最外圈是粗深線，其他三圈是細淡線。
+    private func isMajorRing(_ ring: Int) -> Bool {
+        ring == Metrics.accomplishedRing || ring == ringCount
     }
 
     private func dataRadius(_ card: MoveCard, outer: CGFloat) -> CGFloat {

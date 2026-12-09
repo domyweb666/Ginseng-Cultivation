@@ -3,13 +3,15 @@ import SwiftData
 import SwiftUI
 
 private enum Metrics {
-    /// 宗門小卡排成一行時，進度條最少要有這麼寬；放不下就把進度條換到第二行。
+    /// 頂列排成一行時，宗門進度條最少要有這麼寬；放不下就把進度條換到第二行。
     static let sectBarMinimumWidth: CGFloat = 48
-    /// 「境界」兩個字離頂端再往下多少（2026-11-18 多米看真機說太貼頂，沒有安全距離）
+    /// 頂列離頂端再往下多少（2026-11-18 多米看真機說太貼頂，沒有安全距離；
+    /// 2026-12-09 改版 A 拿掉「境界」兩字後，這 16 留給頂列）
     static let headerTopInset: CGFloat = 16
 }
 
-/// 境界頁（中頁，照畫布 Main 與 RealmEmpty）：宗門小卡、境界碑、體組成來源列、三格天數、今天的修煉，
+/// 境界頁（中頁，照畫布 Main 與 RealmEmpty；第一屏 2026-12-09 改成改版 A）：頂列（宗門身分與分享）、
+/// 境界碑、體組成來源列、兩格天數、今天的修煉，
 /// 底部浮著一顆「記一筆修煉」。記一筆與手動輸入都是彈出表單，掛在 PagesView。
 struct RealmView: View {
     @Environment(AppFlow.self) private var flow
@@ -41,7 +43,6 @@ struct RealmView: View {
         ScrollView {
             VStack(spacing: RencanLayout.groupSpacing) {
                 header
-                sectLine
                 if let stele = digest.stele, let sex = digest.sex {
                     SteleView(stele: stele, sex: sex, style: portraitStyle)
                     SourceRow(
@@ -61,36 +62,37 @@ struct RealmView: View {
         .safeAreaInset(edge: .bottom) { logButton }
     }
 
-    /// 頁首置中的「境界」。換頁改由底部分頁列負責，原本左右兩顆圖示拿掉了。
-    /// 右上角是分享修煉卡（2026-11-19 多米選「一」）；還沒量過、沒有境界碑時不放。
+    /// 頂列（2026-12-09 多米選改版 A）：頁首置中的「境界」兩字拿掉，宗門身分升到這一行，
+    /// 沒有卡底，跟右上的分享修煉卡同一行，讓白卡往上貼、「還差」那句露在記一筆上方。
+    /// 分享鈕 2026-11-19 多米選「一」；還沒量過、沒有境界碑時不放。
     private var header: some View {
-        Text("境界")
-            .font(RencanType.realmHeader)
-            .foregroundStyle(Color.rencan.strong)
-            .accessibilityAddTraits(.isHeader)
-            .frame(maxWidth: .infinity, minHeight: RencanLayout.tapTarget)
-            .overlay(alignment: .trailing) {
-                if digest.stele != nil {
-                    ShareCardButton()
-                }
+        HStack(spacing: RencanLayout.itemSpacing) {
+            sectLine
+            if digest.stele != nil {
+                ShareCardButton()
             }
-            .padding(.top, Metrics.headerTopInset)
+        }
+        .frame(minHeight: RencanLayout.tapTarget)
+        .padding(.top, Metrics.headerTopInset)
     }
 
-    /// 宗門身分的小卡，放在境界碑上面（2026-11-17 多米選的）：身分、晉升進度、下一步。
+    /// 宗門身分、晉升進度、下一步（R2：2026-11-17 多米選放最上面，排法 11-18 多米親口）。
     /// 右邊用短句（digest.sectLineText：下一步，或回來的人看到的「都還在」），
     /// 由寬到窄試三種排法，句子永遠不會在右邊被拆成兩行
     /// （2026-11-18 多米看真機說被拆了）：一行排完 → 進度條換到第二行 → 句子也換到標題下面。
     /// 文字與百分比都是 Formulas.sectOf 算好的（digest.sect），這裡只排版。
+    /// 畫面上沒有「境界」兩個字了，讀屏把這一行當頁標題，開頭先唸「境界」。
     private var sectLine: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: RencanLayout.groupSpacing) {
+            HStack(spacing: RencanLayout.itemSpacing) {
                 sectTitle
                     .fixedSize()
-                ProgressBar(percent: digest.sect.progressPercent)
-                    .frame(minWidth: Metrics.sectBarMinimumWidth)
-                sectNext
-                    .fixedSize()
+                HStack(spacing: RencanLayout.groupSpacing) {
+                    sectBar
+                        .frame(minWidth: Metrics.sectBarMinimumWidth)
+                    sectNext
+                        .fixedSize()
+                }
             }
             VStack(spacing: RencanLayout.itemSpacing) {
                 HStack(alignment: .firstTextBaseline, spacing: RencanLayout.groupSpacing) {
@@ -100,19 +102,24 @@ struct RealmView: View {
                     sectNext
                         .fixedSize()
                 }
-                ProgressBar(percent: digest.sect.progressPercent)
+                sectBar
             }
             VStack(alignment: .leading, spacing: RencanLayout.itemSpacing) {
                 sectTitle
                 sectNext
                     .fixedSize(horizontal: false, vertical: true)
-                ProgressBar(percent: digest.sect.progressPercent)
+                sectBar
             }
         }
-        .rencanCard(verticalPadding: RencanLayout.panelPadding)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("宗門身分：\(digest.sect.title)。\(digest.sectLineSpoken)")
+        .accessibilityLabel("境界。宗門身分：\(digest.sect.title)。\(digest.sectLineSpoken)")
+        .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier("realm-sect")
+    }
+
+    /// 進度條填深一號的金棕：實心的產品色只留給記一筆（改 9）。
+    private var sectBar: some View {
+        ProgressBar(percent: digest.sect.progressPercent, fillColor: Color.rencan.strong)
     }
 
     private var sectTitle: some View {
@@ -124,7 +131,7 @@ struct RealmView: View {
 
     private var sectNext: some View {
         Text(digest.sectLineText)
-            .font(RencanType.footnote)
+            .font(RencanType.subheadline)
             .foregroundStyle(Color.rencan.textSecondary)
     }
 
@@ -164,30 +171,20 @@ struct RealmView: View {
         .rencanCard(cornerRadius: RencanLayout.heroCornerRadius)
     }
 
-    /// 這一週還沒練、以前練過時不放「本週 0 天」，只留累計（2026-11-25 多米定）。新手照舊三格。
+    /// 這一週還沒練、以前練過時不放「本週 0 天」，只留累計（2026-11-25 多米定）。新手照舊兩格。
+    /// 宗門身分那格 2026-12-09 拿掉（改版 A）：頂列已經寫了，同一頁不出現兩次。
     private var stats: some View {
         StatPanel {
             if digest.weekCount > 0 || digest.trainDays == 0 {
                 StatCell(value: String(digest.weekCount), unit: "天", caption: "本週")
             }
             StatCell(value: String(digest.trainDays), unit: "天", caption: "累計修煉")
-            VStack(alignment: .leading, spacing: 0) {
-                Text(digest.sect.title)
-                    .font(RencanType.term)
-                    .foregroundStyle(Color.rencan.strong)
-                    .lineLimit(1)
-                    .minimumScaleFactor(RencanLayout.minimumTextScale)
-                Text("宗門身分")
-                    .font(RencanType.footnote)
-                    .foregroundStyle(Color.rencan.textSecondary)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .combine)
         }
     }
 
     /// 核心動作的入口：一顆膠囊浮在分頁列上方，跟分頁列隔開，兩邊看得到後面的內容。
     /// 2026-11-17 多米選的；原本是整條寬的按鈕墊一塊底色，看起來黏在分頁列上。
+    /// 2026-12-09 加高到 60（改版 A），上面 8、下面 12 不變，離分頁列還是 12。
     private var logButton: some View {
         Button {
             flow.sheet = .liftForm
