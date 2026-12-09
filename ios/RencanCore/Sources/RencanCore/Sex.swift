@@ -21,7 +21,7 @@ public enum Sex: String, CaseIterable {
     }
 
     /// 把自己的 FFMI 換成算體魄用的「男性等值」。男性原樣不動。
-    /// 女性：16.7 +（FFMI − 14.6）÷ k，k =（22 − 14.6）÷（25 − 16.7）≈ 0.8916。
+    /// 女性：16.7 +（FFMI − 14.3）÷ k，k =（22 − 14.3）÷（25 − 16.7）≈ 0.9277。
     public func maleEquivalentFFMI(_ ffmi: Double) -> Double {
         switch self {
         case .male:

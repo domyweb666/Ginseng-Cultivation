@@ -73,9 +73,11 @@ public enum Tables {
     public static let femaleBodyFatStableThresholdPercent: Double = 27
     /// 體脂離門檻不到 2 個百分點算「根基浮動」（網頁版的 18）。
     public static let bodyFatWaveringBandPercent: Double = 2
-    /// 女性換算的兩個對齊點（女性版規則第一節）：一般人 FFMI 正常範圍下緣、自然訓練極限。
+    /// 女性換算的兩個對齊點（女性版規則第一節）：起點、自然訓練極限。
+    /// 女性起點 2026-12-10 從 14.6 改 14.3：原本對齊正常範圍下緣，一般女生（FFMI 15.5）換算後只有 17.7，
+    /// 體魄比同程度的男生少一截，前兩境慢了六成；改成正常範圍中點對齊（女 15.7 對男 18.2）推回男 16.7 那一點。
     public static let maleBaselineFFMI = 16.7
-    public static let femaleBaselineFFMI = 14.6
+    public static let femaleBaselineFFMI = 14.3
     public static let maleCeilingFFMI: Double = 25
     public static let femaleCeilingFFMI: Double = 22
 

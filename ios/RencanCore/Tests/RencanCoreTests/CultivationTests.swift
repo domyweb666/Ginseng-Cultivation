@@ -114,10 +114,10 @@ final class CultivationPointsTests: XCTestCase {
     }
 
     func test女性先換成男性等值再算體魄() throws {
-        // 身高 160、去脂 46：FFMI 19.22875，男性等值 21.8917，(21.8917 − 17.5) × 300 = 1317
+        // 身高 160、去脂 46：FFMI 19.22875，男性等值 22.0128，(22.0128 − 17.5) × 300 = 1353
         let measurement = weighing(60, bodyFat: 19, on: "2026-01-01", lean: 46)
         let female = try cultivation([], [measurement], heightCm: 160, sex: .female)
-        XCTAssertEqual(female.physiquePoints, 1317)
+        XCTAssertEqual(female.physiquePoints, 1353)
         // 同一筆當男性算不換算：(19.22875 − 17.5) × 300 = 518
         let male = try cultivation([], [measurement], heightCm: 160, sex: .male)
         XCTAssertEqual(male.physiquePoints, 518)
@@ -143,8 +143,8 @@ final class CultivationPointsTests: XCTestCase {
         XCTAssertEqual(Formulas.physiquePoints(ffmi: 18.5, sex: .male), 300)
         XCTAssertEqual(Formulas.physiquePoints(ffmi: 19.999, sex: .male), 749)
         XCTAssertEqual(Formulas.physiquePoints(ffmi: 20, sex: .male), 750)
-        // 女性 16：男性等值 18.2703，231；同樣的數字男性是 0
-        XCTAssertEqual(Formulas.physiquePoints(ffmi: 16, sex: .female), 231)
+        // 女性 16：男性等值 18.5325，309；同樣的數字男性是 0
+        XCTAssertEqual(Formulas.physiquePoints(ffmi: 16, sex: .female), 309)
         XCTAssertEqual(Formulas.physiquePoints(ffmi: 16, sex: .male), 0)
     }
 

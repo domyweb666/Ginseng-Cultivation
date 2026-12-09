@@ -255,10 +255,10 @@ final class SiriRealmReplyTests: XCTestCase {
     }
 
     func test女性的體魄先換成男性等值() throws {
-        // 身高 160、去脂 46：體魄 1317（FemaleTests 有算式）
+        // 身高 160、去脂 46：體魄 1353（FemaleTests 有算式）
         let measurement = weighing(60, bodyFat: 23, on: "2026-03-05", leanMassKg: 46)
         let text = try reply([measurement], sex: .female, heightCm: 160)
-        XCTAssertEqual(text, "金丹中期，修為 1317，離金丹後期還差 333。")
+        XCTAssertEqual(text, "金丹中期，修為 1353，離金丹後期還差 297。")
     }
 
     func test女性體脂28多一句降到27以下體魄才算() throws {
