@@ -8,10 +8,11 @@ import SwiftData
 ///   -rencanSeed profile    預先填好身高 174、男
 ///   -rencanSeed demo       另外塞幾筆量測與修煉，畫面有東西可以截圖
 ///   -rencanSeed female     身高 160、女，加一筆量測
-///   -rencanSeed realm0     身高 174、男，一筆落在煉氣中段的量測；realm1 到 realm6 是築基到渡劫
-///   -rencanSeed unstable   身高 174、男，金丹但體脂 24%（根基不穩）
+///   -rencanSeed realm0     身高 174、男，修煉天數剛過築基初期的門檻，加一筆體脂 12% 的量測；
+///                          realm1 到 realm5 是金丹到飛升（境界看修為，所以是塞很多天的修煉）
+///   -rencanSeed unstable   同 realm1（金丹），但那筆量測體脂 24%（根基不穩）
 ///   -rencanSeed away       demo 的資料，修煉全部往前推 40 天，量測照舊（回來還沒記）
-///   -rencanSeed gateAfter  身高 174、男，先突破到金丹，最新一筆體脂 24%（境界照舊、才能再突破）
+///   -rencanSeed gateAfter  身高 174、男，先量到金丹，最新一筆體脂 24%（境界照舊，那一筆不算進體魄）
 ///   -rencanSeed heavy      三年 3000 筆修煉、200 筆量測，量時間用（UITestHeavySeed）
 ///   -rencanPlayPortrait    境界碑的立繪照播動畫（測試模式預設不播）
 ///   -rencanHoldCelebration 全螢幕慶祝不自己關，等測試點掉（XCUITest 用；Limrun 走流程不帶）
@@ -94,15 +95,13 @@ enum UITestSupport {
                 context.insert(measurement(70.4, 14.2, daysAgo: 40, lean: nil))
                 context.insert(measurement(80, 24, daysAgo: 1, lean: nil))
             case "unstable":
-                try services.store.saveProfile(heightCm: seedHeightCm, sex: .male)
-                context.insert(realmMeasurement(realmIndex: 2, bodyFat: 24))
+                try seedRealm(unstableSeedRealmIndex, bodyFat: 24, into: services)
             default:
                 guard name.hasPrefix(realmSeedPrefix),
                     let realmIndex = Int(name.dropFirst(realmSeedPrefix.count)),
                     Tables.realms.indices.contains(realmIndex)
                 else { return }
-                try services.store.saveProfile(heightCm: seedHeightCm, sex: .male)
-                context.insert(realmMeasurement(realmIndex: realmIndex, bodyFat: 12))
+                try seedRealm(realmIndex, bodyFat: 12, into: services)
             }
             try context.save()
         }
@@ -133,13 +132,38 @@ enum UITestSupport {
         private static let seedHeightCm: Double = 174
         private static let realmSeedPrefix = "realm"
 
-        /// 剛好落在某一境中段的量測：FFMI 取那一境的下限加半境，去脂體重用規則引擎反推。
-        private static func realmMeasurement(realmIndex: Int, bodyFat: Double) -> Measurement {
-            let realm = Tables.realms[realmIndex]
-            let ffmi = (realm.lowerFFMI + realm.upperFFMI) / 2
-            let lean = Formulas.leanFor(ffmi: ffmi, heightCm: seedHeightCm)
-            let weight = lean / (1 - bodyFat / 100)
-            return measurement(weight, bodyFat, daysAgo: 1, lean: lean)
+        /// unstable 種子落在哪一境：金丹（序號 1）。
+        private static let unstableSeedRealmIndex = 1
+        /// 門檻再多塞幾天，落在那一境初期裡面一點，不貼著門檻。
+        private static let seedExtraDays = 3
+        /// 每天那一筆：深蹲 20 公斤，輕到沒有功法等級，修為只有道行。
+        private static let seedLightKg: Double = 20
+        /// 量測用的去脂體重。身高 174 時是 FFMI 17.0，不到體魄起算的 17.5，體魄是 0，不會把境界推高。
+        private static let seedLeanKg: Double = 50.3
+
+        /// 落在第 realmIndex 境初期：境界看修為，所以從今天往回每天塞一筆修煉，天數是那一境初期的
+        /// 門檻除以一天的道行再多幾天；另外塞一筆量測，來源列、根基那一句才有東西。
+        private static func seedRealm(
+            _ realmIndex: Int, bodyFat: Double, into services: AppServices
+        ) throws {
+            let position = realmIndex * Tables.stages.count
+            guard Tables.stageThresholds.indices.contains(position) else { return }
+            let context = services.container.mainContext
+            try services.store.saveProfile(heightCm: seedHeightCm, sex: .male)
+            let weight = seedLeanKg / (1 - bodyFat / 100)
+            context.insert(measurement(weight, bodyFat, daysAgo: 1, lean: seedLeanKg))
+            // 修為只靠道行堆：門檻除以一天的點數就是要塞幾天（.vibe/修為制規則.md 第三節）。
+            let daysToThreshold = Tables.stageThresholds[position] / Tables.pointsPerTrainDay
+            let dayCount = daysToThreshold + seedExtraDays
+            for index in 0..<dayCount {
+                // 越早的日子建立時間越早，照建立時間排出來才是由舊到新。
+                let record = LiftRecord(
+                    day: DayStamp.day(offsetFromToday: -index), move: .squat, kg: seedLightKg,
+                    reps: 5, sets: 3, bodyweightKg: nil, source: .manual,
+                    createdAt: Date(timeIntervalSinceNow: Double(-index - 1))
+                )
+                context.insert(record)
+            }
         }
 
         private static func measurement(

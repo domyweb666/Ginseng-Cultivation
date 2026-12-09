@@ -119,7 +119,7 @@ private struct RealmColumnView: View {
     }
 }
 
-/// 中的右半邊：還差幾公斤肌肉那一句；讀不到快照時請他打開 app。
+/// 中的右半邊：還差多少修為那一句；讀不到快照時請他打開 app。
 private struct DetailColumnView: View {
     let entry: RencanEntry
 

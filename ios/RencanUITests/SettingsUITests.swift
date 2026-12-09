@@ -215,7 +215,7 @@ final class SettingsEraseUITests: RencanUITestCase {
         XCTAssertTrue(isGone, "按了「取消」，確認視窗還在")
         backToRealmFromSettings()
         seeStele()
-        requireVisible(anyElements(containing: "FFMI 20.33"), "取消之後還在的 FFMI 20.33")
+        requireVisible(anyElements(containing: "體脂 14.2%"), "取消之後還在的體脂 14.2%")
         shot("取消之後境界頁紀錄還在")
 
         openTab("設定")
@@ -226,7 +226,7 @@ final class SettingsEraseUITests: RencanUITestCase {
         // 清完畫面整個換成第一次打開那頁（不跳小提示：提示掛在分頁上，分頁已經不在了）。
         seeText("先說你多高、男生還是女生，境界就能算。")
         shot("清除之後回到第一次打開")
-        XCTAssertEqual(anyElements(containing: "FFMI 20.33").count, 0, "清除之後 FFMI 20.33 還在")
+        XCTAssertEqual(anyElements(containing: "體脂 14.2%").count, 0, "清除之後體脂 14.2% 還在")
     }
 
     /// 捲到「清除所有資料」、點它，等第一次確認出來。回那顆「繼續」。

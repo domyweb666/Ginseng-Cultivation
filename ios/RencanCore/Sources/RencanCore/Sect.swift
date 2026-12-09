@@ -1,8 +1,9 @@
 import Foundation
 
 // 網頁版 index.html L234–249 的 sectOf，一行對一行搬過來（名稱對照見 Formulas.swift 檔頭）。
-// 2026-11-17 起跟網頁版有一處不同：六階的境界門檻各降一階（表在 Tables.swift），
-// 客卿與客卿長老的門檻照舊是金丹、元嬰，所以改成寫在這裡，不從階級表查。
+// 跟網頁版不同的地方：六階的境界門檻照名字對到修為制的六境（2026-12-09，表在 Tables.swift），
+// 真傳弟子要金丹、長老要元嬰、太上長老要化神，內門以下不看境界；
+// 客卿要元嬰、客卿長老要化神，比對應的正式身分各高一個大境界，所以寫在這裡，不從階級表查。
 // 從 Formulas.swift 拆出來只因為 SwiftLint 一個檔最多 400 行；它仍是 Formulas 的一部分。
 
 /// 宗門身分。
@@ -22,7 +23,7 @@ extension Formulas {
     private static let innerDiscipleRankIndex = 2
     private static let trueDiscipleRankIndex = 3
     private static let elderRankIndex = 4
-    /// 境界到這裡、天數還不夠的人先當客卿（金丹）、客卿長老（元嬰）。
+    /// 境界到這裡、天數還不夠的人先當客卿（元嬰）、客卿長老（化神）。
     private static let guestRealmIndex = 2
     private static let guestElderRealmIndex = 3
     /// 修煉滿這麼多天、境界沒跟上，升執事。
@@ -33,7 +34,7 @@ extension Formulas {
     /// 短句裡的階級名只留前幾個字（外門弟子→外門、太上長老→太上）。
     private static let shortRankNameLength = 2
 
-    /// 宗門身分：同時看修煉天數與曾到達的最高大境界。金丹以上但天數不夠先當客卿，
+    /// 宗門身分：同時看修煉天數與曾到達的最高大境界。元嬰以上但天數不夠先當客卿，
     /// 天數超過 100 天但境界沒跟上是執事（照現在的階級表，只會出現內門執事）。
     public static func sectOf(trainDays: Int, realmIndex rawRealmIndex: Int) -> SectStatus {
         // 序號夾在表的範圍裡，離譜的輸入才不會查表查出界。
@@ -97,7 +98,7 @@ extension Formulas {
         if realmIndex < nextRank.requiredRealmIndex {
             let realmName = Tables.realms[nextRank.requiredRealmIndex].name
             needs.append("突破至\(realmName)")
-            // 只差境界時寫「突破築基」，跟天數一起時寫「＋築基」。
+            // 只差境界時寫「突破金丹」，跟天數一起時寫「＋金丹」。
             shortNeeds.append(shortNeeds.isEmpty ? "突破\(realmName)" : "＋\(realmName)")
         }
         var title = rank.name

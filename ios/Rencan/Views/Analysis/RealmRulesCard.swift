@@ -9,7 +9,8 @@ private enum Metrics {
 }
 
 /// 「境界怎麼算」：一列可以點開的說明，底下一句摘要（畫布 AnalysisRealm）。
-/// 點開後的段落照網頁版 index.html L395–400；門檻數字從 Tables 與 Sex 拿，男女寫法不同。
+/// 2026-12-09 境界改看修為（.vibe/修為制規則.md），點開後的段落跟著重寫：只講修為由哪三樣組成，
+/// 一分換多少這類數字不寫（多米要規則藏起來）；體脂門檻從 Sex 拿，男女寫法不同。
 struct RealmRulesCard: View {
     let sex: Sex
     @State private var isExpanded = false
@@ -61,6 +62,7 @@ struct RealmRulesCard: View {
     private var details: some View {
         VStack(alignment: .leading, spacing: RencanLayout.itemSpacing) {
             Text(formulaNote)
+            Text(physiqueNote)
             Text(scaleNote)
             Text(sectNote)
             Text(guestNote)
@@ -70,50 +72,48 @@ struct RealmRulesCard: View {
         .padding(.bottom, Metrics.cardPadding)
     }
 
-    private var stageWidth: String {
-        Formulas.fmt(Tables.stageWidthFFMI, digits: 1)
-    }
-
     private var bodyFatLimit: String {
         Formulas.fmt(sex.bodyFatStableThresholdPercent, digits: 0)
     }
 
-    /// 卡片底下那一句。男性照畫布；女性的每期寬度換算後不是整數，改請她看天梯上的數字。
+    /// 卡片底下那一句。
     private var summary: String {
-        let gate = "體脂超過 \(bodyFatLimit)% 算根基不穩，那次量測不算突破。"
-        switch sex {
-        case .male:
-            return "境界看 FFMI，每 \(stageWidth) 分一期。" + gate
-        case .female:
-            return "境界看 FFMI。女性的 FFMI 會先換算成男性等值再查，門檻看天梯。" + gate
-        }
+        "境界看修為：修煉天數、功法等級、體魄三樣加起來。"
+            + "體脂超過 \(bodyFatLimit)% 算根基不穩，那次量測不算進體魄。"
     }
 
     private var formulaNote: String {
+        "境界看修為，修為是三樣加起來：道行（有記修煉的日子，一天算一次）、"
+            + "功法（每門功法練到過的最高等級）、體魄（量過的 FFMI）。"
+            + "每個大境界分初、中、後期，修為到了就突破。"
+    }
+
+    private var physiqueNote: String {
         let base =
-            "境界看 FFMI（去脂體重 ÷ 身高²，再依身高校正）。"
+            "體魄看 FFMI（去脂體重 ÷ 身高²，再依身高校正）。"
             + "去脂體重是體重扣掉脂肪，包含肌肉、骨頭和水分。"
+            + "體脂超過 \(bodyFatLimit)% 的那次量測不算進體魄，道行和功法照算。"
         switch sex {
         case .male:
-            return base + "每個大境界分初、中、後期，每期 \(stageWidth)，約等於 1.5 公斤去脂體重。"
+            return base
         case .female:
-            return base + "每個大境界分初、中、後期。"
+            return base + "女性的 FFMI 會先換算成男性等值再算。"
         }
     }
 
     private var scaleNote: String {
-        "體脂秤誤差大，所以境界看 \(Tables.realmAverageWindowDays) 天內"
-            + "最近 \(Tables.realmAverageCount) 次的平均，升上去就不會掉。"
+        "體脂秤誤差大，所以體魄看 \(Tables.realmAverageWindowDays) 天內"
+            + "最近 \(Tables.realmAverageCount) 次的平均。修為只算歷來最高的，升上去就不會掉。"
             + "建議每月固定一天，早上起床如廁後、空腹量。"
     }
 
     private var sectNote: String {
         "宗門身分同時看修煉天數（有記錄訓練的日子）和曾達到的最高境界："
-            + "外門、內門只看天數，真傳要築基、長老要金丹、太上長老要元嬰。"
+            + "外門、內門只看天數，真傳要金丹、長老要元嬰、太上長老要化神。"
     }
 
     private var guestNote: String {
-        "到了金丹但天數不夠，先當客卿；天數超過 100 天但還沒築基，會成為執事。"
+        "到了元嬰但天數不夠，先當客卿；天數超過 100 天但還沒到金丹，會成為執事。"
             + "身分跟境界一樣，升上去就不會掉。"
     }
 }

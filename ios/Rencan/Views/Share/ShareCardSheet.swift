@@ -83,8 +83,8 @@ struct ShareCardSheet: View {
                         await render(content)
                     }
             } else {
-                // 入口在沒量過時是藏起來的；萬一還是打開了，講清楚要先做什麼
-                Text("量過一次體組成，就有修煉卡可以分享。")
+                // 入口在還沒有境界時是藏起來的；萬一還是打開了，講清楚要先做什麼
+                Text("記一筆修煉或量一次體組成，就有修煉卡可以分享。")
                     .font(RencanType.body)
                     .foregroundStyle(Color.rencan.textSecondary)
                     .padding(RencanLayout.screenMargin)
@@ -111,18 +111,20 @@ struct ShareCardSheet: View {
             .padding(.top, RencanLayout.itemSpacing)
     }
 
-    /// 道號（選填、打過會記住）與體脂開關。
+    /// 道號（選填、打過會記住）與體脂開關。還沒量過體組成的人卡上沒有體脂那一格，開關就不放。
     private var form: some View {
         VStack(spacing: 0) {
             nameRow
-            RowDivider()
-            Toggle(isOn: $showsBodyFat) {
-                Text("顯示體脂")
-                    .font(RencanType.body)
+            if digest.body != nil {
+                RowDivider()
+                Toggle(isOn: $showsBodyFat) {
+                    Text("顯示體脂")
+                        .font(RencanType.body)
+                }
+                .tint(Color.rencan.accent)
+                .frame(minHeight: RencanLayout.rowHeight)
+                .accessibilityIdentifier("share-card-body-fat")
             }
-            .tint(Color.rencan.accent)
-            .frame(minHeight: RencanLayout.rowHeight)
-            .accessibilityIdentifier("share-card-body-fat")
         }
         .padding(.horizontal, Metrics.cardInset)
         .background(

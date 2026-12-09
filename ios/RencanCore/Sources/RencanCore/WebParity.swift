@@ -1,28 +1,12 @@
 import Foundation
 
 // 跟網頁版一樣「只有男性」的版本。只給測試用，所以不是 public，app 看不到：
-// 黃金集與片 B1–B3 的測試要拿它們對網頁版 index.html 的答案，網頁版從來沒有性別。
+// 黃金集與片 B1–B3 的測試寫的時候網頁版從來沒有性別，呼叫端都不帶 sex。
 // app 一律呼叫帶 sex 的版本；沒選性別不准算，也不准預設成男（.vibe/女性版規則.md）。
+// 境界那幾個（realmOf、nextStageGap、breakthroughs、realmMax）2026-12-09 改修為制後拿掉了：
+// 境界的算法不再對網頁版，新的在 Cultivation.swift。
 
 extension Formulas {
-    static func realmOf(ffmi: Double) -> RealmStanding {
-        realmOf(ffmi: ffmi, sex: .male)
-    }
-
-    static func nextStageGap(leanMassKg: Double, heightCm: Double) -> StageGap? {
-        nextStageGap(leanMassKg: leanMassKg, heightCm: heightCm, sex: .male)
-    }
-
-    static func breakthroughs(
-        measurements: [MeasurementEntry], heightCm: Double
-    ) throws -> [Breakthrough] {
-        try breakthroughs(measurements: measurements, heightCm: heightCm, sex: .male)
-    }
-
-    static func realmMax(measurements: [MeasurementEntry], heightCm: Double) throws -> Int {
-        try realmMax(measurements: measurements, heightCm: heightCm, sex: .male)
-    }
-
     static func moveLevel(move: Move, ratio: Double) -> Int {
         moveLevel(move: move, ratio: ratio, sex: .male)
     }

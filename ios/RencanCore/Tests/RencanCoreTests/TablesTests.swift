@@ -2,29 +2,44 @@ import XCTest
 
 @testable import RencanCore
 
-/// 三張表跟網頁版 index.html L203–230 一字不差。表裡任何一格抄錯，這裡會紅。
+/// 功法、等級、宗門的名字與天數跟網頁版 index.html L203–230 一字不差；
+/// 境界與修為的數字照 .vibe/修為制規則.md 第二、三、七節。表裡任何一格抄錯，這裡會紅。
 final class TablesTests: XCTestCase {
     private func thresholds(of key: MoveKey) throws -> [Double] {
         try XCTUnwrap(Tables.moves.first { $0.key == key }).thresholds
     }
 
-    func test七個境界的名字照網頁版() {
-        let names = ["煉氣", "築基", "金丹", "元嬰", "化神", "大乘", "渡劫"]
+    func test六個境界的名字照修為制規則() {
+        let names = ["築基", "金丹", "元嬰", "化神", "渡劫", "飛升"]
         XCTAssertEqual(Tables.realms.map(\.name), names)
     }
 
-    func test七個境界的FFMI下限照網頁版() {
-        XCTAssertEqual(Tables.realms.map(\.lowerFFMI), [16.5, 18, 19.5, 21, 22.5, 24, 25.5])
+    func test六個境界的說明句照修為制規則() {
+        let summaries = ["初入仙途", "靈氣凝聚", "脫離凡體", "神識成形", "承受天劫", "飄然成仙"]
+        XCTAssertEqual(Tables.realms.map(\.summary), summaries)
     }
 
-    func test七個境界的FFMI上限照網頁版() {
-        XCTAssertEqual(Tables.realms.map(\.upperFFMI), [18, 19.5, 21, 22.5, 24, 25.5, 27])
+    func test十八期的修為門檻照修為制規則() {
+        let lower = [0, 60, 300, 700, 1100, 1650, 2300, 3400, 4700]
+        let upper = [6300, 7700, 9300, 11_000, 12_500, 14_000, 15_500, 18_000, 21_000]
+        XCTAssertEqual(Tables.stageThresholds, lower + upper)
     }
 
-    func test每個境界的上限就是下一個境界的下限() {
-        let uppers = Tables.realms.dropLast().map(\.upperFFMI)
-        let lowers = Tables.realms.dropFirst().map(\.lowerFFMI)
-        XCTAssertEqual(uppers, lowers)
+    func test修為門檻一個大境界三期而且一路遞增() {
+        let thresholds = Tables.stageThresholds
+        XCTAssertEqual(thresholds.count, Tables.realms.count * Tables.stages.count)
+        XCTAssertEqual(thresholds.first, 0)
+        for (lower, higher) in zip(thresholds, thresholds.dropFirst()) {
+            XCTAssertLessThan(lower, higher)
+        }
+    }
+
+    func test修為三份的換算數字照修為制規則() {
+        XCTAssertEqual(Tables.pointsPerTrainDay, 10)
+        XCTAssertEqual(Tables.moveLevelPoints, [0, 50, 150, 300, 500, 750])
+        XCTAssertEqual(Tables.moveLevelPoints.count, Tables.levelNames.count)
+        XCTAssertEqual(Tables.physiquePointsPerFFMI, 300)
+        XCTAssertEqual(Tables.physiqueBaselineFFMI, 17.5)
     }
 
     func test三個期別的名字照網頁版() {
@@ -123,8 +138,15 @@ final class TablesTests: XCTestCase {
         XCTAssertEqual(Tables.ranks.map(\.requiredDays), [0, 8, 24, 50, 150, 300])
     }
 
-    /// 網頁版是 [-1, -1, 1, 2, 3, 4]；2026-11-17 多米定的，app 這邊各降一階。
-    func test六個宗門身分要的境界比網頁版各降一階() {
+    /// 序號照新的六境：真傳弟子要金丹（1）、長老要元嬰（2）、太上長老要化神（3），內門以下不看境界。
+    func test六個宗門身分要的境界照修為制規則() {
         XCTAssertEqual(Tables.ranks.map(\.requiredRealmIndex), [-1, -1, -1, 1, 2, 3])
+        let names = Tables.ranks.suffix(3).map { Tables.realms[$0.requiredRealmIndex].name }
+        XCTAssertEqual(names, ["金丹", "元嬰", "化神"])
+    }
+
+    func test後三階的說明句跟著境界名() {
+        let notes = ["結成金丹，宗門重點栽培", "元嬰已成，坐鎮一方", "化神有成，宗門底蘊"]
+        XCTAssertEqual(Tables.ranks.suffix(3).map(\.note), notes)
     }
 }

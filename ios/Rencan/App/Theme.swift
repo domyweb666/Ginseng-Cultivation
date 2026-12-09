@@ -43,18 +43,18 @@ struct RencanPalette {
     // 境界碑深色卡自己的顏色，深淺色同一個值（同一支工具的 fixed）。
     /// 深色卡上的境界名與期別
     let realmName = Color("RealmName")
-    /// 深色卡上根基不穩那一行；在七個底色上的對比都有 4.5 以上
+    /// 深色卡上根基不穩那一行；在每個底色上的對比都有 4.5 以上
     let realmWarning = Color("RealmWarning")
     /// 紅印章，和印章上的字
     let seal = Color("Seal")
     let onSeal = Color("OnSeal")
 
-    /// 深色卡的底色，一境一個（0 煉氣到 6 渡劫）。
+    /// 深色卡的底色，一境一個。色票還是舊的七格，哪一境用哪一格看 RencanPortrait.slot。
     func realmBase(_ realmIndex: Int) -> Color {
         Color("RealmBase" + String(RencanPalette.realmSlot(realmIndex)))
     }
 
-    /// 深色卡上 FFMI 那一行小字，一境一個。
+    /// 深色卡上修為那一行小字，一境一個。
     func realmSub(_ realmIndex: Int) -> Color {
         Color("RealmSub" + String(RencanPalette.realmSlot(realmIndex)))
     }
@@ -78,9 +78,9 @@ struct RencanPalette {
     /// 六門功法格子的底
     let cardMove = Color("CardMove")
 
-    /// 顏色集只有 0 到 6，超出去的序號夾回來，免得取到不存在的顏色變成透明。
+    /// 大境界序號換成顏色集的第幾格，跟立繪用同一個對應，底色才會配到同一張圖。
     private static func realmSlot(_ realmIndex: Int) -> Int {
-        max(0, min(Tables.realms.count - 1, realmIndex))
+        RencanPortrait.slot(realmIndex: realmIndex)
     }
 }
 
@@ -223,19 +223,30 @@ enum RencanLayout {
     static let formRowHeight: CGFloat = 56
 }
 
-/// 立繪的資源名稱；r0 到 r6 對應煉氣到渡劫，跟網頁版 img/ 同名。
+/// 立繪的資源名稱。圖與深色卡的色票還是舊七境畫的那一套，共七格（r0 到 r6）：
+/// 0 雜役服、1 築基、2 金丹、3 元嬰、4 化神、5 大乘、6 渡劫。
+/// 2026-12-09 境界改成六境（築基到飛升，.vibe/修為制規則.md），新角色的圖還沒畫好，
+/// 先暫時這樣對：大境界序號 i 用第 i + 1 格（渡劫暫用舊大乘那張，飛升暫用舊渡劫那張），
+/// 第 0 格留給還沒有境界的人。等新立繪進來，只改 slot 這一處。
 enum RencanPortrait {
-    /// 還沒量過時的雜役服立繪
-    static let servant = "r0"
+    /// 還沒有境界時（空狀態、第一次打開）的雜役服，在第幾格
+    static let servantSlot = 0
+    /// 最後一格。色票與圖都只到這一格，超出去會取到不存在的資源。
+    static let lastSlot = 6
     /// 宗門晉升時的長老圖
     static let elder = "elder"
 
-    /// 某個大境界的立繪：男 r0–r6、女 gr0–gr6（.vibe/女性版規則.md 第五節）。
+    /// 大境界序號換成第幾格；nil 是還沒有境界。離譜的序號夾在有境界的那幾格裡。
+    static func slot(realmIndex: Int?) -> Int {
+        guard let realmIndex else { return servantSlot }
+        return max(servantSlot + 1, min(lastSlot, realmIndex + 1))
+    }
+
+    /// 某個大境界的立繪：男 r0–r6、女 gr0–gr6（.vibe/女性版規則.md 第五節）。realmIndex 給 nil 是還沒有境界。
     /// 換了造型就用 Assets 的 PortraitStyles 裡那張，名字是「r2-ink」這樣後面接造型代碼。
-    static func name(realmIndex: Int, sex: Sex, style: PortraitStyle = .original) -> String {
+    static func name(realmIndex: Int?, sex: Sex, style: PortraitStyle = .original) -> String {
         let prefix = sex == .female ? "gr" : "r"
-        let highest = Tables.realms.count - 1
-        let base = prefix + String(max(0, min(highest, realmIndex)))
+        let base = prefix + String(slot(realmIndex: realmIndex))
         return style == .original ? base : base + "-" + style.rawValue
     }
 

@@ -1,6 +1,8 @@
 import Foundation
 
 // 畫面要顯示的東西，一次算好（組塊 C、D）。
+// 2026-12-09 改修為制：原本的境界碑（stele）拆成兩份，realm 是境界與修為（有任何紀錄就有），
+// body 是最新一筆量測的體組成（要有身高、性別、量過才有）。
 // 境界頁、分析頁、小工具、Siri 都拿同一份 Digest，畫面只負責排版，不自己算（規矩檔第 1 節）。
 // 數字的算法都在 Formulas；這裡只是把它們照畫面的需要組起來。
 // 下一階還差幾公斤的寫法照 2026-11-15 的設計畫布（LogSheet、AnalysisGong）：
@@ -16,22 +18,25 @@ public enum BodyFatGate: Equatable {
     case unstable(overBy: Double)
 }
 
-/// 境界碑要顯示的全部數字。
-public struct SteleDigest: Equatable {
+/// 境界頁要顯示的境界與修為（修為制，Cultivation.swift）。
+public struct RealmDigest: Equatable {
+    /// 現在的境界。修為只增不減，所以它也是曾到過的最高一期。
+    public let standing: RealmStanding
+    public let cultivation: Cultivation
+    /// 距下一期還差多少修為；已是飛升後期為 nil。
+    public let gap: StageGap?
+    /// 這一期走了百分之幾（0–100）。
+    public let stagePercent: Double
+}
+
+/// 最新一筆量測的體組成數字。
+public struct BodyDigest: Equatable {
     /// 日期最新的那一筆。leanMassKg、ffmi、gate 都是這一筆自己的數字。
     public let measurement: MeasurementEntry
     public let leanMassKg: Double
     /// 使用者真實的 FFMI（女性不換算）。
     public let ffmi: Double
-    /// 曾到過的最高一期，不會降（RealmAverage.swift）。gap、stagePercent 拿最近三次的平均去比它。
-    public let standing: RealmStanding
-    /// 有沒有任何一次突破；沒有的話 standing 是還沒認證的境界。
-    public let hasBreakthrough: Bool
     public let gate: BodyFatGate
-    /// 距下一期還差多少肌肉；已是渡劫後期為 nil。
-    public let gap: StageGap?
-    /// 這一期走了百分之幾（0–100）。
-    public let stagePercent: Double
 
     public var isStable: Bool {
         if case .unstable = gate { return false }
@@ -96,8 +101,10 @@ public struct Digest: Equatable {
     /// 離最晚那筆修煉滿 21 天了，今天練一門就是出關。一筆都沒記過是 false。
     public let isReturnDue: Bool
     public let sect: SectStatus
+    /// 一筆修煉、一筆量測都沒有時為 nil；有任何一筆就有，修為 0 是築基初期。
+    public let realm: RealmDigest?
     /// 還沒量過，或還沒填身高、選性別時為 nil。
-    public let stele: SteleDigest?
+    public let body: BodyDigest?
     public let breakthroughs: [Breakthrough]
     public let ffmiHistory: [FFMIPoint]
     public let moveCards: [MoveCard]
@@ -135,28 +142,26 @@ public struct Digest: Equatable {
         weekCount = try Formulas.weekCount(lifts: lifts, today: today)
         monthCount = Digest.monthCount(lifts: lifts, today: today)
         isReturnDue = try Formulas.isReturn(on: today, after: lifts)
-        var realmIndex = Tables.noRealmIndex
-        var records: [Breakthrough] = []
+        let history = try Formulas.cultivationHistory(
+            lifts: lifts, byDate: measurementsByDate, heightCm: heightCm, sex: sex
+        )
+        breakthroughs = history.breakthroughs
+        let realmDigest = Digest.realm(history)
+        realm = realmDigest
         var points: [FFMIPoint] = []
-        var latest: SteleDigest?
+        var latest: BodyDigest?
         if let heightCm, let sex {
-            records = try Formulas.breakthroughs(
-                measurements: measurements, heightCm: heightCm, sex: sex
-            )
-            if let top = records.last {
-                realmIndex = top.stageRank / Tables.stages.count
-            }
             let sorted = measurementsByDate.entries
             if let earliest = sorted.first {
                 points = try sorted.map { measurement in
                     try Digest.point(of: measurement, heightCm: heightCm, since: earliest.date)
                 }
             }
-            latest = try Digest.stele(sorted, top: records.last, heightCm: heightCm, sex: sex)
+            latest = Digest.body(sorted, heightCm: heightCm, sex: sex)
         }
-        breakthroughs = records
         ffmiHistory = points
-        stele = latest
+        body = latest
+        let realmIndex = realmDigest?.standing.realmIndex ?? Tables.noRealmIndex
         sect = Formulas.sectOf(trainDays: days, realmIndex: realmIndex)
         moveCards = Tables.moves.map { move in
             Digest.card(of: move, lifts: lifts, measurements: measurementsByDate, sex: sex)
@@ -219,24 +224,28 @@ public struct Digest: Equatable {
         )
     }
 
-    /// sorted 照日期排好；top 是最高的那次突破。還沒量過回 nil。
-    private static func stele(
-        _ sorted: [MeasurementEntry], top: Breakthrough?, heightCm: Double, sex: Sex
-    ) throws -> SteleDigest? {
+    /// 一筆修煉、一筆量測都沒有（走不出任何突破紀錄）回 nil。
+    private static func realm(_ history: CultivationHistory) -> RealmDigest? {
+        guard !history.breakthroughs.isEmpty else { return nil }
+        let points = history.cultivation.total
+        let standing = Formulas.realmOf(points: points)
+        return RealmDigest(
+            standing: standing, cultivation: history.cultivation,
+            gap: Formulas.nextStageGap(points: points),
+            stagePercent: Formulas.stageProgressPercent(points: points, standing: standing)
+        )
+    }
+
+    /// sorted 照日期排好。還沒量過回 nil。
+    private static func body(
+        _ sorted: [MeasurementEntry], heightCm: Double, sex: Sex
+    ) -> BodyDigest? {
         guard let measurement = sorted.last else { return nil }
         let leanMassKg = Formulas.leanOf(measurement)
-        let average = try Formulas.leanAverage(of: measurement, among: sorted, sex: sex)
-        let averageFFMI = Formulas.ffmi(leanMassKg: average.leanMassKg, heightCm: heightCm)
-        let standing = Formulas.shownStanding(top: top, averageFFMI: averageFFMI, sex: sex)
-        return SteleDigest(
+        return BodyDigest(
             measurement: measurement, leanMassKg: leanMassKg,
-            ffmi: Formulas.ffmi(leanMassKg: leanMassKg, heightCm: heightCm), standing: standing,
-            hasBreakthrough: top != nil,
-            gate: Formulas.bodyFatGate(bodyFatPercent: measurement.bodyFatPercent, sex: sex),
-            gap: Formulas.nextStageGap(
-                from: standing, leanMassKg: average.leanMassKg, heightCm: heightCm, sex: sex
-            ),
-            stagePercent: Formulas.stageProgressPercent(ffmi: averageFFMI, standing: standing)
+            ffmi: Formulas.ffmi(leanMassKg: leanMassKg, heightCm: heightCm),
+            gate: Formulas.bodyFatGate(bodyFatPercent: measurement.bodyFatPercent, sex: sex)
         )
     }
 

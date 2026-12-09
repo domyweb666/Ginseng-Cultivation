@@ -1,6 +1,6 @@
 import XCTest
 
-// 立繪造型（組塊 M1 換造型、M4 加鎖與購買）：從 `-rencanSeed demo` 起手（身高 174、男、金丹中期）。
+// 立繪造型（組塊 M1 換造型、M4 加鎖與購買）：從 `-rencanSeed demo` 起手（身高 174、男、金丹後期）。
 // UI 測試模式下內購走假商店（PurchaseService）：不碰 App Store，價格固定 NT$120、全套 NT$480，
 // 按購買直接算買到。真的 App Store 付款只有 TestFlight 的沙盒驗得到（docs/一次驗收清單.md）。
 

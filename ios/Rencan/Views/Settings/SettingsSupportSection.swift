@@ -15,7 +15,7 @@ private enum Metrics {
 /// 設定頁「購買」與「支援」兩區（蔬菜家族共用規格，2026-11-19 加）。
 /// 購買：恢復購買（原本只在選造型頁裡有，規格要設定頁也一列）。
 /// 支援：意見回饋（系統寫信畫面，信末只帶版本、iOS、機型、語言，不帶任何體重體脂）、
-/// 在 App Store 評分（有 Apple ID 才出現）、分享給朋友（量過就開修煉卡，還沒量過送一句介紹）。
+/// 在 App Store 評分（有 Apple ID 才出現）、分享給朋友（有境界就開修煉卡，還沒有紀錄送一句介紹）。
 struct SettingsSupportSection: View {
     @Environment(AppFlow.self) private var flow
     @Environment(PurchaseService.self) private var purchases
@@ -128,10 +128,10 @@ struct SettingsSupportSection: View {
         }
     }
 
-    /// 量過、有境界碑：打開修煉卡（跟境界頁右上角同一張）。還沒量過沒有卡，送 app 的一句話介紹。
+    /// 有境界碑：打開修煉卡（跟境界頁右上角同一張）。一筆紀錄都沒有就沒有卡，送 app 的一句話介紹。
     @ViewBuilder
     private var shareRow: some View {
-        if digest.stele != nil {
+        if digest.realm != nil {
             Button {
                 flow.sheet = .shareCard
             } label: {

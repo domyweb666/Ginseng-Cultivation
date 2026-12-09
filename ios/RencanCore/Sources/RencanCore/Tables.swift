@@ -1,22 +1,21 @@
 import Foundation
 
-// 跟網頁版 index.html L203–230 一字不改的表：REALMS、STAGES、MOVES、LV、RANKS。
-// 例外：渡劫的說明句（2026-11-23 從「自然人極限」改掉，Kouri 1995 的界線是 25）、
-// FFMI 身高校正（2026-11-23 兩邊一起從 6.1 改 6.3）、
-// RANKS 的境界門檻與後四階的說明句（2026-11-17 多米定的，只改 app、網頁版不動）。
-// 網頁版是內門築基、真傳金丹、長老元嬰、太上長老化神；這裡各降一階，內門不看境界。
+// 跟網頁版 index.html L203–230 一字不改的表：STAGES、MOVES、LV，還有 RANKS 的名字與天數。
+// 例外：FFMI 身高校正（2026-11-23 兩邊一起從 6.1 改 6.3）。
+// 境界 2026-12-09 改修為制（規則在 .vibe/修為制規則.md），REALMS 不再照網頁版：
+// 六境是築基、金丹、元嬰、化神、渡劫、飛升，煉氣、大乘拿掉；門檻是修為（stageThresholds），不是 FFMI。
+// RANKS 的境界門檻照名字對到新的六境：真傳弟子要金丹、長老要元嬰、太上長老要化神，
+// 內門以下不看境界（網頁版內門要築基）。後三階的說明句跟著境界名改。
 //
 // 網頁版縮寫對照（規矩檔第 3 節：搬過來一律改成完整名）：
-//   REALMS：n → name、lo → lowerFFMI、hi → upperFFMI、d → summary
+//   REALMS：n → name、d → summary
 //   MOVES：k → key、n → name、f → artName、th → thresholds、bw → usesBodyweight
 //   RANKS：n → name、d → requiredDays、r → requiredRealmIndex、t → note
 //   其他：bf → bodyFatPercent、lean → leanMassKg、hcm → heightCm、f → ffmi、bw → bodyweightKg
 
-/// 大境界。FFMI 從 lowerFFMI（含）到 upperFFMI（不含）。
+/// 大境界。要多少修為才到，在 Tables.stageThresholds。
 public struct Realm: Equatable {
     public let name: String
-    public let lowerFFMI: Double
-    public let upperFFMI: Double
     public let summary: String
 }
 
@@ -67,7 +66,7 @@ public struct Rank: Equatable {
 }
 
 public enum Tables {
-    /// 體脂率門檻（%）：高於這個值境界顯示「根基不穩」，突破與宗門只採計穩固的（產品定稿）。
+    /// 體脂率門檻（%）：高於這個值顯示「根基不穩」，那一次量測不算進體魄（修為制規則第三節）。
     public static let bodyFatStableThresholdPercent: Double = 20
 
     /// 女性的體脂率門檻（%）。依據 ACE 體脂分級，男性 20% 對過去是 27%（女性版規則第二節）。
@@ -80,9 +79,14 @@ public enum Tables {
     public static let maleCeilingFFMI: Double = 25
     public static let femaleCeilingFFMI: Double = 22
 
-    /// 每一期的 FFMI 寬度（網頁版 realmOf 裡的 0.5）。
-    public static let stageWidthFFMI = 0.5
-    /// 境界看最近幾次量測的平均、最多往回看幾天（2026-11-25 多米定，規則在 RealmAverage.swift）。
+    /// 道行：有記修煉的日子，一天幾點修為。
+    public static let pointsPerTrainDay: Int = 10
+    /// 功法：一門功法到某一階值幾點修為，位置是功法等級 0–5（未入門到化境）。
+    public static let moveLevelPoints: [Int] = [0, 50, 150, 300, 500, 750]
+    /// 體魄：FFMI（女性先換成男性等值）每超過基準 1，值幾點修為；低於基準是 0。
+    public static let physiquePointsPerFFMI: Double = 300
+    public static let physiqueBaselineFFMI: Double = 17.5
+    /// 體魄看最近幾次量測的平均、最多往回看幾天（2026-11-25 多米定，規則在 RealmAverage.swift）。
     public static let realmAverageCount = 3
     public static let realmAverageWindowDays = 90
     /// 隔了這麼多天（含）再練就是出關。21 沒有出處，是 2026-11-25 挑的，要改只改這裡。
@@ -93,7 +97,7 @@ public enum Tables {
     public static let ffmiReferenceHeightMeters = 1.8
     /// Epley 估計 1RM：重量 ×（1 + 次數 ÷ 30）。
     public static let epleyRepsDivisor: Double = 30
-    /// 還沒有任何穩固量測時的大境界序號（網頁版 realmMax 回 -1）。
+    /// 一筆修煉、一筆量測都沒有時的大境界序號（網頁版 realmMax 回 -1）。
     public static let noRealmIndex = -1
 
     // 表單、Siri、匯入共用的合理範圍，跟網頁版表單的 min、max 一樣（index.html L462–489）。
@@ -107,7 +111,19 @@ public enum Tables {
     public static let stages = ["初期", "中期", "後期"]
     public static let levelNames = ["未入門", "入門", "小成", "大成", "圓滿", "化境"]
 
-    public static let realms = [realm0, realm1, realm2, realm3, realm4, realm5, realm6]
+    public static let realms = [realm0, realm1, realm2, realm3, realm4, realm5]
+    /// 到達每一期要的修為，共 18 個；位置就是 stageRank（大境界序號 × 3 + 期別）。
+    /// 數字照 .vibe/修為制規則.md 第二節，是用 .vibe/tools/cultivation_sim.py 調出來的，要改先改那邊重跑。
+    /// 一個大境界一行：多行陣列 swift-format 要尾逗號、SwiftLint 不准，拆開相加就兩邊都過。
+    public static let stageThresholds: [Int] = lowerStageThresholds + upperStageThresholds
+    private static let lowerStageThresholds = foundationStages + coreStages + nascentStages
+    private static let upperStageThresholds = spiritStages + tribulationStages + ascensionStages
+    private static let foundationStages = [0, 60, 300]
+    private static let coreStages = [700, 1100, 1650]
+    private static let nascentStages = [2300, 3400, 4700]
+    private static let spiritStages = [6300, 7700, 9300]
+    private static let tribulationStages = [11_000, 12_500, 14_000]
+    private static let ascensionStages = [15_500, 18_000, 21_000]
     /// 照腿、推、拉排，每排四門；記一筆表單、功法卡、雷達圖都照這個順序。
     /// 分三行寫：多行陣列 swift-format 要尾逗號、SwiftLint 不准，單行就兩邊都過。
     public static let moves = legMoves + pushMoves + pullMoves
@@ -116,27 +132,12 @@ public enum Tables {
     private static let pullMoves = [dead, row, pull, curl]
     public static let ranks = [rank0, rank1, rank2, rank3, rank4, rank5]
 
-    private static let realm0 = Realm(
-        name: "煉氣", lowerFFMI: 16.5, upperFFMI: 18, summary: "一般未訓練"
-    )
-    private static let realm1 = Realm(
-        name: "築基", lowerFFMI: 18, upperFFMI: 19.5, summary: "有基礎"
-    )
-    private static let realm2 = Realm(
-        name: "金丹", lowerFFMI: 19.5, upperFFMI: 21, summary: "看得出有在練"
-    )
-    private static let realm3 = Realm(
-        name: "元嬰", lowerFFMI: 21, upperFFMI: 22.5, summary: "資深健身者"
-    )
-    private static let realm4 = Realm(
-        name: "化神", lowerFFMI: 22.5, upperFFMI: 24, summary: "菁英"
-    )
-    private static let realm5 = Realm(
-        name: "大乘", lowerFFMI: 24, upperFFMI: 25.5, summary: "天賦上限附近"
-    )
-    private static let realm6 = Realm(
-        name: "渡劫", lowerFFMI: 25.5, upperFFMI: 27, summary: "飛升前的最後一關"
-    )
+    private static let realm0 = Realm(name: "築基", summary: "初入仙途")
+    private static let realm1 = Realm(name: "金丹", summary: "靈氣凝聚")
+    private static let realm2 = Realm(name: "元嬰", summary: "脫離凡體")
+    private static let realm3 = Realm(name: "化神", summary: "神識成形")
+    private static let realm4 = Realm(name: "渡劫", summary: "承受天劫")
+    private static let realm5 = Realm(name: "飛升", summary: "飄然成仙")
 
     private static let squat = Move(
         key: .squat, name: "深蹲", artName: "坐馬樁", thresholds: [0.75, 1.0, 1.25, 1.5, 2.0],
@@ -212,14 +213,14 @@ public enum Tables {
     )
     private static let rank3 = Rank(
         name: "真傳弟子", requiredDays: 50, requiredRealmIndex: 1,
-        note: "築基有成，宗門重點栽培"
+        note: "結成金丹，宗門重點栽培"
     )
     private static let rank4 = Rank(
         name: "長老", requiredDays: 150, requiredRealmIndex: 2,
-        note: "結成金丹，坐鎮一方"
+        note: "元嬰已成，坐鎮一方"
     )
     private static let rank5 = Rank(
         name: "太上長老", requiredDays: 300, requiredRealmIndex: 3,
-        note: "元嬰已成，宗門底蘊"
+        note: "化神有成，宗門底蘊"
     )
 }

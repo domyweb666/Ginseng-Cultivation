@@ -3,7 +3,7 @@ import XCTest
 @testable import RencanCore
 
 // 小工具的快照（組塊 G，PRD S19、S20）。假資料跟 SiriReplyTests、DigestTests 同一組：
-// 身高 174 的男性，體重 70.4、體脂 14.2% 是金丹中期，距金丹後期還差 0.5 公斤肌肉。
+// 身高 174 的男性，體重 70.4、體脂 14.2% 的體魄是 848：金丹初期，距金丹中期還差 252 修為。
 // 今天固定 2026-03-11（星期三），那一週的星期一是 2026-03-09。
 
 private func weighing(
@@ -33,58 +33,71 @@ final class WidgetSnapshotTests: XCTestCase {
 
     // MARK: 境界
 
-    func test金丹中期抄出境界期別與還差幾公斤() throws {
+    func test抄出境界期別與還差多少修為() throws {
         let made = try snapshot(measurements: [weighing(70.4, bodyFat: 14.2, on: "2026-03-05")])
         XCTAssertEqual(made.realmName, "金丹")
-        XCTAssertEqual(made.stageName, "中期")
-        XCTAssertEqual(made.realmText, "金丹中期")
+        XCTAssertEqual(made.stageName, "初期")
+        XCTAssertEqual(made.realmText, "金丹初期")
         XCTAssertFalse(made.isUnstable)
-        XCTAssertEqual(made.detailText, "距金丹後期還差 0.5 公斤肌肉")
-        XCTAssertEqual(made.detailLines, ["距金丹後期", "還差 0.5 公斤肌肉"])
+        XCTAssertEqual(made.nextLabel, "金丹中期")
+        XCTAssertEqual(made.pointsToNext, 252)
+        XCTAssertEqual(made.detailText, "距金丹中期還差 252 修為")
+        XCTAssertEqual(made.detailLines, ["距金丹中期", "還差 252 修為"])
         XCTAssertEqual(made.updatedAtMs, 1_000)
     }
 
     func test跟Siri講的是同一個境界與同一個差距() throws {
+        // 73 公斤 15%：去脂 62.05，FFMI 20.8728，體魄 1011，離金丹中期的 1100 還差 89
         let measurements = [weighing(73, bodyFat: 15, on: "2026-03-05")]
         let digest = try Digest(
             measurements: measurements, lifts: [], heightCm: 174, sex: .male, today: today
         )
         let made = try WidgetSnapshot(digest: digest, updatedAtMs: 0)
-        XCTAssertEqual(made.realmText, digest.stele?.standing.label)
-        XCTAssertEqual(made.kgToNext, digest.stele?.gap?.leanNeededKg)
-        XCTAssertEqual(made.detailText, "距元嬰初期還差 0.4 公斤肌肉")
+        XCTAssertEqual(made.realmText, digest.realm?.standing.label)
+        XCTAssertEqual(made.pointsToNext, digest.realm?.gap?.pointsNeeded)
+        XCTAssertEqual(made.detailText, "距金丹中期還差 89 修為")
     }
 
-    func test還沒量過是尚未入道() throws {
+    func test一筆紀錄都沒有是尚未入道() throws {
         let made = try snapshot()
         XCTAssertNil(made.realmName)
         XCTAssertNil(made.stageName)
+        XCTAssertNil(made.pointsToNext)
         XCTAssertEqual(made.realmText, "尚未入道")
         XCTAssertEqual(made.detailText, "先量一次體組成")
     }
 
-    func test沒填身高或性別也是尚未入道() throws {
+    func test只記修煉沒量過也有境界() throws {
+        let made = try snapshot(lifts: [squat(on: "2026-03-09"), squat(on: "2026-03-11")])
+        XCTAssertEqual(made.realmText, "築基初期")
+        XCTAssertEqual(made.detailLines, ["距築基中期", "還差 40 修為"])
+    }
+
+    func test沒填身高或性別但量過照樣有境界() throws {
         let measurements = [weighing(70.4, bodyFat: 14.2, on: "2026-03-05")]
         let noHeight = try snapshot(measurements: measurements, heightCm: nil)
         let noSex = try snapshot(measurements: measurements, sex: nil)
-        XCTAssertEqual(noHeight.realmText, "尚未入道")
-        XCTAssertEqual(noSex.realmText, "尚未入道")
+        XCTAssertEqual(noHeight.realmText, "築基初期")
+        XCTAssertEqual(noSex.realmText, "築基初期")
+        XCTAssertEqual(noSex.detailText, "距築基中期還差 60 修為")
     }
 
-    func test體脂24是根基不穩() throws {
+    func test體脂24是根基不穩境界照算() throws {
         let made = try snapshot(measurements: [weighing(80, bodyFat: 24, on: "2026-03-05")])
-        XCTAssertEqual(made.realmText, "金丹中期")
+        XCTAssertEqual(made.realmText, "築基初期")
         XCTAssertTrue(made.isUnstable)
-        XCTAssertEqual(made.detailText, "根基不穩，體脂降下來才能突破")
-        XCTAssertEqual(made.detailLines, ["根基不穩", "體脂降下來才能突破"])
+        XCTAssertEqual(made.pointsToNext, 60)
+        XCTAssertEqual(made.detailText, "根基不穩，體脂降下來體魄才算")
+        XCTAssertEqual(made.detailLines, ["根基不穩", "體脂降下來體魄才算"])
     }
 
-    func test渡劫後期沒有下一期() throws {
-        let top = weighing(90, bodyFat: 11, on: "2026-03-05", leanMassKg: 80)
+    func test飛升後期沒有下一期() throws {
+        // 去脂 325：FFMI 超過 100，體魄兩萬七千多，過了飛升後期的 21000
+        let top = weighing(400, bodyFat: 11, on: "2026-03-05", leanMassKg: 325)
         let made = try snapshot(measurements: [top])
-        XCTAssertEqual(made.realmText, "渡劫後期")
+        XCTAssertEqual(made.realmText, "飛升後期")
         XCTAssertNil(made.nextLabel)
-        XCTAssertNil(made.kgToNext)
+        XCTAssertNil(made.pointsToNext)
         XCTAssertEqual(made.detailText, "已是最高的一期")
     }
 
@@ -166,6 +179,18 @@ final class WidgetSnapshotTests: XCTestCase {
     }
 
     // MARK: 存與讀
+
+    func test修為制的快照換了一格放不會讀到舊版那一份() {
+        XCTAssertEqual(WidgetSnapshot.storageKey, "widgetSnapshot.v2")
+    }
+
+    func test舊版帶公斤數的內容就算讀到也不會丟錯() throws {
+        let old = #"{"realmName":"煉氣","stageName":"中期","isUnstable":false,"#
+            + #""nextLabel":"煉氣後期","kgToNext":0.5,"weekDays":[],"updatedAtMs":1000}"#
+        let made = try WidgetSnapshot.decode(Data(old.utf8))
+        XCTAssertNil(made.pointsToNext)
+        XCTAssertNil(made.trainDays)
+    }
 
     func test存下去再讀回來一模一樣() throws {
         let lifts = [squat(on: "2026-03-09"), squat(on: "2026-03-11")]

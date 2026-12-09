@@ -22,7 +22,7 @@ private enum Metrics {
 /// - 買過的（原版免費）點了就換、馬上存，境界碑與慶祝畫面跟著換。
 /// - 沒買的有小鎖，點了只換預覽、不存；要買按底下的購買鍵，買到才換上。
 /// - 價格字串用 Apple 給的；讀不到就寫「連不上 App Store」，購買鍵不能按（出錯倒向鎖住）。
-/// 預覽和小圖都用使用者現在的境界與性別；還沒量過就用煉氣。
+/// 預覽和小圖都用使用者現在的境界與性別；還沒有境界就用雜役服那一張。
 struct PortraitStyleView: View {
     @Environment(AppFlow.self) private var flow
     @Environment(StoreService.self) private var store
@@ -79,7 +79,8 @@ struct PortraitStyleView: View {
         return shown.productID
     }
 
-    private var realmIndex: Int { digest.stele?.standing.realmIndex ?? 0 }
+    /// nil 是還沒有境界（一筆紀錄都沒有）
+    private var realmIndex: Int? { digest.realm?.standing.realmIndex }
     private var sex: Sex { digest.sex ?? .male }
 
     private var preview: some View {

@@ -4,7 +4,8 @@ import XCTest
 
 /// 黃金集：同一份假資料，iOS 版算出來的要跟網頁版原版程式一樣（小數比到第 6 位）。
 /// 宗門身分不在這裡比：2026-11-17 起 app 的宗門境界門檻跟網頁版不一樣，答案在 SectTests。
-/// 突破紀錄與最高境界也不比：2026-11-25 起境界看最近三次的平均，答案在 RealmAverageTests。
+/// 境界、突破紀錄、最高境界也不比：2026-12-09 起境界改修為制，答案在 CultivationTests。
+/// 留著比的是不受影響的：去脂體重、FFMI、功法的 1RM 與等級、天數、日期。
 /// 假資料與答案在 Fixtures/web-export.json，由 .vibe/tools/golden_build.mjs 跑網頁版
 /// index.html 的原版程式產生，不准手改。每一組在測什麼，看那個檔裡每組的 name。
 final class GoldenTests: XCTestCase {
@@ -60,19 +61,7 @@ final class GoldenTests: XCTestCase {
         try checkGroup(10)
     }
 
-    // MARK: 四張對照表
-
-    func test黃金集FFMI從15到28每0點1一格的境界跟網頁版一樣() throws {
-        let ladder = try loadFile().ladder
-        XCTAssertEqual(ladder.count, 131)
-        for step in ladder {
-            let note = "FFMI \(step.ffmi)"
-            let standing = Formulas.realmOf(ffmi: step.ffmi)
-            XCTAssertEqual(standing.label, step.label, note)
-            XCTAssertEqual(standing.fromFFMI, step.fromFFMI, accuracy: tolerance, note)
-            checkOptional(standing.nextFFMI, step.nextFFMI, note)
-        }
-    }
+    // MARK: 兩張對照表
 
     func test黃金集天數寫成人話跟網頁版一樣() throws {
         let durations = try loadFile().durations
@@ -119,17 +108,8 @@ final class GoldenTests: XCTestCase {
             let note = "\(group.name)：\(answer.date) 的量測"
             let lean = Formulas.leanOf(measurement)
             let ffmi = Formulas.ffmi(leanMassKg: lean, heightCm: group.heightCm)
-            let standing = Formulas.realmOf(ffmi: ffmi)
             XCTAssertEqual(lean, answer.lean, accuracy: tolerance, note)
             XCTAssertEqual(ffmi, answer.ffmi, accuracy: tolerance, note)
-            XCTAssertEqual(standing.label, answer.label, note)
-            XCTAssertEqual(standing.realmIndex, answer.realmIndex, note)
-            XCTAssertEqual(standing.stageIndex, answer.stageIndex, note)
-            XCTAssertEqual(standing.fromFFMI, answer.fromFFMI, accuracy: tolerance, note)
-            checkOptional(standing.nextFFMI, answer.nextFFMI, note)
-            let gap = Formulas.nextStageGap(leanMassKg: lean, heightCm: group.heightCm)
-            XCTAssertEqual(gap?.nextLabel, answer.nextLabel, note)
-            checkOptional(gap?.leanNeededKg, answer.leanNeeded, note)
         }
     }
 
@@ -162,14 +142,5 @@ final class GoldenTests: XCTestCase {
         XCTAssertEqual(calc.ratio, answer.ratio, accuracy: tolerance, note)
         XCTAssertEqual(calc.bodyweightKg, answer.bodyweight, accuracy: tolerance, note)
         XCTAssertEqual(Formulas.moveLevel(move: calc.move, ratio: calc.ratio), answer.level, note)
-    }
-
-    /// 兩個可能沒有的小數：要嘛都沒有，要嘛差不到容許值。
-    private func checkOptional(_ actual: Double?, _ expected: Double?, _ note: String) {
-        guard let actual, let expected else {
-            XCTAssertEqual(actual, expected, note)
-            return
-        }
-        XCTAssertEqual(actual, expected, accuracy: tolerance, note)
     }
 }

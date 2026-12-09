@@ -49,7 +49,7 @@ struct WidgetBridge {
     private static func sameContent(_ stored: WidgetSnapshot, _ fresh: WidgetSnapshot) -> Bool {
         let restamped = WidgetSnapshot(
             realmName: fresh.realmName, stageName: fresh.stageName, isUnstable: fresh.isUnstable,
-            nextLabel: fresh.nextLabel, kgToNext: fresh.kgToNext, weekDays: fresh.weekDays,
+            nextLabel: fresh.nextLabel, pointsToNext: fresh.pointsToNext, weekDays: fresh.weekDays,
             trainDays: fresh.trainDays, updatedAtMs: stored.updatedAtMs
         )
         return restamped == stored

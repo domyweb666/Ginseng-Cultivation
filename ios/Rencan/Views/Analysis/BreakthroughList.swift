@@ -11,8 +11,8 @@ private enum Metrics {
     static let rowVerticalPadding: CGFloat = 10
 }
 
-/// 突破紀錄：每個第一次到達的期別一列，新的在上。哪幾筆算突破由 Formulas.breakthroughs 決定。
-/// 還沒有任何一筆（量過但體脂都超過門檻）時整塊不顯示，跟網頁版一樣。
+/// 突破紀錄：每個第一次到達的期別一列，新的在上，右邊是那天的修為。哪幾筆算突破由規則引擎決定
+/// （digest.breakthroughs）。一筆都沒有時整塊不顯示。
 struct BreakthroughList: View {
     let breakthroughs: [Breakthrough]
     let today: String
@@ -54,7 +54,7 @@ struct BreakthroughList: View {
                     .foregroundStyle(Color.rencan.textSecondary)
             }
             Spacer(minLength: 0)
-            Text("FFMI \(Formulas.fmt(record.ffmi, digits: 1))")
+            Text("修為 " + String(record.points))
                 .font(RencanType.subheadline)
                 .foregroundStyle(Color.rencan.textSecondary)
         }
@@ -63,10 +63,11 @@ struct BreakthroughList: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// 「11 月 3 日・距上次 62 天」；第一筆寫「第一次量測」。天數照畫布直接寫幾天。
+    /// 「11 月 3 日・距上次 62 天」；第一筆是有紀錄的第一天（修煉或量測都算），寫「開始修煉」。
+    /// 天數照畫布直接寫幾天。
     private func detail(_ record: Breakthrough) -> String {
         let day = DayStamp.monthDay(record.date, today: today)
-        guard !record.isFirst else { return "\(day)・第一次量測" }
+        guard !record.isFirst else { return "\(day)・開始修煉" }
         return "\(day)・距上次 \(record.daysSincePrevious) 天"
     }
 }

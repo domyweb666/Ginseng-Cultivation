@@ -1,22 +1,29 @@
 import Foundation
 
-// 慶祝判定（片 B3）：記一筆修煉是七選一，量一次體組成是四選一。
-// 規則照 .vibe/標準清單.md 的兩張「判定規則白話表」，由上往下第一個成立的就是答案。
+// 慶祝判定（片 B3）：記一筆修煉是九選一，量一次體組成是四選一（境界突破再分大小）。
+// 規則照 .vibe/修為制規則.md 第六節，由上往下第一個成立的就是答案。
 // 底子是網頁版 index.html L520–569 的 onLift、onMeas；跟網頁版不一樣的幾處：
 //   1. 功法精進改看估計 1RM 有沒有比這門功法歷來最高的還高（網頁版看比值，減重也會放）。
 //   2. 體脂超過門檻是獨立的一種結果「根基不穩」（網頁版只是換一句提示）。
 //   3. 沒有任何體重可用時不算等級與突破，精進直接比公斤數（網頁版用 65 公斤硬算）。
-//   4. 境界看最近三次的平均、只升不降（RealmAverage.swift）。
-//   5. 男女的體脂門檻、功法門檻、境界換算不同，由 sex 決定（片 B5，.vibe/女性版規則.md）。
-//   6. 多了引氣入體與出關（2026-11-25 多米定，由來在 .vibe/研究對照-2026-11-25.md）。
+//   4. 男女的體脂門檻、功法門檻、體魄換算不同，由 sex 決定（片 B5，.vibe/女性版規則.md）。
+//   5. 多了引氣入體與出關（2026-11-25 多米定，由來在 .vibe/研究對照-2026-11-25.md）。
+//   6. 2026-12-09 改修為制（Cultivation.swift）：境界看修為，記一筆修煉也會讓境界往上，
+//      所以修煉多了境界突破、大境界突破兩種結果；踏入仙途改成「第一筆紀錄是量測」，
+//      不再是第一筆體脂在門檻內的量測；體脂超標不擋境界，只是那次量測不算進體魄。
+//   7. 補登（日期比上一次突破那天早）不放境界突破的煙火，修煉與量測都一樣。
 // 這裡只回答「這次是哪一種」和畫面要寫的數字，不碰畫面、震動、資料庫。
 
-/// 記一筆修煉的七種結果。
+/// 記一筆修煉的九種結果，由上往下第一個成立的就是答案。
 public enum LiftOutcome: Equatable {
+    /// 大境界突破：存完的大境界比存之前高，而且不是補登。全螢幕煙火。
+    case majorBreakthrough
     /// 宗門晉升：這筆讓宗門身分變了。全螢幕煙火。
     case sectPromotion
     /// 引氣入體：第一筆修煉，以前一筆都沒有。全螢幕煙火。
     case firstLift
+    /// 境界突破：存完的期別比存之前高，而且不是補登。全螢幕煙火。
+    case breakthrough
     /// 功法突破：比值跨過下一階門檻。全螢幕煙火。
     case levelUp
     /// 功法精進：估計 1RM 比這門功法歷來最高的還高。全螢幕煙火。
@@ -43,15 +50,19 @@ public struct LiftJudgement: Equatable {
     public let isReturn: Bool
     public let trainDaysAfter: Int
     public let sectAfter: SectStatus
+    /// 存完這筆之後的境界。
+    public let standing: RealmStanding
+    /// 距上一次突破幾天；只有結果是境界突破、大境界突破時有值。
+    public let daysSincePrevious: Int?
 }
 
 /// 量一次體組成的四種結果（境界突破再分大小，所以有五個）。
 public enum MeasurementOutcome: Equatable {
-    /// 根基不穩：體脂超過門檻。照樣算出境界，不放煙火、不算突破、不動宗門。
+    /// 根基不穩：體脂超過門檻。境界照算，只是這次不算進體魄；不放煙火。
     case unstable
-    /// 踏入仙途：第一筆體脂在門檻以下的量測。全螢幕煙火。
+    /// 踏入仙途：存之前一筆修煉、一筆量測都沒有。全螢幕煙火。
     case enteredPath
-    /// 境界突破：期別比歷來最高還高，而且不是補登。全螢幕煙火。
+    /// 境界突破：存完的期別比存之前高，而且不是補登。全螢幕煙火。
     case breakthrough
     /// 大境界突破：突破的同時跨進新的大境界。全螢幕煙火。
     case majorBreakthrough
@@ -63,13 +74,13 @@ public struct MeasurementJudgement: Equatable {
     public let outcome: MeasurementOutcome
     /// 這一次自己的 FFMI。
     public let ffmi: Double
-    /// 最近三次平均的 FFMI，境界照它算。
+    /// 最近三次平均的 FFMI，體魄照它算。
     public let averageFFMI: Double
     /// 平均了幾次。
     public let averageCount: Int
-    /// 存完這筆之後境界碑上的境界。
+    /// 存完這筆之後的境界。
     public let standing: RealmStanding
-    /// 距上一階幾天；只有境界突破、大境界突破時有值。
+    /// 距上一次突破幾天；只有結果是境界突破、大境界突破時有值。
     public let daysSincePrevious: Int?
     /// 宗門身分因為這筆升了的話是新的身分；只有放煙火的結果會帶。
     public let promotedSectTitle: String?
@@ -89,6 +100,19 @@ public enum Judgement {
         let gainKg: Double?
     }
 
+    /// 存一筆之前與之後的境界。
+    private struct RealmStep {
+        /// 存完之後的境界。
+        let standing: RealmStanding
+        /// 存之前的最高大境界；一筆紀錄都沒有是 Tables.noRealmIndex。
+        let realmIndexBefore: Int
+        /// 期別比存之前高、而且不是補登時，距上一次突破幾天；其他時候是 nil。
+        let daysSincePrevious: Int?
+
+        var isBreakthrough: Bool { daysSincePrevious != nil }
+        var isMajorBreakthrough: Bool { isBreakthrough && standing.realmIndex > realmIndexBefore }
+    }
+
     /// 記一筆修煉是哪一種。lifts 是存這筆之前的全部修煉。
     public static func liftOutcome(
         new lift: LiftEntry, before lifts: [LiftEntry], measurements: [MeasurementEntry],
@@ -97,36 +121,71 @@ public enum Judgement {
         let daysBefore = Formulas.trainDays(lifts: lifts)
         let isNewDay = !lifts.contains { $0.date == lift.date }
         let daysAfter = isNewDay ? daysBefore + 1 : daysBefore
-        let realmIndex = try Formulas.realmMax(
-            measurements: measurements, heightCm: heightCm, sex: sex
+        let history = try Formulas.breakthroughs(
+            lifts: lifts, measurements: measurements, heightCm: heightCm, sex: sex
         )
-        let sectBefore = Formulas.sectOf(trainDays: daysBefore, realmIndex: realmIndex)
-        let sectAfter = Formulas.sectOf(trainDays: daysAfter, realmIndex: realmIndex)
+        let after = try Formulas.cultivation(
+            lifts: lifts + [lift], measurements: measurements, heightCm: heightCm, sex: sex
+        )
+        let step = try realmStep(on: lift.date, before: history, pointsAfter: after.total)
+        // 宗門看最高大境界：存之前與存完各看各的，這筆把境界推上去也算晉升。
+        let sectBefore = Formulas.sectOf(trainDays: daysBefore, realmIndex: step.realmIndexBefore)
+        let sectAfter = Formulas.sectOf(trainDays: daysAfter, realmIndex: step.standing.realmIndex)
         let progress = moveProgress(
             new: lift, before: lifts, measurements: measurements, sex: sex
         )
         let isReturn = try Formulas.isReturn(on: lift.date, after: lifts)
         let outcome = pick(
-            isSectChanged: sectAfter.title != sectBefore.title, isFirstLift: lifts.isEmpty,
-            isReturn: isReturn, progress: progress
+            step: step, isSectChanged: sectAfter.title != sectBefore.title,
+            isFirstLift: lifts.isEmpty, isReturn: isReturn, progress: progress
         )
+        let isRealmOutcome = outcome == .breakthrough || outcome == .majorBreakthrough
         return LiftJudgement(
             outcome: outcome, calc: progress.calc, level: progress.level,
             isLevelUp: progress.isLevelUp, gainKg: progress.gainKg, isReturn: isReturn,
-            trainDaysAfter: daysAfter, sectAfter: sectAfter
+            trainDaysAfter: daysAfter, sectAfter: sectAfter, standing: step.standing,
+            daysSincePrevious: isRealmOutcome ? step.daysSincePrevious : nil
         )
     }
 
-    /// 白話表由上往下：宗門晉升、引氣入體、功法突破、功法精進、出關、開練、修煉 +1。
+    /// 白話表由上往下：大境界突破、宗門晉升、引氣入體、境界突破、功法突破、功法精進、出關、
+    /// 開練、修煉 +1。
     private static func pick(
-        isSectChanged: Bool, isFirstLift: Bool, isReturn: Bool, progress: MoveProgress
+        step: RealmStep, isSectChanged: Bool, isFirstLift: Bool, isReturn: Bool,
+        progress: MoveProgress
     ) -> LiftOutcome {
+        if step.isMajorBreakthrough { return .majorBreakthrough }
         if isSectChanged { return .sectPromotion }
         if isFirstLift { return .firstLift }
+        if step.isBreakthrough { return .breakthrough }
         if progress.isLevelUp { return .levelUp }
         if progress.gainKg != nil { return .personalBest }
         if isReturn { return .returned }
         return progress.isFirst ? .firstRecord : .logged
+    }
+
+    /// 這筆讓境界走了多少。date 是新那筆的日期，before 是存之前的突破紀錄，pointsAfter 是存完的修為。
+    private static func realmStep(
+        on date: String, before: [Breakthrough], pointsAfter: Int
+    ) throws -> RealmStep {
+        let standing = Formulas.realmOf(points: pointsAfter)
+        // 存之前一筆紀錄都沒有：那是引氣入體或踏入仙途，不算境界突破。
+        guard let top = before.last else {
+            return RealmStep(
+                standing: standing, realmIndexBefore: Tables.noRealmIndex, daysSincePrevious: nil
+            )
+        }
+        let realmIndexBefore = top.stageRank / Tables.stages.count
+        // 日期早於上次突破那天就是補登，不放煙火。
+        guard standing.stageRank > top.stageRank, date >= top.date else {
+            return RealmStep(
+                standing: standing, realmIndexBefore: realmIndexBefore, daysSincePrevious: nil
+            )
+        }
+        let days = try Formulas.daysBetween(top.date, date)
+        return RealmStep(
+            standing: standing, realmIndexBefore: realmIndexBefore, daysSincePrevious: days
+        )
     }
 
     private static func moveProgress(
@@ -184,42 +243,45 @@ public enum Judgement {
         // 同一天的那筆會被這筆蓋掉，算「存完之後」要先拿掉。
         let after = measurements.filter { $0.date != measurement.date } + [measurement]
         let average = try Formulas.leanAverage(of: measurement, among: after, sex: sex)
-        let averageFFMI = Formulas.ffmi(leanMassKg: average.leanMassKg, heightCm: heightCm)
-        let topAfter = try Formulas.breakthroughs(
-            measurements: after, heightCm: heightCm, sex: sex
-        ).last
-        let standing = Formulas.shownStanding(top: topAfter, averageFFMI: averageFFMI, sex: sex)
-        func judged(
-            _ outcome: MeasurementOutcome, days: Int? = nil, promoted: String? = nil
-        ) -> MeasurementJudgement {
-            MeasurementJudgement(
-                outcome: outcome,
-                ffmi: Formulas.ffmi(leanMassKg: leanMassKg, heightCm: heightCm),
-                averageFFMI: averageFFMI, averageCount: average.count, standing: standing,
-                daysSincePrevious: days, promotedSectTitle: promoted
+        let history = try Formulas.breakthroughs(
+            lifts: lifts, measurements: measurements, heightCm: heightCm, sex: sex
+        )
+        let cultivation = try Formulas.cultivation(
+            lifts: lifts, measurements: after, heightCm: heightCm, sex: sex
+        )
+        let step = try realmStep(
+            on: measurement.date, before: history, pointsAfter: cultivation.total
+        )
+        let outcome = pick(
+            isStable: Formulas.isWithinBodyFatLimit(measurement, sex: sex),
+            isFirstRecord: lifts.isEmpty && measurements.isEmpty, step: step
+        )
+        // 宗門那一句只有放煙火的結果會帶。
+        var promoted: String?
+        if outcome != .unstable && outcome != .settled {
+            promoted = promotedSectTitle(
+                lifts: lifts, realmBefore: step.realmIndexBefore, realmNow: step.standing.realmIndex
             )
         }
-        guard Formulas.isWithinBodyFatLimit(measurement, sex: sex) else {
-            return judged(.unstable)
-        }
-        let history = try Formulas.breakthroughs(
-            measurements: measurements, heightCm: heightCm, sex: sex
+        let isRealmOutcome = outcome == .breakthrough || outcome == .majorBreakthrough
+        return MeasurementJudgement(
+            outcome: outcome,
+            ffmi: Formulas.ffmi(leanMassKg: leanMassKg, heightCm: heightCm),
+            averageFFMI: Formulas.ffmi(leanMassKg: average.leanMassKg, heightCm: heightCm),
+            averageCount: average.count, standing: step.standing,
+            daysSincePrevious: isRealmOutcome ? step.daysSincePrevious : nil,
+            promotedSectTitle: promoted
         )
-        let realmBefore = history.last.map { $0.stageRank / Tables.stages.count }
-        let promoted = promotedSectTitle(
-            lifts: lifts, realmBefore: realmBefore ?? Tables.noRealmIndex,
-            realmNow: standing.realmIndex
-        )
-        guard let top = history.last, let realmBefore else {
-            return judged(.enteredPath, promoted: promoted)
-        }
-        // 日期早於上次突破那天就是補登，不放煙火。
-        guard standing.stageRank > top.stageRank, measurement.date >= top.date else {
-            return judged(.settled)
-        }
-        let days = try Formulas.daysBetween(top.date, measurement.date)
-        let isMajor = standing.realmIndex > realmBefore
-        return judged(isMajor ? .majorBreakthrough : .breakthrough, days: days, promoted: promoted)
+    }
+
+    /// 白話表由上往下：根基不穩、踏入仙途、大境界突破、境界突破、結算。
+    private static func pick(
+        isStable: Bool, isFirstRecord: Bool, step: RealmStep
+    ) -> MeasurementOutcome {
+        guard isStable else { return .unstable }
+        if isFirstRecord { return .enteredPath }
+        if step.isMajorBreakthrough { return .majorBreakthrough }
+        return step.isBreakthrough ? .breakthrough : .settled
     }
 
     /// 這筆量測讓最高境界變高、宗門身分跟著升的話，回新的身分。

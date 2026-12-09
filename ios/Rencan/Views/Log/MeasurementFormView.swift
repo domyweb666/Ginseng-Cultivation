@@ -225,7 +225,7 @@ struct MeasurementFormView: View {
     private func load() {
         guard !isLoaded else { return }
         isLoaded = true
-        guard let last = digest.stele?.measurement else { return }
+        guard let last = digest.body?.measurement else { return }
         weightText = Formulas.fmt(last.weightKg, digits: 1)
         bodyFatText = Formulas.fmt(last.bodyFatPercent, digits: 1)
     }
@@ -333,12 +333,12 @@ private struct MeasurementPreview: View {
             Text("FFMI \(Formulas.fmt(judgement.ffmi, digits: 2))" + leanText)
                 .font(RencanType.subheadline)
             if judgement.averageCount > 1 {
-                Text("境界看近 \(judgement.averageCount) 次的平均，升上去就不會掉。")
+                Text("體魄看近 \(judgement.averageCount) 次的平均，升上去就不會掉。")
                     .font(RencanType.footnote)
                     .foregroundStyle(Color.rencan.textSecondary)
             }
             if judgement.outcome == .unstable {
-                Text("體脂超過 \(limit)%，根基不穩：這次會記下，但不算突破。")
+                Text("體脂超過 \(limit)%，根基不穩：這次會記下，但不算進體魄。")
                     .font(RencanType.footnote)
                     .foregroundStyle(Color.rencan.destructive)
             }

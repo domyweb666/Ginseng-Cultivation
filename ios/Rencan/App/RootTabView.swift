@@ -199,7 +199,7 @@ struct PagesView: View {
     let lifts: [LiftRecord]
     let latestSource: RecordSource?
     let healthStatus: HealthLinkStatus
-    /// 設定裡選的立繪造型（組塊 M1），境界頁要用
+    /// 設定裡選的立繪造型（組塊 M1），境界頁與記一筆的慶祝要用
     let portraitStyle: PortraitStyle
 
     var body: some View {
@@ -252,7 +252,7 @@ struct PagesView: View {
     private func sheetContent(_ sheet: AppFlow.Sheet) -> some View {
         switch sheet {
         case .liftForm:
-            LiftFormView(digest: digest, lifts: lifts)
+            LiftFormView(digest: digest, lifts: lifts, portraitStyle: portraitStyle)
         case .measurementForm:
             MeasurementFormView(digest: digest)
         case .editLift(let record):

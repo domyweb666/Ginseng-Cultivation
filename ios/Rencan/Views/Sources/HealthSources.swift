@@ -45,19 +45,23 @@ extension HealthSourceTopic {
     )
 
     private static let realm = HealthSourceTopic(
-        title: "境界門檻",
-        note: "七個境界怎麼切是這個 app 自己訂的遊戲設定，沒有醫學意義。"
-            + "用 \(Tables.realmAverageWindowDays) 天內最近 \(Tables.realmAverageCount) 次量測的"
-            + "去脂體重平均、升上去不會掉，也是 app 訂的規則。"
-            + "訂的時候參考了三個研究：沒用類固醇的男運動員 FFMI 最高約 25；"
+        title: "境界與修為",
+        note: "境界看修為，修為是修煉天數、功法等級、體魄三樣加起來。"
+            + "每一樣算多少、修為到多少是哪個境界，都是這個 app 自己訂的遊戲設定，沒有醫學意義。"
+            + "FFMI 只用在體魄那一樣：用 \(Tables.realmAverageWindowDays) 天內"
+            + "最近 \(Tables.realmAverageCount) 次量測的去脂體重平均來算，"
+            + "修為只算歷來最高的、升上去不會掉，這些也是 app 訂的規則。"
+            + "女性的 FFMI 先換算成男性等值再算體魄。換算參考了三個研究："
+            + "沒用類固醇的男運動員 FFMI 最高約 25；"
             + "正常體重成人的 FFMI 下緣是男 16.7、女 14.6；女大學運動員的上緣是 23.9。"
-            + "女性先換算成男性等值再查表，上限取比較保守的 22，這個數字也是 app 訂的。",
+            + "女性上限取比較保守的 22，這個數字也是 app 訂的。",
         sources: [.kouri, .kyle, .harty]
     )
 
     private static let bodyFat = HealthSourceTopic(
         title: "體脂率與根基",
-        note: "體脂超過男 \(limit(.male))%、女 \(limit(.female))% 顯示根基不穩，這條線是 app 訂的遊戲規則。"
+        note: "體脂超過男 \(limit(.male))%、女 \(limit(.female))% 顯示根基不穩，那次量測不算進體魄。"
+            + "這條線是 app 訂的遊戲規則。"
             + "參考的範圍有兩組：瑞士健康成人是男 13.4–21.7%、女 24.6–33.2%；"
             + "美國運動委員會（ACE）的一般人範圍是男 18–24%、女 25–31%。",
         sources: [.kyle, .ace]

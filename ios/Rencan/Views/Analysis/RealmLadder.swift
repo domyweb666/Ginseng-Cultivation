@@ -10,40 +10,18 @@ private enum Metrics {
     static let nameWidth: CGFloat = 44
 }
 
-/// 天梯與走勢圖共用的門檻寫法：整數不帶小數（21），其餘寫一位（19.5），跟畫布一樣。
-/// 門檻本身來自 sex.displayedRealmBounds()，已經進位到 0.1，這裡只決定怎麼寫。
-enum RealmLadderBounds {
-    static func text(_ bound: Double) -> String {
-        Formulas.fmt(bound, digits: bound == bound.rounded() ? 0 : 1)
-    }
-
-    /// 第幾個大境界的範圍，例如「19.5–21」。
-    static func range(_ bounds: [Double], at index: Int) -> String {
-        guard bounds.indices.contains(index), bounds.indices.contains(index + 1) else { return "" }
-        return text(bounds[index]) + "–" + text(bounds[index + 1])
-    }
-
-    /// 給 VoiceOver 唸的範圍，例如「FFMI 19.5 到 21」。
-    static func spokenRange(_ bounds: [Double], at index: Int) -> String {
-        guard bounds.indices.contains(index), bounds.indices.contains(index + 1) else { return "" }
-        return "FFMI " + text(bounds[index]) + " 到 " + text(bounds[index + 1])
-    }
-}
-
-/// 天梯：七個大境界由高到低排，現在那一列鋪底色並寫「你在這裡・後期」。
-/// 女性看到的範圍是換算回她自己 FFMI 的數字（.vibe/女性版規則.md 第一節）。
+/// 天梯：大境界由高到低排，每列右邊寫到那一境要多少修為，現在那一列鋪底色並寫「你在這裡・後期」。
+/// 修為門檻男女同一張表（Tables.stageThresholds），所以不用看性別。
 struct RealmLadder: View {
     let standing: RealmStanding
-    let sex: Sex
 
     var body: some View {
-        let bounds = sex.displayedRealmBounds()
         VStack(alignment: .leading, spacing: RencanLayout.itemSpacing) {
             SectionTitle(text: "天梯")
                 .padding(.horizontal, Metrics.titleInset)
             VStack(spacing: 0) {
                 ForEach(Array(Tables.realms.indices.reversed()), id: \.self) { index in
-                    row(index, bounds: bounds)
+                    row(index)
                 }
             }
             .padding(.horizontal, RencanLayout.itemSpacing)
@@ -55,11 +33,12 @@ struct RealmLadder: View {
         }
     }
 
-    private func row(_ index: Int, bounds: [Double]) -> some View {
+    private func row(_ index: Int) -> some View {
         let isCurrent = index == standing.realmIndex
         let realm = Tables.realms[index]
         let note = isCurrent ? "你在這裡・" + Tables.stages[standing.stageIndex] : realm.summary
         let tone = isCurrent ? Color.rencan.strong : Color.rencan.textSecondary
+        let required = requiredText(index)
         return HStack(spacing: RencanLayout.groupSpacing) {
             Text(realm.name)
                 .font(RencanType.termBody)
@@ -69,7 +48,7 @@ struct RealmLadder: View {
                 .font(isCurrent ? RencanType.footnote.weight(.semibold) : RencanType.footnote)
                 .foregroundStyle(tone)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Text(RealmLadderBounds.range(bounds, at: index))
+            Text(required)
                 .font(RencanType.footnote)
                 .foregroundStyle(tone)
         }
@@ -82,8 +61,13 @@ struct RealmLadder: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            "\(realm.name)，\(note)，\(RealmLadderBounds.spokenRange(bounds, at: index))"
-        )
+        .accessibilityLabel("\(realm.name)，\(note)，\(required)")
+    }
+
+    /// 到這一境要多少修為：那一境初期的門檻，例如「修為 700」。表對不上時留白，不亂寫數字。
+    private func requiredText(_ index: Int) -> String {
+        let position = index * Tables.stages.count
+        guard Tables.stageThresholds.indices.contains(position) else { return "" }
+        return "修為 " + String(Tables.stageThresholds[position])
     }
 }

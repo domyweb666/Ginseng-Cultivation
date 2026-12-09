@@ -13,7 +13,7 @@ final class FirstLaunchUITests: RencanUITestCase {
         // 灰色那一塊不是按鈕，點了不會離開這一頁
         hint.tap()
         seeText("選好性別再開始")
-        XCTAssertFalse(app.staticTexts["還沒量過體組成"].exists, "沒選性別就進了境界頁")
+        XCTAssertFalse(app.staticTexts["還沒開始修煉"].exists, "沒選性別就進了境界頁")
 
         // 身高從 170 按加號加到 174，再選性別
         for _ in 0..<4 {
@@ -25,7 +25,7 @@ final class FirstLaunchUITests: RencanUITestCase {
         shot("身高174選了男")
 
         tapVisibleButton("開始")
-        seeText("還沒量過體組成")
+        seeText("還沒開始修煉")
         waitForText("今天還沒記。練完記最重那一組就好，三十秒。")
         require(anyElements(containing: "雜役弟子").firstMatch, "宗門身分「雜役弟子」")
         shot("境界頁空狀態")

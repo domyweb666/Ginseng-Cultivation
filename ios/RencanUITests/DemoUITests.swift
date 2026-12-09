@@ -1,7 +1,9 @@
 import XCTest
 
-// `-rencanSeed demo`：身高 174、男，三筆量測（最新 70.4 公斤、體脂 14.2% → FFMI 20.33 金丹中期）、
-// 九天十三筆修煉（今天兩筆：坐馬樁 100 公斤、推山掌 62.5 公斤）。修煉 9 天又到金丹，宗門身分是客卿。
+// `-rencanSeed demo`：身高 174、男，三筆量測（最新 70.4 公斤、體脂 14.2%）、
+// 九天十三筆修煉（今天兩筆：坐馬樁 100 公斤、推山掌 62.5 公斤）。
+// 修為約 2100（道行 90、功法 1250、體魄近 800），金丹後期；修煉 9 天，宗門身分是外門弟子。
+// 斷言不寫死修為的數字（那是規則引擎算的），認境界、期別與體脂那一句。
 // 一個流程一個類別：截圖檔名的流水號是每個測試各自從 01 起算，分開才不會撞名。
 
 extension RencanUITestCase {
@@ -11,12 +13,12 @@ extension RencanUITestCase {
     }
 }
 
-/// 境界頁，加上分析頁的境界段從頭捲到尾：宗門卡、FFMI 走勢、突破紀錄、天梯、境界怎麼算。
+/// 境界頁，加上分析頁的境界段從頭捲到尾：宗門卡、修為來源、FFMI 走勢、突破紀錄、天梯、境界怎麼算。
 final class DemoRealmUITests: RencanUITestCase {
     func test示範資料境界頁與分析境界段() {
         launch(["-rencanSeed", "demo"])
         seeStele(timeout: 30)
-        requireVisible(anyElements(containing: "FFMI 20.33"), "境界碑上的 FFMI 20.33")
+        requireVisible(anyElements(containing: "根基穩固・體脂 14.2%"), "境界碑上修為與根基那一行")
         require(element(id: "realm-sect"), "境界頁最上面的宗門小卡")
         shot("境界頁")
         scrollToSee(anyElements(containing: "100 公斤 × 5 下 × 3 組"), "今天的坐馬樁那一筆")
@@ -106,12 +108,13 @@ final class DemoRealmUITests: RencanUITestCase {
 
     /// 境界段四塊都在。這一段不是懶載入，捲到哪裡都找得到，所以放在截完圖之後才查。
     private func checkRealmSection() {
-        require(textContaining("再修煉 41 天，轉為正式真傳弟子"), "宗門卡的下一步")
+        require(textContaining("再修煉 15 天，升內門弟子"), "宗門卡的下一步")
+        waitForText("修為來源")
         waitForText("FFMI 走勢")
         waitForText("突破紀錄")
-        require(anyElements(containing: "第一次量測").firstMatch, "突破紀錄的第一筆")
+        require(anyElements(containing: "・開始修煉").firstMatch, "突破紀錄的第一筆")
         waitForText("天梯")
-        require(anyElements(containing: "你在這裡・中期").firstMatch, "天梯上「你在這裡」那一列")
+        require(anyElements(containing: "你在這裡・後期").firstMatch, "天梯上「你在這裡」那一列")
     }
 }
 
@@ -184,7 +187,7 @@ final class DemoSettingsUITests: RencanUITestCase {
 
         openTab("境界")
         seeStele()
-        requireVisible(anyElements(containing: "FFMI 20.33"), "身高改回 174 後的 FFMI 20.33")
+        requireVisible(anyElements(containing: "根基穩固・體脂 14.2%"), "回境界頁還在的修為與根基那一行")
     }
 
     /// 身高每走一格都存檔重畫，要確認按住時走得下去，不會停在第一格（2026-11-25 手感審查 #2）。
@@ -205,16 +208,16 @@ final class DemoSettingsUITests: RencanUITestCase {
     }
 }
 
-/// `-rencanSeed realm0` 到 `realm6`：七個境界各一筆量測，看深色卡的七個底色、印章、立繪。
-/// `-rencanSeed unstable`：金丹但體脂 24%，看根基不穩那一行與灰掉的進度條。
-/// `-rencanSeed gateAfter`：突破過金丹、最新體脂 24%，白卡要寫「才能再突破」。
+/// `-rencanSeed realm0` 到 `realm5`：六個境界各塞夠多天的修煉，看深色卡的底色、印章、立繪。
+/// `-rencanSeed unstable`：金丹但體脂 24%，看根基不穩那一行與白卡上降體脂的說明。
+/// `-rencanSeed gateAfter`：先量到金丹、最新體脂 24%，境界照舊，白卡一樣有那句說明。
 final class SteleCardsUITests: RencanUITestCase {
-    func test七個境界的深色卡與根基不穩() {
-        let realmNames = ["煉氣", "築基", "金丹", "元嬰", "化神", "大乘", "渡劫"]
+    func test六個境界的深色卡與根基不穩() {
+        let realmNames = ["築基", "金丹", "元嬰", "化神", "渡劫", "飛升"]
         for (index, name) in realmNames.enumerated() {
             launch(["-rencanSeed", "realm\(index)"])
             requireVisible(
-                anyElements(containing: "\(name)期人蔘立繪"), "\(name)的立繪", timeout: 30
+                anyElements(containing: "\(name)期人蔘立繪"), "\(name)的立繪", timeout: 60
             )
             shot("深色卡-\(name)")
         }
@@ -223,13 +226,12 @@ final class SteleCardsUITests: RencanUITestCase {
         seeStele(timeout: 30)
         requireVisible(anyElements(containing: "根基不穩・體脂 24.0%"), "根基不穩那一行")
         shot("深色卡-根基不穩")
-        scrollToSee(anyElements(containing: "以下境界才生效"), "白卡上降體脂的那一句")
+        scrollToSee(anyElements(containing: "體魄才算進修為"), "白卡上降體脂的那一句")
         shot("根基不穩-白卡")
 
         launch(["-rencanSeed", "gateAfter"])
-        seeStele(timeout: 30)
-        scrollDown()
-        requireVisible(anyElements(containing: "以下才能再突破"), "白卡上「才能再突破」的那一句")
+        requireVisible(anyElements(containing: "金丹期人蔘立繪"), "照舊是金丹的立繪", timeout: 30)
+        scrollToSee(anyElements(containing: "體魄才算進修為"), "白卡上降體脂的那一句")
         shot("突破過又根基不穩-白卡")
     }
 }
@@ -274,7 +276,7 @@ final class StyledPortraitMotionUITests: RencanUITestCase {
 }
 
 /// `-rencanSeed female`：身高 160、女，一筆量測（60 公斤、體脂 23%、去脂 46 公斤）。
-/// 看女性立繪、27% 的體脂門檻，天梯上換算過的範圍。
+/// 看女性立繪、27% 的體脂門檻（體脂 23% 是根基穩固），只有一筆量測時走勢那格的說明。
 final class FemaleUITests: RencanUITestCase {
     func test女性版境界頁與分析境界段() {
         launch(["-rencanSeed", "female"])
