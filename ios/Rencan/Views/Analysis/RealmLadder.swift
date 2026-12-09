@@ -64,7 +64,7 @@ struct RealmLadder: View {
         .accessibilityLabel("\(realm.name)，\(note)，\(required)")
     }
 
-    /// 到這一境要多少修為：那一境初期的門檻，例如「修為 700」。表對不上時留白，不亂寫數字。
+    /// 到這一境要多少修為：那一境初期的門檻，例如「修為 800」。表對不上時留白，不亂寫數字。
     private func requiredText(_ index: Int) -> String {
         let position = index * Tables.stages.count
         guard Tables.stageThresholds.indices.contains(position) else { return "" }

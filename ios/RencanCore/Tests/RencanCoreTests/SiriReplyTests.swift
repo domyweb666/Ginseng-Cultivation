@@ -3,7 +3,7 @@ import XCTest
 @testable import RencanCore
 
 // Siri 回的那一句話（組塊 H，PRD S17、S18）。每一種情況一條，整句比對。
-// 記修煉：身高 174 的男性，體重 70 公斤、體脂 18%（跟 JudgementTests 同一筆）。
+// 記修煉：身高 174 的男性，體重 70 公斤、體脂 18%、去脂 61.6，體魄 695（跟 JudgementTests 同一筆）。
 // 問境界：體重 70.4、體脂 14.2% 的體魄是 514，築基後期（跟 DigestTests 同一筆）。
 // 修為怎麼算出來的看 CultivationTests 檔頭。
 
@@ -48,7 +48,7 @@ private struct OtherError: Error {}
 
 /// 記修煉（片 H1）。判定用 Judgement 真的算一次，跟 app 存檔時走同一條路。
 final class SiriLogReplyTests: XCTestCase {
-    private let body = [weighing(70, bodyFat: 18, on: "2025-12-01")]
+    private let body = [weighing(70, bodyFat: 18, on: "2025-12-01", leanMassKg: 61.6)]
 
     private func reply(
         _ new: LiftEntry, before: [LiftEntry], measurements: [MeasurementEntry]
@@ -112,13 +112,13 @@ final class SiriLogReplyTests: XCTestCase {
     }
 
     func test第一筆修煉回引氣入體() throws {
-        // 55 公斤是入門：修為 551 + 50 + 10 = 611，還在築基後期
+        // 55 公斤是入門：修為 695 + 50 + 10 = 755，還在築基後期
         let text = try reply(lift(.squat, kg: 55), before: [], measurements: body)
         XCTAssertEqual(text, "已記下坐馬樁 55 公斤 5 下，引氣入體。估計 1RM 64 公斤，這一組算入門。")
     }
 
     func test境界突破回突破到哪一期() throws {
-        // 60 公斤是小成：修為 551 + 150 + 10 = 711，從築基後期到金丹初期
+        // 60 公斤是小成：修為 695 + 150 + 10 = 855，從築基後期到金丹初期
         let text = try reply(lift(.squat, kg: 60), before: [], measurements: body)
         XCTAssertEqual(
             text, "已記下坐馬樁 60 公斤 5 下，境界突破到金丹初期。估計 1RM 70 公斤，這一組算小成。"
