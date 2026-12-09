@@ -44,8 +44,9 @@ struct AchievementSeal: View {
     private var faceSize: CGFloat { showsRing ? size * Metrics.innerScale : size }
     private var color: Color { Color.rencan.achievement(status.achievement.category) }
 
+    /// 秘密沒拿到時不拿貼紙圖，照舊畫刻「？」的印章，不然灰階的圖會把答案露出來。
     @ViewBuilder private var face: some View {
-        if let sticker = UIImage(named: status.achievement.imageName) {
+        if !isHiddenSecret, let sticker = UIImage(named: status.achievement.imageName) {
             Image(uiImage: sticker)
                 .resizable()
                 .scaledToFit()
