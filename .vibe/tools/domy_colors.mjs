@@ -62,6 +62,10 @@ const fixed = {
   RealmWarning: '#FFD4C9',
   Seal: '#B8402F',
   OnSeal: '#FFFFFF',
+  // 成就三類的印章底色（2026-12-10）：照舊境界色票的橄欖綠、靛藍、灰紫，另外取名不跟色票一起換
+  AchievementGong: '#5C6234',
+  AchievementBody: '#2E3966',
+  AchievementSecret: '#4A4249',
 };
 for (const [name, hex] of Object.entries(fixed)) sets[name] = [hex, hex];
 

@@ -43,6 +43,8 @@ struct SettingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Metrics.sectionGap) {
                 header
+                // 成就是紀念品，入口放設定頁最上面一張卡（2026-12-10，照豆鍵的入口 A）。
+                AchievementsEntryCard(digest: digest)
                 // 身高與性別沒填齊時 RootTabView 會停在第一次打開那頁，進不到這裡。
                 if let heightCm = digest.heightCm, let sex = digest.sex {
                     bodySection(heightCm: heightCm, sex: sex)

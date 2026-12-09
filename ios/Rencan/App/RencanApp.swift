@@ -36,6 +36,10 @@ struct AppServices {
 struct RencanApp: App {
     private let services: AppServices?
     @State private var flow = AppFlow()
+    /// 成就看過了沒、出過橫幅了沒。UI 測試不寫進 UserDefaults，每次從乾淨狀態開始。
+    @State private var achievements = AchievementCenter(
+        defaults: UITestSupport.isUITest ? nil : .standard
+    )
 
     init() {
         var made: AppServices?
@@ -69,6 +73,7 @@ struct RencanApp: App {
                 .environment(services.health)
                 .environment(services.notifications)
                 .environment(flow)
+                .environment(achievements)
                 // 設定頁選過的外觀（淺色、深色）一打開就套上；設在視窗上，所以等畫面出來才套
                 .onAppear {
                     Appearance.stored.apply()
