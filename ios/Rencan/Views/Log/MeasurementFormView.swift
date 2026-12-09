@@ -241,7 +241,7 @@ struct MeasurementFormView: View {
             writeBackIfEnabled(draft)
             flow.sheet = nil
             flow.page = .realm
-            if let celebration = Celebration.make(for: judgement, sex: sex) {
+            if let celebration = Celebration.make(for: judgement) {
                 // 這條路不震：慶祝畫面出來時自己震，這裡再震就是兩次。
                 flow.celebration = celebration
             } else {

@@ -126,7 +126,6 @@ struct CelebrationView: View {
 
     private func portraitFrame(_ name: String, size: CGSize) -> some View {
         Image(name)
-            .interpolation(.none)
             .resizable()
             .scaledToFill()
             .frame(width: size.width, height: size.height)

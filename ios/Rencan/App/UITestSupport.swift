@@ -36,8 +36,8 @@ enum UITestSupport {
         #endif
     }
 
-    /// 測試模式下境界碑的立繪不動：畫面一直在換格，XCUITest 每個動作前等 app 閒下來會等很久。
-    /// 帶 -rencanPlayPortrait 的那一支測試例外，它專門隔幾秒截兩張圖比有沒有換格。
+    /// 測試模式下境界碑的立繪不動：畫面一直在變，XCUITest 每個動作前等 app 閒下來會等很久，
+    /// 截圖也每次不一樣。帶 -rencanPlayPortrait 的那一支測試例外，它專門隔幾秒截兩張圖比有沒有在動。
     static var holdsPortraitStill: Bool {
         #if DEBUG
             return isUITest && !ProcessInfo.processInfo.arguments.contains("-rencanPlayPortrait")

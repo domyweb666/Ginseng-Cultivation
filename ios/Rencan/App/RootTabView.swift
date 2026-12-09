@@ -154,7 +154,7 @@ struct RootTabView: View {
         let summary = try digest().get()
         let judgement = try store.saveMeasurement(draft, replacing: false, digest: summary)
         flow.page = .realm
-        if let celebration = Celebration.make(for: judgement, sex: sex) {
+        if let celebration = Celebration.make(for: judgement) {
             flow.celebration = celebration
         } else {
             flow.showToast(Celebration.toast(for: judgement, sex: sex))

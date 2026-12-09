@@ -153,12 +153,11 @@ struct RealmView: View {
         .frame(maxWidth: .infinity)
     }
 
-    /// 一筆紀錄都沒有：雜役服立繪、一句說明、手動輸入的入口。健康 app 讀不到時照畫布 RealmEmpty
+    /// 一筆紀錄都沒有：築基那張立繪、一句說明、手動輸入的入口。健康 app 讀不到時照畫布 RealmEmpty
     /// 多一顆「去設定打開讀取」。
     private var emptyStele: some View {
         VStack(spacing: RencanLayout.groupSpacing) {
-            Image(RencanPortrait.name(realmIndex: nil, sex: digest.sex ?? .male))
-                .interpolation(.none)
+            Image(RencanPortrait.name(realmIndex: nil))
                 .resizable()
                 .scaledToFill()
                 .frame(
@@ -167,7 +166,7 @@ struct RealmView: View {
                 )
                 .background(Color.rencan.tint)
                 .clipShape(RoundedRectangle(cornerRadius: RencanLayout.portraitCornerRadius))
-                .accessibilityLabel("雜役服人蔘立繪")
+                .accessibilityLabel("人蔘精立繪")
             Text("還沒開始修煉")
                 .font(RencanType.title3)
             Text(HealthLinkText.emptyHint(for: healthStatus))

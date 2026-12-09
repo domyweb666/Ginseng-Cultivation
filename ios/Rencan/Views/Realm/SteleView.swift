@@ -21,7 +21,7 @@ private enum Metrics {
     /// 2026-11-19 多米改的：原本一境一個代表字（氣、基、丹……），他要每張卡統一。
     /// 更早刻壹到柒（第幾境），他看真機覺得看不懂。
     static let sealGlyph = "境"
-    /// 深色卡最窄多寬：立繪加左右各一圈邊。立繪不能縮，縮了像素的格子就不齊。
+    /// 深色卡最窄多寬：立繪加左右各一圈邊。立繪框固定大小（跟慶祝、修煉卡的大立繪同一個），不跟著卡片縮。
     static let minimumWidth = RencanLayout.largePortraitSize.width + framePadding * 2
     /// 下面白卡的內距（2026-12-09 改版 A：20 改 16，省下來讓「還差」那句露在記一筆上方）
     static let progressCardPadding: CGFloat = 16
@@ -39,12 +39,11 @@ struct SteleView: View {
     let realm: RealmDigest
     /// 最新一筆量測的數字；還沒量過體組成是 nil。不叫 body：那是 View 自己要用的名字。
     let bodyDigest: BodyDigest?
-    /// 規則引擎那邊性別可以是空的；進得了這一頁的人都選過了，真的沒有就照空狀態用男生那套立繪。
+    /// 根基不穩那句要用體脂門檻，男女不同。規則引擎那邊性別可以是空的，空的就不寫那句。
+    /// 立繪不分男女（2026-12-10 起），跟性別無關。
     let sex: Sex?
     /// 手機有沒有開低耗電模式。app 回到前景時重看一次。
     @State private var isLowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
-    /// 動畫從哪一刻起算
-    @State private var animationStart = Date()
     /// 深色卡排完版有多寬。立繪上面露出的底色要跟左右一樣寬，左右多寬要量了才知道。
     @State private var heroWidth: CGFloat = 0
 
@@ -62,8 +61,6 @@ struct SteleView: View {
 
     private var standing: RealmStanding { realm.standing }
 
-    private var portraitSex: Sex { sex ?? .male }
-
     private var hero: some View {
         VStack(spacing: Metrics.captionSpacing) {
             portrait
@@ -80,7 +77,7 @@ struct SteleView: View {
             }
         }
         // 陰影只掛在底色那塊圓角上。原本包住整張卡，立繪每換一格陰影就跟著重算（2026-11-26 性能審查）。
-        // 立繪與字都在底色裡面，看起來一樣。不要加 .drawingGroup()，那會把整張動畫大圖先畫進暫存畫布。
+        // 立繪與字都在底色裡面，看起來一樣。不要加 .drawingGroup()：影片是 UIKit 的圖層，畫不進暫存畫布。
         .background {
             RoundedRectangle(cornerRadius: RencanLayout.heroCornerRadius)
                 .fill(Color.rencan.realmBase(standing.realmIndex))
@@ -107,70 +104,45 @@ struct SteleView: View {
         scenePhase == .active && !reduceMotion && !isLowPower && !UITestSupport.holdsPortraitStill
     }
 
-    /// 現在看不看得到立繪：在境界頁、沒開表單、沒在慶祝。看不到時動畫停在當格，
+    /// 現在看不看得到立繪：在境界頁、沒開表單、沒在慶祝。看不到時影片暫停在當格，
     /// 不換成靜態圖（換圖那一下從表單後面看得到）。原本切到別頁還一直在換格（2026-11-26 性能審查）。
     private var isOnScreen: Bool {
         flow.page == .realm && flow.sheet == nil && flow.celebration == nil
     }
 
     /// 立繪只是一張圖，點了沒有反應（2026-12-09 付費造型拿掉，原本點了開選造型頁）。
-    /// 動畫與靜態圖合成一個旁白元素，唸「某某期人蔘立繪」，UI 測試也認這句。
+    /// 靜態圖一直墊在底下，要動時影片疊在上面：影片第一格就是這張圖，第一格解出來之前看到的也是它，
+    /// 動靜切換畫面不跳；影片找不到或播不出來，看到的就是靜態圖。
+    /// 影片與靜態圖合成一個旁白元素，唸「某某期人蔘立繪」，UI 測試也認這句。
     private var portrait: some View {
-        Group {
-            if isAnimating {
-                animatedPortrait
-            } else {
-                stillPortrait
+        stillPortrait
+            .overlay {
+                if isAnimating, let videoURL {
+                    PortraitVideoView(url: videoURL, isPlaying: isOnScreen)
+                        .allowsHitTesting(false)
+                }
             }
-        }
-        .clipShape(RoundedRectangle(cornerRadius: Metrics.portraitCornerRadius))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(standing.realm.name)期人蔘立繪")
-        .accessibilityAddTraits(.isImage)
-        .onChange(of: scenePhase) { _, _ in
-            isLowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
-        }
+            .clipShape(RoundedRectangle(cornerRadius: Metrics.portraitCornerRadius))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(standing.realm.name)期人蔘立繪")
+            .accessibilityAddTraits(.isImage)
+            .onChange(of: scenePhase) { _, _ in
+                isLowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+            }
+    }
+
+    private var videoURL: URL? {
+        RencanPortrait.videoURL(realmIndex: standing.realmIndex)
     }
 
     private var stillPortrait: some View {
-        Image(RencanPortrait.name(realmIndex: standing.realmIndex, sex: portraitSex))
-            .interpolation(.none)
+        Image(RencanPortrait.name(realmIndex: standing.realmIndex))
             .resizable()
             .scaledToFill()
             .frame(
                 width: RencanLayout.largePortraitSize.width,
                 height: RencanLayout.largePortraitSize.height
             )
-    }
-
-    /// 動畫是一張格子圖。把整張圖放大到「一格剛好是立繪框那麼大」，移到現在要看的那一格，
-    /// 框外面的切掉。圖比框大很多，所以關掉它的觸控，免得蓋住旁邊的按鈕。
-    private var animatedPortrait: some View {
-        let size = RencanLayout.largePortraitSize
-        let columns = RencanPortrait.animationColumns
-        let rows = RencanPortrait.animationRows
-        let seconds = RencanPortrait.animationFrameSeconds
-        let schedule = PortraitFrameSchedule(
-            start: animationStart, interval: seconds, isPaused: !isOnScreen
-        )
-        return TimelineView(schedule) { context in
-            let elapsed = context.date.timeIntervalSince(animationStart) / seconds
-            let frame = Int(max(0, elapsed.rounded())) % (columns * rows)
-            let name = RencanPortrait.animationName(
-                realmIndex: standing.realmIndex, sex: portraitSex
-            )
-            Image(name)
-                .interpolation(.none)
-                .resizable()
-                .frame(width: size.width * CGFloat(columns), height: size.height * CGFloat(rows))
-                .offset(
-                    x: -size.width * CGFloat(frame % columns),
-                    y: -size.height * CGFloat(frame / columns)
-                )
-                .frame(width: size.width, height: size.height, alignment: .topLeading)
-                .clipped()
-                .allowsHitTesting(false)
-        }
     }
 
     private var caption: some View {
@@ -313,31 +285,5 @@ struct SteleView: View {
         let stage = Tables.stages[standing.stageIndex]
         let walked = Formulas.fmt(realm.stagePercent, digits: 0)
         return "\(standing.realm.name)\(stage)走了百分之 \(walked)"
-    }
-}
-
-/// 立繪動畫的換格時刻：從 start 起每 interval 秒一格，跟原本用的 .periodic 一樣，格子照舊對齊。
-/// 暫停時只給目前這一格的時刻，畫面停在當格、不再換；恢復時從現在這格接著走。
-struct PortraitFrameSchedule: TimelineSchedule {
-    let start: Date
-    let interval: TimeInterval
-    let isPaused: Bool
-
-    func entries(from startDate: Date, mode: TimelineScheduleMode) -> AnyIterator<Date> {
-        let passed = max(0, startDate.timeIntervalSince(start))
-        var next = start.addingTimeInterval((passed / interval).rounded(.down) * interval)
-        if isPaused {
-            var isDone = false
-            return AnyIterator {
-                guard !isDone else { return nil }
-                isDone = true
-                return next
-            }
-        }
-        return AnyIterator {
-            let current = next
-            next = next.addingTimeInterval(interval)
-            return current
-        }
     }
 }

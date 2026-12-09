@@ -22,7 +22,7 @@ private enum Metrics {
     static let headerSpacing: CGFloat = 8
     static let sealSize: CGFloat = 28
     static let sealCornerRadius: CGFloat = 5
-    /// 立繪：168×210 的兩倍，像素格才會整齊
+    /// 立繪的圓角；大小用 RencanLayout.largePortraitSize，存圖放大三倍剛好是原圖 1008×1260
     static let portraitCornerRadius: CGFloat = 10
     /// 宗門身分那一條、三格數字、功法格子
     static let bandHeight: CGFloat = 22
@@ -87,10 +87,7 @@ struct ShareCardContent: Hashable {
         realmIndex = standing.realmIndex
         realmName = standing.realm.name
         stage = Tables.stages[standing.stageIndex]
-        // 沒選性別時照境界頁空狀態的做法，用男生那套立繪。
-        portraitName = RencanPortrait.name(
-            realmIndex: standing.realmIndex, sex: digest.sex ?? .male
-        )
+        portraitName = RencanPortrait.name(realmIndex: standing.realmIndex)
         sectTitle = digest.sect.title
         trainDays = digest.trainDays
         cultivation = String(realm.cultivation.total)
@@ -212,7 +209,6 @@ struct ShareCard: View {
 
     private var portrait: some View {
         Image(content.portraitName)
-            .interpolation(.none)
             .resizable()
             .frame(
                 width: RencanLayout.largePortraitSize.width,

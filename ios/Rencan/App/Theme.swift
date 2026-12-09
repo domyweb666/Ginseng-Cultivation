@@ -49,7 +49,7 @@ struct RencanPalette {
     let seal = Color("Seal")
     let onSeal = Color("OnSeal")
 
-    /// 深色卡的底色，一境一個。色票還是舊的七格，哪一境用哪一格看 RencanPortrait.slot。
+    /// 深色卡的底色，一境一個。色票還是舊的七格，哪一境用哪一格看 realmSlot。
     func realmBase(_ realmIndex: Int) -> Color {
         Color("RealmBase" + String(RencanPalette.realmSlot(realmIndex)))
     }
@@ -78,9 +78,14 @@ struct RencanPalette {
     /// 六門功法格子的底
     let cardMove = Color("CardMove")
 
-    /// 大境界序號換成顏色集的第幾格，跟立繪用同一個對應，底色才會配到同一張圖。
+    /// 色票是舊七境時配的七格（RealmBase0–6、RealmSub0–6），第 0 格是舊的雜役服、現在用不到。
+    /// 六境用第 1 到第 6 格；2026-12-10 立繪換成人蔘精時色票沒重配，對應照舊。
+    private static let firstRealmSlot = 1
+    private static let lastRealmSlot = 6
+
+    /// 大境界序號換成顏色集的第幾格：序號加一，離譜的序號夾在第 1 到第 6 格，免得取到不存在的顏色集。
     private static func realmSlot(_ realmIndex: Int) -> Int {
-        RencanPortrait.slot(realmIndex: realmIndex)
+        max(firstRealmSlot, min(lastRealmSlot, realmIndex + 1))
     }
 }
 
@@ -168,8 +173,8 @@ enum RencanLayout {
     /// 2026-11-18 多米說兩頁標題太貼頂，要像系統設定那樣。
     static let pageTitleTopInset: CGFloat = 44
     static let buttonHeight: CGFloat = 52
-    /// 立繪是 168×210 格的像素圖。框的寬高只能是它的整數倍，一格才會對到整數個點，
-    /// 不然在部分機型上線條會粗細不一。小位置一格一個點，大的一格兩個點。
+    /// 立繪框都是 4:5，跟圖一樣（人蔘精是 1008×1260 的繪畫風，2026-12-10 換掉像素圖）。
+    /// 圖比框大，系統平滑縮小，不必再對整數倍；大的 336×420 在三倍螢幕上剛好一個像素對一個像素。
     static let portraitSize = CGSize(width: 168, height: 210)
     static let largePortraitSize = CGSize(width: 336, height: 420)
     /// 卡片陰影（domy elevation 1）
@@ -225,39 +230,27 @@ enum RencanLayout {
     static let formRowHeight: CGFloat = 56
 }
 
-/// 立繪的資源名稱。圖與深色卡的色票還是舊七境畫的那一套，共七格（r0 到 r6）：
-/// 0 雜役服、1 築基、2 金丹、3 元嬰、4 化神、5 大乘、6 渡劫。
-/// 2026-12-09 境界改成六境（築基到飛升，.vibe/修為制規則.md），新角色的圖還沒畫好，
-/// 先暫時這樣對：大境界序號 i 用第 i + 1 格（渡劫暫用舊大乘那張，飛升暫用舊渡劫那張），
-/// 第 0 格留給還沒有境界的人。等新立繪進來，只改 slot 這一處。
+/// 立繪的資源名稱：六境一套人蔘精，2026-12-10 起不分男女（.vibe/女性版規則.md 第五節）。
+/// 序號照境界：0 築基、1 金丹、2 元嬰、3 化神、4 渡劫、5 飛升。
+/// 靜態圖是 Assets 的 Portraits/realm0–realm5；會動的是 Resources/Portraits/realm0–realm5.mp4，
+/// 一支剛好一輪、循環播。靜態圖就是同一支影片的第 0 格，動靜切換時畫面不會跳。
+/// 宗門晉升沒有另外的長老圖，用使用者現在境界那張。
 enum RencanPortrait {
-    /// 還沒有境界時（空狀態、第一次打開）的雜役服，在第幾格
-    static let servantSlot = 0
-    /// 最後一格。色票與圖都只到這一格，超出去會取到不存在的資源。
-    static let lastSlot = 6
-    /// 宗門晉升時的長老圖
-    static let elder = "elder"
+    /// 還沒有境界時（空狀態、第一次打開）用築基那張
+    static let firstRealm = 0
+    /// 最後一境（飛升）。圖只畫到這一境，超出去會取到不存在的資源。
+    static let lastRealm = 5
+    private static let videoExtension = "mp4"
 
-    /// 大境界序號換成第幾格；nil 是還沒有境界。離譜的序號夾在有境界的那幾格裡。
-    static func slot(realmIndex: Int?) -> Int {
-        guard let realmIndex else { return servantSlot }
-        return max(servantSlot + 1, min(lastSlot, realmIndex + 1))
+    /// 某個大境界的立繪名（靜態圖與影片同名）。realmIndex 給 nil 是還沒有境界；離譜的序號夾在六境裡。
+    static func name(realmIndex: Int?) -> String {
+        let index = max(firstRealm, min(lastRealm, realmIndex ?? firstRealm))
+        return "realm" + String(index)
     }
 
-    /// 某個大境界的立繪：男 r0–r6、女 gr0–gr6（.vibe/女性版規則.md 第五節）。realmIndex 給 nil 是還沒有境界。
-    static func name(realmIndex: Int?, sex: Sex) -> String {
-        let prefix = sex == .female ? "gr" : "r"
-        return prefix + String(slot(realmIndex: realmIndex))
-    }
-
-    /// 境界碑上會動的立繪：一張 12 欄 × 8 列的格子圖，由左到右、由上到下共 96 格。
-    /// 一格播 0.15 秒（一輪 14.4 秒），是多米定版的速度；圖本身不管速度，眨眼已經畫在格子裡。
-    static let animationColumns = 12
-    static let animationRows = 8
-    static let animationFrameSeconds: Double = 0.15
-
-    /// 某個大境界的動畫格子圖：靜態立繪的名字後面加 Anim（例如 r2Anim）。
-    static func animationName(realmIndex: Int, sex: Sex) -> String {
-        name(realmIndex: realmIndex, sex: sex) + "Anim"
+    /// 某個大境界的循環影片。找不到回 nil，畫面照舊放靜態圖，不讓少一支影片弄掛整頁；
+    /// 真的少了，UI 測試「境界碑的立繪隔三秒換了格」會紅。
+    static func videoURL(realmIndex: Int) -> URL? {
+        Bundle.main.url(forResource: name(realmIndex: realmIndex), withExtension: videoExtension)
     }
 }

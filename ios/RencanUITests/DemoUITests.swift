@@ -269,11 +269,12 @@ final class SteleCardsUITests: RencanUITestCase {
 }
 
 /// 境界碑的立繪有沒有在動。測試模式預設不播，這一支另外帶 -rencanPlayPortrait 讓它照播，
-/// 隔三秒（20 格）各拍一次螢幕，兩張要不一樣。順不順只有真機看得出來。
+/// 隔三秒各拍一次螢幕，兩張要不一樣（2026-12-10 起是循環影片，金丹一輪 4 秒，三秒後一定換了畫面）。
+/// 順不順、接縫有沒有跳只有真機看得出來。
 final class PortraitMotionUITests: RencanUITestCase {
     func test境界碑的立繪隔三秒換了格() {
         launch(["-rencanSeed", "demo", "-rencanPlayPortrait"])
-        // 只確認它在，不問點不點得到：播動畫時立繪關掉了觸控。
+        // 只確認它在，不問點不點得到：播影片時立繪關掉了觸控。
         require(
             anyElements(containing: "金丹期人蔘立繪").firstMatch, "境界碑的立繪", timeout: 30
         )
@@ -284,12 +285,12 @@ final class PortraitMotionUITests: RencanUITestCase {
         Thread.sleep(forTimeInterval: 3)
         let second = XCUIScreen.main.screenshot().pngRepresentation
         shot("動畫-三秒後")
-        XCTAssertNotEqual(first, second, "隔了三秒，畫面一點都沒變，立繪沒有換格")
+        XCTAssertNotEqual(first, second, "隔了三秒，畫面一點都沒變，立繪影片沒有在播")
     }
 }
 
 /// `-rencanSeed female`：身高 160、女，一筆量測（60 公斤、體脂 23%、去脂 46 公斤）。
-/// 看女性立繪、27% 的體脂門檻（體脂 23% 是根基穩固），只有一筆量測時走勢那格的說明。
+/// 看女性 27% 的體脂門檻（體脂 23% 是根基穩固），只有一筆量測時走勢那格的說明。
 final class FemaleUITests: RencanUITestCase {
     func test女性版境界頁與分析境界段() {
         launch(["-rencanSeed", "female"])

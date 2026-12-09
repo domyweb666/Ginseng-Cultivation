@@ -54,8 +54,7 @@ struct FirstLaunchView: View {
 
     private var intro: some View {
         VStack(spacing: RencanLayout.itemSpacing) {
-            Image(RencanPortrait.name(realmIndex: nil, sex: sex ?? .male))
-                .interpolation(.none)
+            Image(RencanPortrait.name(realmIndex: nil))
                 .resizable()
                 .scaledToFill()
                 .frame(
