@@ -20,7 +20,7 @@ final class TablesTests: XCTestCase {
     }
 
     func test十八期的修為門檻照修為制規則() {
-        let lower = [0, 60, 300, 700, 1100, 1650, 2300, 3400, 4700]
+        let lower = [0, 60, 300, 800, 1200, 1700, 2300, 3400, 4700]
         let upper = [6300, 7700, 9300, 11_000, 12_500, 14_000, 15_500, 18_000, 21_000]
         XCTAssertEqual(Tables.stageThresholds, lower + upper)
     }
@@ -38,8 +38,8 @@ final class TablesTests: XCTestCase {
         XCTAssertEqual(Tables.pointsPerTrainDay, 10)
         XCTAssertEqual(Tables.moveLevelPoints, [0, 50, 150, 300, 500, 750])
         XCTAssertEqual(Tables.moveLevelPoints.count, Tables.levelNames.count)
-        XCTAssertEqual(Tables.physiquePointsPerFFMI, 300)
-        XCTAssertEqual(Tables.physiqueBaselineFFMI, 17.5)
+        XCTAssertEqual(Tables.physiquePointsScale, 1000)
+        XCTAssertEqual(Tables.physiqueShareCap, 0.998)
     }
 
     func test三個期別的名字照網頁版() {

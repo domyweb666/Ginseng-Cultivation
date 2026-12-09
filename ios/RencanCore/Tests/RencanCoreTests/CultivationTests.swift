@@ -4,10 +4,11 @@ import XCTest
 
 // 修為制（.vibe/修為制規則.md）。網頁版還是舊規則，沒有答案可以對，所以答案都照規則手算：
 //   道行 = 修煉天數 × 10；功法 = 每門最高等級的 0、50、150、300、500、750 加起來；
-//   體魄 =（FFMI − 17.5）× 300 無條件捨去，FFMI = 去脂 ÷ 身高² + 6.3 ×（1.8 − 身高）。
+//   體魄（第三代）：FFMI 查同性別參考表、兩點之間直線內插得到贏過幾成（share，最多 0.998），
+//   1000 ×（−ln(1 − share)）無條件捨去。FFMI = 去脂 ÷ 身高² + 6.3 ×（1.8 − 身高）。
 // 身高 174 的男性：身高² 是 3.0276，校正項 0.378。
-//   體重 70、體脂 18%：去脂 57.4，FFMI 19.3369，體魄 551。
-//   體重 70.4、體脂 14.2%：去脂 60.4032，FFMI 20.3289，體魄 848。
+//   體重 70、體脂 18%：去脂 57.4，FFMI 19.3369，share 0.1940，體魄 215。
+//   體重 70.4、體脂 14.2%：去脂 60.4032，FFMI 20.3289，share 0.4022，體魄 514。
 // 體重 70 時深蹲 5 下（估計 1RM 是重量 × 7 ÷ 6）：
 //   40 公斤未入門、50 入門、60 小成、80 大成、100 圓滿、125 化境。
 
@@ -96,60 +97,70 @@ final class CultivationPointsTests: XCTestCase {
 
     // MARK: 體魄
 
-    func test體重70體脂18的體魄是551() throws {
+    func test體重70體脂18的體魄是215() throws {
         let result = try cultivation([], [weighing(70, bodyFat: 18, on: "2026-01-01")])
-        XCTAssertEqual(result, Cultivation(dayPoints: 0, movePoints: 0, physiquePoints: 551))
+        XCTAssertEqual(result, Cultivation(dayPoints: 0, movePoints: 0, physiquePoints: 215))
     }
 
-    func testFFMI低於17點5體魄是0() throws {
+    func test男性FFMI不到17體魄是0() throws {
         // 去脂 50：FFMI 16.89
         let thin = weighing(60, bodyFat: 15, on: "2026-01-01", lean: 50)
         XCTAssertEqual(try cultivation([], [thin]).physiquePoints, 0)
     }
 
     func test體脂超標的量測不算進體魄() throws {
-        // 體重 80、體脂 24%：FFMI 20.46，要是算的話有 887
+        // 體重 80、體脂 24%：FFMI 20.46，要是算的話有 570
         let heavy = weighing(80, bodyFat: 24, on: "2026-01-01")
         XCTAssertEqual(try cultivation([], [heavy]).physiquePoints, 0)
     }
 
-    func test女性先換成男性等值再算體魄() throws {
-        // 身高 160、去脂 46：FFMI 19.22875，男性等值 22.0128，(22.0128 − 17.5) × 300 = 1353
+    func test女性查女性的參考表() throws {
+        // 身高 160、去脂 46：FFMI 19.22875，女性表 share 0.9382，體魄 2783
         let measurement = weighing(60, bodyFat: 19, on: "2026-01-01", lean: 46)
         let female = try cultivation([], [measurement], heightCm: 160, sex: .female)
-        XCTAssertEqual(female.physiquePoints, 1353)
-        // 同一筆當男性算不換算：(19.22875 − 17.5) × 300 = 518
+        XCTAssertEqual(female.physiquePoints, 2783)
+        // 同一筆當男性查男性表：share 0.1735，體魄 190
         let male = try cultivation([], [measurement], heightCm: 160, sex: .male)
-        XCTAssertEqual(male.physiquePoints, 518)
+        XCTAssertEqual(male.physiquePoints, 190)
     }
 
     func test體魄取歷來最高量到比較低不會掉() throws {
-        // 隔 151 天，後面那次自己算平均只有 551；最高的還是 848
+        // 隔 151 天，後面那次自己算平均只有 215；最高的還是 514
         let high = weighing(70.4, bodyFat: 14.2, on: "2026-01-05")
         let low = weighing(70, bodyFat: 18, on: "2026-06-05")
-        XCTAssertEqual(try cultivation([], [low, high]).physiquePoints, 848)
+        XCTAssertEqual(try cultivation([], [low, high]).physiquePoints, 514)
     }
 
     func test體魄看三次平均不看單次() throws {
-        // 去脂 58.22 與 60.4032 平均 59.3116：FFMI 19.9683，體魄 740；單看第二次會是 848
+        // 去脂 58.22 與 60.4032 平均 59.3116：FFMI 19.9683，體魄 376；單看第二次會是 514
         let first = weighing(71, bodyFat: 18, on: "2026-02-05")
         let spike = weighing(70.4, bodyFat: 14.2, on: "2026-03-05")
-        XCTAssertEqual(try cultivation([], [first, spike]).physiquePoints, 740)
+        XCTAssertEqual(try cultivation([], [first, spike]).physiquePoints, 376)
     }
 
-    func test一個FFMI換幾點體魄無條件捨去() {
-        XCTAssertEqual(Formulas.physiquePoints(ffmi: 17.4, sex: .male), 0)
-        XCTAssertEqual(Formulas.physiquePoints(ffmi: 17.5, sex: .male), 0)
-        XCTAssertEqual(Formulas.physiquePoints(ffmi: 18.5, sex: .male), 300)
-        XCTAssertEqual(Formulas.physiquePoints(ffmi: 19.999, sex: .male), 749)
-        XCTAssertEqual(Formulas.physiquePoints(ffmi: 20, sex: .male), 750)
-        // 女性 16：男性等值 18.5325，309；同樣的數字男性是 0
-        XCTAssertEqual(Formulas.physiquePoints(ffmi: 16, sex: .female), 309)
+    func test一個FFMI換幾點體魄照參考表無條件捨去() {
+        // 男性表：17 以下 0；19 是 0.13 → 139；20 是 0.32 → 385；21 是 0.57 → 843
+        XCTAssertEqual(Formulas.physiquePoints(ffmi: 17, sex: .male), 0)
+        XCTAssertEqual(Formulas.physiquePoints(ffmi: 19, sex: .male), 139)
+        XCTAssertEqual(Formulas.physiquePoints(ffmi: 20, sex: .male), 385)
+        XCTAssertEqual(Formulas.physiquePoints(ffmi: 21, sex: .male), 843)
+        // 兩點之間直線內插：18.5 在 0.04 與 0.13 中間，0.085 → 88
+        XCTAssertEqual(Formulas.physiquePoints(ffmi: 18.5, sex: .male), 88)
+        // 女性 16：在 15.5（0.15）與 16.3（0.33）之間，0.2625 → 304；同樣的數字男性是 0
+        XCTAssertEqual(Formulas.physiquePoints(ffmi: 16, sex: .female), 304)
         XCTAssertEqual(Formulas.physiquePoints(ffmi: 16, sex: .male), 0)
+        XCTAssertEqual(Formulas.physiquePoints(ffmi: 13.5, sex: .female), 0)
+    }
+
+    func test排名夾在99點8所以體魄最多6214() {
+        // 男性 25 是 0.995 → 5298；26 以上照 0.9995 但夾到 0.998 → 6214
+        XCTAssertEqual(Formulas.physiquePoints(ffmi: 25, sex: .male), 5298)
+        XCTAssertEqual(Formulas.physiquePoints(ffmi: 30, sex: .male), 6214)
+        XCTAssertEqual(Formulas.physiquePoints(ffmi: 25, sex: .female), 6214)
     }
 
     func test離譜的FFMI不會讓體魄當掉() {
-        XCTAssertEqual(Formulas.physiquePoints(ffmi: 1e300, sex: .male), 1_000_000)
+        XCTAssertEqual(Formulas.physiquePoints(ffmi: 1e300, sex: .male), 6214)
         XCTAssertEqual(Formulas.physiquePoints(ffmi: .infinity, sex: .male), 0)
         XCTAssertEqual(Formulas.physiquePoints(ffmi: .nan, sex: .male), 0)
     }
@@ -166,7 +177,7 @@ final class CultivationStageTests: XCTestCase {
     }
 
     func test幾個修為各是哪一期() {
-        let lowPoints = [0, 59, 60, 299, 300, 699, 700, 1650]
+        let lowPoints = [0, 59, 60, 299, 300, 799, 800, 1700]
         let lowLabels = ["築基初期", "築基初期", "築基中期", "築基中期", "築基後期", "築基後期", "金丹初期", "金丹後期"]
         let highPoints = [2300, 6300, 11_000, 15_500, 20_999, 21_000]
         let highLabels = ["元嬰初期", "化神初期", "渡劫初期", "飛升初期", "飛升中期", "飛升後期"]

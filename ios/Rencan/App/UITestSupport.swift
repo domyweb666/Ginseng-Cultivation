@@ -107,7 +107,7 @@ enum UITestSupport {
         private static let seedExtraDays = 3
         /// 每天那一筆：深蹲 20 公斤，輕到沒有功法等級，修為只有道行。
         private static let seedLightKg: Double = 20
-        /// 量測用的去脂體重。身高 174 時是 FFMI 17.0，不到體魄起算的 17.5，體魄是 0，不會把境界推高。
+        /// 量測用的去脂體重。身高 174 時是 FFMI 16.99，不到男性參考表起算的 17，體魄是 0，不會把境界推高。
         private static let seedLeanKg: Double = 50.3
 
         /// 落在第 realmIndex 境初期：境界看修為，所以從今天往回每天塞一筆修煉，天數是那一境初期的

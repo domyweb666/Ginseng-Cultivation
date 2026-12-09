@@ -2,46 +2,55 @@ import XCTest
 
 @testable import RencanCore
 
-// 女性版（片 B5）。網頁版沒有女性表，沒有標準答案可以對，所以測試把算式寫出來：
-//   k =（22 − 14.3）÷（25 − 16.7）≈ 0.9277
-//   男性等值 = 16.7 +（女性 FFMI − 14.3）÷ k，再拿去算體魄：（男性等值 − 17.5）× 300 無條件捨去
+// 女性版（片 B5）。網頁版沒有女性表，沒有標準答案可以對，所以測試把算式寫出來。
+// 體魄 2026-12-10 改第三代：女性查自己的參考表（Tables.femalePhysiqueReference），不換算成男性等值：
+//   share = 兩點之間直線內插，體魄 = 1000 ×（−ln(1 − share)）無條件捨去。
 // 規則與出處在 .vibe/女性版規則.md 與 .vibe/修為制規則.md 第三節。測試用的女性身高一律 160。
 
-private let scale = (22 - 14.3) / (25 - 16.7)
 private let heightCm: Double = 160
 
 private func weighing(_ kg: Double, bodyFat: Double) -> MeasurementEntry {
     MeasurementEntry(id: "a", date: "2026-03-01", weightKg: kg, bodyFatPercent: bodyFat)
 }
 
-/// 體魄：女性 FFMI 換成男性等值再算。
+/// 體魄：女性查女性參考表。
 final class FemalePhysiqueTests: XCTestCase {
-    func test女性身高160去脂46公斤的男性等值FFMI是22點01() {
+    func test女性身高160去脂46公斤贏過九成多的女生() {
         // FFMI = 46 ÷ 1.6² + 6.3 ×（1.8 − 1.6）= 19.22875
         let ffmi = Formulas.ffmi(leanMassKg: 46, heightCm: heightCm)
         XCTAssertEqual(ffmi, 46 / (1.6 * 1.6) + 6.3 * (1.8 - 1.6), accuracy: 1e-9)
-        // 男性等值 = 16.7 +（19.22875 − 14.3）÷ k = 22.0128
-        let equivalent = Sex.female.maleEquivalentFFMI(ffmi)
-        XCTAssertEqual(equivalent, 16.7 + (ffmi - 14.3) / scale, accuracy: 1e-9)
-        XCTAssertEqual(equivalent, 22.0128, accuracy: 1e-4)
-        // 體魄 =（22.0128 − 17.5）× 300 = 1353.8，捨去是 1353
-        XCTAssertEqual(Formulas.physiquePoints(ffmi: ffmi, sex: .female), 1353)
+        // 在 18.7（0.90）與 19.6（0.965）之間：0.90 + 0.065 ×（0.52875 ÷ 0.9）= 0.93819
+        let share = Formulas.physiqueShare(ffmi: ffmi, sex: .female)
+        XCTAssertEqual(share, 0.90 + 0.065 * (ffmi - 18.7) / 0.9, accuracy: 1e-9)
+        // 體魄 = 1000 ×（−ln(0.06181)）= 2783.6，捨去是 2783
+        XCTAssertEqual(Formulas.physiquePoints(ffmi: ffmi, sex: .female), 2783)
     }
 
-    func test男性的FFMI不換算() {
-        XCTAssertEqual(Sex.male.maleEquivalentFFMI(20.32), 20.32)
+    func test男女查的是各自的表() {
+        XCTAssertEqual(Sex.male.physiqueReference, Tables.malePhysiqueReference)
+        XCTAssertEqual(Sex.female.physiqueReference, Tables.femalePhysiqueReference)
     }
 
-    func test女性FFMI15的男性等值不到17點5體魄是0() {
-        // 16.7 +（15 − 14.3）÷ k = 17.4545
-        XCTAssertEqual(Sex.female.maleEquivalentFFMI(15), 17.4545, accuracy: 1e-4)
-        XCTAssertEqual(Formulas.physiquePoints(ffmi: 15, sex: .female), 0)
+    func test女性FFMI15贏過不到一成() {
+        // 在 14.5（0.04）與 15.5（0.15）中間：0.095，體魄 99
+        XCTAssertEqual(Formulas.physiqueShare(ffmi: 15, sex: .female), 0.095, accuracy: 1e-9)
+        XCTAssertEqual(Formulas.physiquePoints(ffmi: 15, sex: .female), 99)
     }
 
     func test同樣的FFMI女性的體魄比男性高() {
-        // 女性 19：男性等值 16.7 + 4.7 ÷ k = 21.7662，體魄 1279；男性 19 是 450
-        XCTAssertEqual(Formulas.physiquePoints(ffmi: 19, sex: .female), 1279)
-        XCTAssertEqual(Formulas.physiquePoints(ffmi: 19, sex: .male), 450)
+        // 女性 19：share 0.92167，體魄 2546；男性 19 是 0.13，139
+        XCTAssertEqual(Formulas.physiquePoints(ffmi: 19, sex: .female), 2546)
+        XCTAssertEqual(Formulas.physiquePoints(ffmi: 19, sex: .male), 139)
+    }
+
+    func test兩張表的FFMI和比例都一路遞增() {
+        for table in [Tables.malePhysiqueReference, Tables.femalePhysiqueReference] {
+            XCTAssertEqual(table.first?.share, 0)
+            for (lower, higher) in zip(table, table.dropFirst()) {
+                XCTAssertLessThan(lower.ffmi, higher.ffmi)
+                XCTAssertLessThan(lower.share, higher.share)
+            }
+        }
     }
 }
 
@@ -71,8 +80,8 @@ final class FemaleRulesTests: XCTestCase {
     func test女性體脂26穩() throws {
         let result = try judge(weighing(55, bodyFat: 26), sex: .female)
         XCTAssertEqual(result.outcome, .enteredPath)
-        // 去脂 40.7：FFMI 17.1584，男性等值 19.5696，體魄 620
-        XCTAssertEqual(result.standing.label, "築基後期")
+        // 去脂 40.7：FFMI 17.1584，女性表 share 0.5916，體魄 895
+        XCTAssertEqual(result.standing.label, "金丹初期")
     }
 
     func test女性體脂28根基不穩() throws {
@@ -98,7 +107,7 @@ final class FemaleRulesTests: XCTestCase {
     }
 
     func test體脂25女性算進體魄男性不算() throws {
-        // 56 公斤 25%：去脂 42，FFMI 17.66625，男性等值 20.3286，體魄 848
+        // 56 公斤 25%：去脂 42，FFMI 17.66625，女性表 share 0.7249，體魄 1290
         let measurements = [weighing(56, bodyFat: 25)]
         let female = try Formulas.cultivation(
             lifts: [], measurements: measurements, heightCm: heightCm, sex: .female
@@ -106,7 +115,7 @@ final class FemaleRulesTests: XCTestCase {
         let male = try Formulas.cultivation(
             lifts: [], measurements: measurements, heightCm: heightCm, sex: .male
         )
-        XCTAssertEqual(female.physiquePoints, 848)
+        XCTAssertEqual(female.physiquePoints, 1290)
         XCTAssertEqual(male.physiquePoints, 0)
     }
 

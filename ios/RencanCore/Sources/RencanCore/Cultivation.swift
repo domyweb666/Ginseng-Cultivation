@@ -5,7 +5,8 @@ import Foundation
 //   1. 道行：有記修煉的日子，一天 10 點，同一天記幾筆都只算一天。
 //   2. 功法：每門功法歷來比值最高那筆的等級換成點數，加起來。要有體重、選了性別才有。
 //   3. 體魄：體脂在門檻內的量測各算一次「最近三次平均」的 FFMI（RealmAverage.swift），
-//      女性先換成男性等值，超過 17.5 的部分每 1 換 300 點，取歷來最高。要有身高、選了性別才有。
+//      查同性別的參考表得到贏過幾成有在練的人，換成 1000 ×（−ln(1 − 比例)），取歷來最高。
+//      要有身高、選了性別才有。2026-12-10 改第三代，之前是（FFMI − 17.5）× 300，女性先換男性等值。
 // 三份都只看歷來最高，所以不刪紀錄修為就只會增加，境界不會降。
 // 體脂超過門檻（根基不穩）不擋境界，只是那一次量測不算進體魄，道行和功法照算。
 // 有任何一筆紀錄就有境界，修為 0 是築基初期；一筆修煉、一筆量測都沒有才是沒有境界。
@@ -61,8 +62,6 @@ extension Formulas {
     private static let fullStagePercent: Double = 100
     /// 還沒有任何突破時拿來比的期別序號，比築基初期的 0 低。
     private static let noStageRank = -1
-    /// 體魄分的上限。只為了離譜的輸入不讓 Int 轉換當掉；合理的身高體重連它的十分之一都到不了。
-    private static let maximumPhysiquePoints: Double = 1_000_000
 
     // MARK: 修為
 
@@ -127,14 +126,26 @@ extension Formulas {
         return top.stageRank / Tables.stages.count
     }
 
-    /// 一個 FFMI 換幾點體魄：女性先換成男性等值，超過 17.5 的部分每 1 換 300 點，無條件捨去。
+    /// 一個 FFMI 換幾點體魄：查同性別參考表得到 share，1000 ×（−ln(1 − share)），無條件捨去。
+    /// share 夾在 99.8% 以下，所以最多 6214 點。
     static func physiquePoints(ffmi: Double, sex: Sex) -> Int {
-        let equivalent = sex.maleEquivalentFFMI(ffmi)
-        let raw = (equivalent - Tables.physiqueBaselineFFMI) * Tables.physiquePointsPerFFMI
         // 算不出數字（身高是 0 之類）就當沒有這一份。
-        guard raw.isFinite else { return 0 }
-        // 先在浮點數裡夾住再轉整數，離譜的輸入才不會讓 Int 轉換當掉。
-        return Int(max(0, min(maximumPhysiquePoints, raw.rounded(.down))))
+        guard ffmi.isFinite else { return 0 }
+        let share = min(physiqueShare(ffmi: ffmi, sex: sex), Tables.physiqueShareCap)
+        let raw = -log(1 - share) * Tables.physiquePointsScale
+        return Int(max(0, raw.rounded(.down)))
+    }
+
+    /// 這個 FFMI 贏過幾成有在練的同性別的人（0 到 1）：參考表兩點之間直線內插，
+    /// 第一點以下是 0，最後一點以上照最後一點。
+    static func physiqueShare(ffmi: Double, sex: Sex) -> Double {
+        let table = sex.physiqueReference
+        guard let first = table.first, ffmi > first.ffmi else { return 0 }
+        for (lower, upper) in zip(table, table.dropFirst()) where ffmi <= upper.ffmi {
+            let fraction = (ffmi - lower.ffmi) / (upper.ffmi - lower.ffmi)
+            return lower.share + (upper.share - lower.share) * fraction
+        }
+        return table.last?.share ?? 0
     }
 
     // MARK: 走一遍

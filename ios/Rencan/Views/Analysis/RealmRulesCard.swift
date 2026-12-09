@@ -92,12 +92,13 @@ struct RealmRulesCard: View {
         let base =
             "體魄看 FFMI（去脂體重 ÷ 身高²，再依身高校正）。"
             + "去脂體重是體重扣掉脂肪，包含肌肉、骨頭和水分。"
+            + "FFMI 越高體魄越多，而且越往上，多 0.1 給的越多。"
             + "體脂超過 \(bodyFatLimit)% 的那次量測不算進體魄，道行和功法照算。"
         switch sex {
         case .male:
             return base
         case .female:
-            return base + "女性的 FFMI 會先換算成男性等值再算。"
+            return base + "女生用女生自己的標準算，不用換算成男生。"
         }
     }
 

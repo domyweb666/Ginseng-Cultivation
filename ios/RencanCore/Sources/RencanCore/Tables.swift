@@ -65,6 +65,12 @@ public struct Rank: Equatable {
     public let note: String
 }
 
+/// 體魄參考表的一點：FFMI 到了 ffmi，就贏過 share（0 到 1）的有在練的同性別的人。
+public struct PhysiqueReferencePoint: Equatable {
+    public let ffmi: Double
+    public let share: Double
+}
+
 public enum Tables {
     /// 體脂率門檻（%）：高於這個值顯示「根基不穩」，那一次量測不算進體魄（修為制規則第三節）。
     public static let bodyFatStableThresholdPercent: Double = 20
@@ -73,21 +79,33 @@ public enum Tables {
     public static let femaleBodyFatStableThresholdPercent: Double = 27
     /// 體脂離門檻不到 2 個百分點算「根基浮動」（網頁版的 18）。
     public static let bodyFatWaveringBandPercent: Double = 2
-    /// 女性換算的兩個對齊點（女性版規則第一節）：起點、自然訓練極限。
-    /// 女性起點 2026-12-10 從 14.6 改 14.3：原本對齊正常範圍下緣，一般女生（FFMI 15.5）換算後只有 17.7，
-    /// 體魄比同程度的男生少一截，前兩境慢了六成；改成正常範圍中點對齊（女 15.7 對男 18.2）推回男 16.7 那一點。
-    public static let maleBaselineFFMI = 16.7
-    public static let femaleBaselineFFMI = 14.3
-    public static let maleCeilingFFMI: Double = 25
-    public static let femaleCeilingFFMI: Double = 22
-
     /// 道行：有記修煉的日子，一天幾點修為。
     public static let pointsPerTrainDay: Int = 10
     /// 功法：一門功法到某一階值幾點修為，位置是功法等級 0–5（未入門到化境）。
     public static let moveLevelPoints: [Int] = [0, 50, 150, 300, 500, 750]
-    /// 體魄：FFMI（女性先換成男性等值）每超過基準 1，值幾點修為；低於基準是 0。
-    public static let physiquePointsPerFFMI: Double = 300
-    public static let physiqueBaselineFFMI: Double = 17.5
+    /// 體魄（第三代，2026-12-10 多米定）：FFMI 先查同性別的參考表得到「贏過幾成有在練的人」（share），
+    /// 體魄 = 1000 ×（−ln(1 − share)），越往前每一格給越多。中位數約 690、前 10% 約 2300、前 1% 約 4600。
+    public static let physiquePointsScale: Double = 1000
+    /// share 最多算到 99.8%（6214 點）：排名越前面 FFMI 差越少，體脂秤量歪一次就可能衝上去，
+    /// 不設上限的話 share 接近 1 時分數會無限大。
+    public static let physiqueShareCap = 0.998
+    /// 參考表：FFMI（已身高校正）對到贏過幾成有在練的同性別的人，兩點之間直線內插。
+    /// 數字是估的（NHANES III 一般男性平均 20.6–21.1、沒用藥運動員平均 21.8、上限約 25，Kouri 1995），
+    /// 沒有「有在練的人」的直接資料；等有真實使用者分布再換。第一點以下是 0，最後一點以上照最後一點。
+    /// 拆幾段相加：多行陣列 swift-format 要尾逗號、SwiftLint 不准。
+    public static let malePhysiqueReference = maleLow + maleMiddle + maleHigh + maleTop
+    public static let femalePhysiqueReference = femaleLow + femaleMiddle + femaleHigh + femaleTop
+    private static let maleLow = [point(17, 0), point(18, 0.04), point(19, 0.13)]
+    private static let maleMiddle = [point(20, 0.32), point(21, 0.57), point(22, 0.78)]
+    private static let maleHigh = [point(23, 0.91), point(24, 0.97)]
+    private static let maleTop = [point(25, 0.995), point(26, 0.9995)]
+    private static let femaleLow = [point(13.5, 0), point(14.5, 0.04), point(15.5, 0.15)]
+    private static let femaleMiddle = [point(16.3, 0.33), point(17, 0.55), point(17.8, 0.76)]
+    private static let femaleHigh = [point(18.7, 0.90), point(19.6, 0.965)]
+    private static let femaleTop = [point(20.6, 0.993), point(21.8, 0.9995)]
+    private static func point(_ ffmi: Double, _ share: Double) -> PhysiqueReferencePoint {
+        PhysiqueReferencePoint(ffmi: ffmi, share: share)
+    }
     /// 體魄看最近幾次量測的平均、最多往回看幾天（2026-11-25 多米定，規則在 RealmAverage.swift）。
     public static let realmAverageCount = 3
     public static let realmAverageWindowDays = 90
@@ -121,7 +139,7 @@ public enum Tables {
     private static let lowerStageThresholds = foundationStages + coreStages + nascentStages
     private static let upperStageThresholds = spiritStages + tribulationStages + ascensionStages
     private static let foundationStages = [0, 60, 300]
-    private static let coreStages = [700, 1100, 1650]
+    private static let coreStages = [800, 1200, 1700]
     private static let nascentStages = [2300, 3400, 4700]
     private static let spiritStages = [6300, 7700, 9300]
     private static let tribulationStages = [11_000, 12_500, 14_000]

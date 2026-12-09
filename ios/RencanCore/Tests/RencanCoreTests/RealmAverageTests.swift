@@ -3,8 +3,8 @@ import XCTest
 @testable import RencanCore
 
 // 體魄看最近三次的平均、取歷來最高（規則在 RealmAverage.swift 與 Cultivation.swift 檔頭）。
-// 身高 174 的男性，體魄 =（FFMI − 17.5）× 300 無條件捨去：
-//   去脂 57.4（70 公斤 18%）是 551、58.22（71 公斤 18%）是 632、60.4032（70.4 公斤 14.2%）是 848。
+// 身高 174 的男性，體魄照第三代查男性參考表（CultivationTests 檔頭有算式）：
+//   去脂 57.4（70 公斤 18%）是 215、58.22（71 公斤 18%）是 281、60.4032（70.4 公斤 14.2%）是 514。
 
 private let heightCm: Double = 174
 
@@ -85,28 +85,28 @@ final class RealmAverageTests: XCTestCase {
         let high = weighing(70.4, bodyFat: 14.2, on: "2026-03-05")
         let low = weighing(70, bodyFat: 18, on: "2026-04-05")
         let result = try digest([high, low])
-        XCTAssertEqual(result.realm?.cultivation.physiquePoints, 848)
-        XCTAssertEqual(result.realm?.standing.label, "金丹初期")
+        XCTAssertEqual(result.realm?.cultivation.physiquePoints, 514)
+        XCTAssertEqual(result.realm?.standing.label, "築基後期")
         let ffmi = try XCTUnwrap(result.body?.ffmi)
         XCTAssertEqual(ffmi, 57.4 / (1.74 * 1.74) + 6.3 * 0.06, accuracy: 1e-9)
     }
 
     func test單次量高了體魄照平均算() throws {
-        // 去脂 58.22 與 60.4032 平均 59.3116：FFMI 19.9683，體魄 740（單看第二次會是 848）
+        // 去脂 58.22 與 60.4032 平均 59.3116：FFMI 19.9683，體魄 376（單看第二次會是 514）
         let first = weighing(71, bodyFat: 18, on: "2026-02-05")
         let spike = weighing(70.4, bodyFat: 14.2, on: "2026-03-05")
         let result = try digest([first, spike])
-        XCTAssertEqual(result.breakthroughs.map(\.points), [632, 740])
-        XCTAssertEqual(result.breakthroughs.map(\.label), ["築基後期", "金丹初期"])
-        XCTAssertEqual(result.realm?.cultivation.physiquePoints, 740)
+        XCTAssertEqual(result.breakthroughs.map(\.points), [281, 376])
+        XCTAssertEqual(result.breakthroughs.map(\.label), ["築基中期", "築基後期"])
+        XCTAssertEqual(result.realm?.cultivation.physiquePoints, 376)
     }
 
     func test體脂超標那次不算進體魄境界照舊只標根基不穩() throws {
         let stable = weighing(70, bodyFat: 18, on: "2026-03-05")
         let heavy = weighing(80, bodyFat: 24, on: "2026-04-05")
         let result = try digest([stable, heavy])
-        XCTAssertEqual(result.realm?.standing.label, "築基後期")
-        XCTAssertEqual(result.realm?.cultivation.physiquePoints, 551)
+        XCTAssertEqual(result.realm?.standing.label, "築基中期")
+        XCTAssertEqual(result.realm?.cultivation.physiquePoints, 215)
         XCTAssertEqual(result.body?.gate, .unstable(overBy: 4))
     }
 
@@ -115,8 +115,8 @@ final class RealmAverageTests: XCTestCase {
         let lean = weighing(70, bodyFat: 18, on: "2026-04-05")
         let result = try digest([heavy, lean])
         XCTAssertEqual(result.body?.gate, .stable)
-        XCTAssertEqual(result.breakthroughs.map(\.label), ["築基初期", "築基後期"])
-        XCTAssertEqual(result.breakthroughs.map(\.points), [0, 551])
+        XCTAssertEqual(result.breakthroughs.map(\.label), ["築基初期", "築基中期"])
+        XCTAssertEqual(result.breakthroughs.map(\.points), [0, 215])
     }
 
     // MARK: 判定
