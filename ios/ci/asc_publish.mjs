@@ -5,7 +5,8 @@
 //           資料在 asc_listing.json；描述與送審備註直接從 docs/上架文稿.md 的程式碼區塊抽，兩邊同一份。
 //   media   傳商品頁截圖（store/6.9/*.jpg，照檔名順序）與送審錄影（store/review.mp4，附在審核資料）。
 //           同一格已經有的先換掉。
-//   submit  選建置（BUILD_NUMBER，沒給就挑最新一個處理好的）、把內購送審、建一筆送審並送出。
+//   submit  選建置（BUILD_NUMBER，沒給就挑最新一個處理好的）、建一筆送審、放進版本並送出。
+//           只送 app 版本（2026-12-09 付費造型與內購整套拿掉，送審不再掛內購）。
 //   prepare 被退件後重送用：只換建置（BUILD_NUMBER 一定要給）和送審備註，不碰其他欄位，也不送出；
 //           送出在網頁的送審單按「重新提交至 App 審查」（2026-11-24 加）。
 // 跑幾次都一樣：已經有的照 json 更新，不會多建。出錯就停，不跳過。
@@ -350,18 +351,9 @@ async function submit() {
   });
   console.log(`建置：${build.attributes.version}（${build.id}）`);
 
-  // 第一批非消耗性內購一定要跟 app 版本一起送（Apple 回 FIRST_NON_CONSUMABLE_MUST_BE_SUBMITTED_ON_VERSION），
-  // 所以順序是：送審單（沒送出的可以沿用）→ 放進版本 → 掛上內購 → 送出。
+  // 順序：送審單（沒送出的可以沿用）→ 放進版本 → 送出。
   const submission = await openSubmission();
   await addVersion(submission.id);
-  const pending = await submitIaps();
-  if (pending.length) {
-    // 內購沒掛上就送版本，審核員買不到造型，幾乎一定被退。停在這裡：送審單和版本都留著，
-    // 到後台版本頁的「App 內購買項目」勾這幾個，再按送審就好。
-    throw new Error(
-      `這些內購掛不上，先不送出：${pending.map((item) => item.attributes.productId).join("、")}`,
-    );
-  }
   await patch("reviewSubmissions", submission.id, { submitted: true });
   const after = await call("GET", `/v1/reviewSubmissions/${submission.id}`);
   console.log(`送審了：${after.data.attributes.state}`);
@@ -405,31 +397,4 @@ async function addVersion(submissionId) {
     },
   });
   console.log("版本放進送審單");
-}
-
-/// 把可以送的內購掛上去；回傳這次掛不上的（照實印出 Apple 給的原因）。
-async function submitIaps(only) {
-  const list = only ?? (await call("GET", `/v1/apps/${app.id}/inAppPurchasesV2?limit=200`)).data;
-  const failed = [];
-  for (const item of list) {
-    if (!only && item.attributes.state !== "READY_TO_SUBMIT") {
-      console.log(`內購 ${item.attributes.productId} 狀態 ${item.attributes.state}，不送`);
-      continue;
-    }
-    try {
-      await call("POST", "/v1/inAppPurchaseSubmissions", {
-        data: {
-          type: "inAppPurchaseSubmissions",
-          relationships: { inAppPurchaseV2: { data: { type: "inAppPurchases", id: item.id } } },
-        },
-      });
-      console.log(`內購 ${item.attributes.productId} 加進送審`);
-    } catch (error) {
-      const code = /"code" : "([A-Z_.]+)"/g;
-      const codes = [...error.message.matchAll(code)].map((match) => match[1]);
-      console.log(`內購 ${item.attributes.productId} 掛不上：${codes.join("、") || error.message.slice(0, 200)}`);
-      failed.push(item);
-    }
-  }
-  return failed;
 }

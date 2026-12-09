@@ -112,8 +112,10 @@ show("價格表", price?.data ? `有（手動價格 ${(price.included ?? []).len
 const availability = await read("地區", `/v1/apps/${app.id}/appAvailabilityV2`);
 show("上架地區設定", availability?.data ? "有" : null);
 
-console.log("== 內購");
+// 2026-12-09 付費造型與內購整套拿掉；留著這段是為了確認 App Store Connect 上的商品都刪乾淨了。
+console.log("== 內購（應該一個都沒有）");
 const iaps = await read("內購", `/v1/apps/${app.id}/inAppPurchasesV2?limit=200`);
+if (iaps && (iaps.data ?? []).length === 0) console.log("  沒有內購");
 for (const item of iaps?.data ?? []) {
   console.log(`- ${item.attributes.productId} 狀態 ${item.attributes.state}`);
 }
