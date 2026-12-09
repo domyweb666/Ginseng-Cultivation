@@ -16,8 +16,9 @@ extension RencanUITestCase {
     /// 刪掉之後：出現「復原」、那一筆不見；按復原、那一筆回來。
     /// 「復原」只留 5 秒，所以這一段只做最少的查詢。
     func undoDelete(of rows: XCUIElementQuery, what: String) {
+        // 「復原」那一條只留 5 秒。模擬器忙的時候先截圖再按會來不及（2026-12-09 檢查線紅過一次，
+        // 截圖裡看得到那一條，按的時候已經收掉），所以這裡不截圖，看到就往下走。
         require(app.buttons["復原"].firstMatch, "刪除後的「復原」按鈕", timeout: 4)
-        shot("刪除後出現復原")
         let isRowGone = waitUntil(timeout: 1.5) { rows.count == 0 }
         XCTAssertTrue(isRowGone, "刪了之後\(what)還在清單上")
         tapButton("復原", timeout: 3)
