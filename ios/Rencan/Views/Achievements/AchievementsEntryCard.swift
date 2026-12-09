@@ -12,6 +12,9 @@ private enum Metrics {
     static let itemWidth: CGFloat = 72
     /// 橫排最多放幾張
     static let highlightLimit = 6
+    /// 「新」往右上推出印章多少（2026-12-10 CI 截圖：貼著右上角時蓋到印章的字，像「鈞」只剩一半）。
+    /// 一格比印章寬 20，右邊有 10 的空可以推出去。
+    static let newTagOutset: CGFloat = 10
 }
 
 /// 設定頁最上面的成就入口（2026-12-10，照豆鍵的入口 A）：標題與拿到幾張，
@@ -86,6 +89,7 @@ struct AchievementsEntryCard: View {
                     .overlay(alignment: .topTrailing) {
                         if isNew {
                             AchievementNewTag()
+                                .offset(x: Metrics.newTagOutset, y: -Metrics.newTagOutset)
                         }
                     }
                 Text(AchievementText.shownName(status))
