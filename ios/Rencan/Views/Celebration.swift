@@ -26,17 +26,15 @@ struct Celebration: Identifiable, Equatable {
 
 extension Celebration {
     /// 記一筆修煉之後要不要放煙火。開練與修煉 +1 回 nil，改用小提示。
-    /// sex、style 是境界突破那兩種要放立繪用的（2026-12-09 境界改看修為，記修煉也會突破）。
-    static func make(
-        for judgement: LiftJudgement, move: Move, sex: Sex, style: PortraitStyle
-    ) -> Celebration? {
+    /// sex 是境界突破那兩種要放立繪用的（2026-12-09 境界改看修為，記修煉也會突破）。
+    static func make(for judgement: LiftJudgement, move: Move, sex: Sex) -> Celebration? {
         let moveText = "\(move.artName)・\(move.name)"
         let daysText = "累計修煉 \(judgement.trainDaysAfter) 天"
         // 不是出關時是空字串，畫面不佔位置。
         let returnText = judgement.isReturn ? "出關後的第一筆" : ""
         switch judgement.outcome {
         case .breakthrough, .majorBreakthrough:
-            return breakthrough(judgement, move: move, note: returnText, sex: sex, style: style)
+            return breakthrough(judgement, move: move, note: returnText, sex: sex)
         case .sectPromotion:
             let extra = promotionText(judgement, move: move)
             return Celebration(
@@ -75,7 +73,7 @@ extension Celebration {
     /// 記修煉讓境界突破：跟量體組成的境界突破同一種畫面（立繪、境界名、期別），內容用存完之後的境界。
     /// 同一筆也讓功法突破就順便提一句；note 是出關後第一筆的那一句，不是出關時是空字串。
     private static func breakthrough(
-        _ judgement: LiftJudgement, move: Move, note: String, sex: Sex, style: PortraitStyle
+        _ judgement: LiftJudgement, move: Move, note: String, sex: Sex
     ) -> Celebration {
         let standing = judgement.standing
         let isMajor = judgement.outcome == .majorBreakthrough
@@ -83,9 +81,7 @@ extension Celebration {
         let levelUp = levelUpText(judgement, move: move)
         return Celebration(
             heading: isMajor ? "大境界突破" : "境界突破",
-            portrait: RencanPortrait.name(
-                realmIndex: standing.realmIndex, sex: sex, style: style
-            ),
+            portrait: RencanPortrait.name(realmIndex: standing.realmIndex, sex: sex),
             title: standing.realm.name, stage: Tables.stages[standing.stageIndex],
             lines: ["距上一階 " + days, standing.realm.summary, levelUp, note],
             particleCount: isMajor ? 240 : 140
@@ -104,9 +100,7 @@ extension Celebration {
     }
 
     /// 量一次體組成之後要不要放煙火。根基不穩與結算回 nil，改用小提示。
-    static func make(
-        for judgement: MeasurementJudgement, sex: Sex, style: PortraitStyle
-    ) -> Celebration? {
+    static func make(for judgement: MeasurementJudgement, sex: Sex) -> Celebration? {
         let standing = judgement.standing
         // 境界看修為，不再把 FFMI 寫成突破的原因（2026-12-09）；FFMI 在表單預覽與分析頁看得到。
         var lines: [String] = []
@@ -132,9 +126,7 @@ extension Celebration {
         }
         return Celebration(
             heading: heading,
-            portrait: RencanPortrait.name(
-                realmIndex: standing.realmIndex, sex: sex, style: style
-            ),
+            portrait: RencanPortrait.name(realmIndex: standing.realmIndex, sex: sex),
             title: standing.realm.name, stage: Tables.stages[standing.stageIndex], lines: lines,
             particleCount: particleCount
         )

@@ -10,7 +10,6 @@ struct AppServices {
     let store: StoreService
     let health: HealthKitService
     let notifications: NotificationService
-    let purchases: PurchaseService
 
     /// 建本機資料庫（不開 iCloud，審核規範 5.1.3）。inMemory 給 UI 測試用，每次從乾淨狀態開始。
     /// app 與 Siri 要拿同一份，所以外面一律呼叫 shared()（Intents/IntentSupport.swift），不直接叫這個。
@@ -27,7 +26,7 @@ struct AppServices {
         }
         return AppServices(
             container: container, store: store, health: HealthKitService(),
-            notifications: NotificationService(), purchases: PurchaseService()
+            notifications: NotificationService()
         )
     }
 }
@@ -49,8 +48,6 @@ struct RencanApp: App {
                 made.store.noteSavedOutsideStore()
                 // 在這裡就開始聽：點通知把 app 叫起來那一下，畫面還沒出現也收得到。
                 made.notifications.startListening()
-                // 內購的交易通知也一打開就聽（別台裝置買的、家長核准的、退款撤銷的）。
-                made.purchases.start()
             }
         } catch {
             made = nil
@@ -71,7 +68,6 @@ struct RencanApp: App {
                 .environment(services.store)
                 .environment(services.health)
                 .environment(services.notifications)
-                .environment(services.purchases)
                 .environment(flow)
                 // 設定頁選過的外觀（淺色、深色）一打開就套上；設在視窗上，所以等畫面出來才套
                 .onAppear {

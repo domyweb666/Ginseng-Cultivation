@@ -25,8 +25,9 @@ private enum Metrics {
 }
 
 /// 設定頁（分頁列最右那格，照畫布 Settings）：文楷大標題，下面一區一張卡。
-/// 順序照蔬菜家族共用規格（2026-11-19）：app 自己的設定（身體、立繪造型、健康 app、提醒）→
-/// 一般 → 資料 → 購買、支援 → 關於與頁尾。後面幾區的列用 VeggieKit 的共用元件，顏色字體照人蔘修煉。
+/// 順序照蔬菜家族共用規格（2026-11-19）：app 自己的設定（身體、健康 app、提醒）→
+/// 一般 → 資料 → 支援 → 關於與頁尾（立繪造型、購買兩區 2026-12-09 隨付費造型拿掉）。
+/// 後面幾區的列用 VeggieKit 的共用元件，顏色字體照人蔘修煉。
 /// 每一區自己一個檔（Settings*Section.swift），這裡只管「身體」區與排順序。
 struct SettingsView: View {
     @Environment(AppFlow.self) private var flow
@@ -46,7 +47,6 @@ struct SettingsView: View {
                 if let heightCm = digest.heightCm, let sex = digest.sex {
                     bodySection(heightCm: heightCm, sex: sex)
                 }
-                SettingsStyleSection()
                 SettingsHealthSection(digest: digest)
                 SettingsReminderSection(digest: digest)
                 SettingsGeneralSection()

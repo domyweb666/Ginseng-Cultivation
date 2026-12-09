@@ -80,9 +80,7 @@ struct ShareCardContent: Hashable {
     let date: String
 
     /// 一筆紀錄都沒有（沒有境界碑）就沒有卡可以分享。
-    init?(
-        digest: Digest, style: PortraitStyle, daoName: String, showsBodyFat: Bool
-    ) {
+    init?(digest: Digest, daoName: String, showsBodyFat: Bool) {
         guard let realm = digest.realm else { return nil }
         let standing = realm.standing
         self.daoName = daoName
@@ -91,7 +89,7 @@ struct ShareCardContent: Hashable {
         stage = Tables.stages[standing.stageIndex]
         // 沒選性別時照境界頁空狀態的做法，用男生那套立繪。
         portraitName = RencanPortrait.name(
-            realmIndex: standing.realmIndex, sex: digest.sex ?? .male, style: style
+            realmIndex: standing.realmIndex, sex: digest.sex ?? .male
         )
         sectTitle = digest.sect.title
         trainDays = digest.trainDays

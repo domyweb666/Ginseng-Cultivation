@@ -28,7 +28,6 @@ private final class NameFieldBox {
 struct ShareCardSheet: View {
     @Environment(AppFlow.self) private var flow
     @Environment(StoreService.self) private var store
-    @Environment(PurchaseService.self) private var purchases
     @Query private var settingsRows: [UserSettings]
     let digest: Digest
 
@@ -53,7 +52,6 @@ struct ShareCardSheet: View {
     private var content: ShareCardContent? {
         ShareCardContent(
             digest: digest,
-            style: purchases.effective(settingsRows.first?.portraitStyle ?? .original),
             // 注音選字中，欄位裡會暫時多出幾個注音符號（見 trimDaoName）；卡上永遠只畫上限以內的字
             daoName: String(daoName.prefix(ShareCardContent.daoNameLimit)),
             showsBodyFat: showsBodyFat

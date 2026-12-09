@@ -23,9 +23,6 @@ private enum Metrics {
     static let sealGlyph = "境"
     /// 深色卡最窄多寬：立繪加左右各一圈邊。立繪不能縮，縮了像素的格子就不齊。
     static let minimumWidth = RencanLayout.largePortraitSize.width + framePadding * 2
-    /// 立繪左下角造型名那顆標籤：離立繪邊多遠、底色多不透明（要透一點看得到後面的地面）
-    static let styleTagInset: CGFloat = 8
-    static let styleTagOpacity: Double = 0.75
 }
 
 /// 境界碑：上面一張深色卡（立繪當主角，下面一列境界與期別、修為與根基、紅印章），
@@ -42,8 +39,6 @@ struct SteleView: View {
     let bodyDigest: BodyDigest?
     /// 規則引擎那邊性別可以是空的；進得了這一頁的人都選過了，真的沒有就照空狀態用男生那套立繪。
     let sex: Sex?
-    /// 設定裡選的立繪造型（組塊 M1）
-    let style: PortraitStyle
     /// 手機有沒有開低耗電模式。app 回到前景時重看一次。
     @State private var isLowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
     /// 動畫從哪一刻起算
@@ -112,57 +107,34 @@ struct SteleView: View {
         flow.page == .realm && flow.sheet == nil && flow.celebration == nil
     }
 
-    /// 點立繪打開選造型頁（2026-11-18 多米選的 B 版），左下角寫現在是哪個造型。
-    /// 動畫那張圖關掉了觸控，所以用 contentShape 講明整個立繪框都點得到。
+    /// 立繪只是一張圖，點了沒有反應（2026-12-09 付費造型拿掉，原本點了開選造型頁）。
+    /// 動畫與靜態圖合成一個旁白元素，唸「某某期人蔘立繪」，UI 測試也認這句。
     private var portrait: some View {
-        Button {
-            flow.sheet = .portraitStyle
-        } label: {
-            Group {
-                if isAnimating {
-                    animatedPortrait
-                } else {
-                    stillPortrait
-                }
+        Group {
+            if isAnimating {
+                animatedPortrait
+            } else {
+                stillPortrait
             }
-            .overlay(alignment: .bottomLeading) { styleTag }
-            .clipShape(RoundedRectangle(cornerRadius: Metrics.portraitCornerRadius))
-            .contentShape(RoundedRectangle(cornerRadius: Metrics.portraitCornerRadius))
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(standing.realm.name)期人蔘立繪，造型：\(style.displayName)")
-        .accessibilityHint("打開選造型的頁面")
-        .accessibilityIdentifier("portrait-style")
+        .clipShape(RoundedRectangle(cornerRadius: Metrics.portraitCornerRadius))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(standing.realm.name)期人蔘立繪")
+        .accessibilityAddTraits(.isImage)
         .onChange(of: scenePhase) { _, _ in
             isLowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
         }
     }
 
-    /// 寫造型名不只寫「換造型」：沒買過的人看到「原版」，才會想到還有別的版本。「›」讓人知道點得下去。
-    private var styleTag: some View {
-        Text(style.displayName + " ›")
-            .font(RencanType.footnote)
-            .foregroundStyle(Color.rencan.realmName)
-            .padding(.horizontal, RencanLayout.chipHorizontalPadding)
-            .padding(.vertical, RencanLayout.chipVerticalPadding)
-            .background(
-                Color.rencan.realmBase(standing.realmIndex).opacity(Metrics.styleTagOpacity),
-                in: Capsule()
-            )
-            .padding(Metrics.styleTagInset)
-    }
-
     private var stillPortrait: some View {
-        Image(
-            RencanPortrait.name(realmIndex: standing.realmIndex, sex: portraitSex, style: style)
-        )
-        .interpolation(.none)
-        .resizable()
-        .scaledToFill()
-        .frame(
-            width: RencanLayout.largePortraitSize.width,
-            height: RencanLayout.largePortraitSize.height
-        )
+        Image(RencanPortrait.name(realmIndex: standing.realmIndex, sex: portraitSex))
+            .interpolation(.none)
+            .resizable()
+            .scaledToFill()
+            .frame(
+                width: RencanLayout.largePortraitSize.width,
+                height: RencanLayout.largePortraitSize.height
+            )
     }
 
     /// 動畫是一張格子圖。把整張圖放大到「一格剛好是立繪框那麼大」，移到現在要看的那一格，
@@ -179,7 +151,7 @@ struct SteleView: View {
             let elapsed = context.date.timeIntervalSince(animationStart) / seconds
             let frame = Int(max(0, elapsed.rounded())) % (columns * rows)
             let name = RencanPortrait.animationName(
-                realmIndex: standing.realmIndex, sex: portraitSex, style: style
+                realmIndex: standing.realmIndex, sex: portraitSex
             )
             Image(name)
                 .interpolation(.none)

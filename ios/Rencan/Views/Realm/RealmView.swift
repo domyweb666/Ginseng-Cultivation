@@ -21,17 +21,11 @@ struct RealmView: View {
     let latestSource: RecordSource?
     /// 健康 app 這條線現在怎麼樣（RootTabView 回到前景時去讀一次）。
     let healthStatus: HealthLinkStatus
-    /// 設定裡選的立繪造型（組塊 M1）
-    let portraitStyle: PortraitStyle
 
-    init(
-        digest: Digest, latestSource: RecordSource?,
-        healthStatus: HealthLinkStatus, portraitStyle: PortraitStyle
-    ) {
+    init(digest: Digest, latestSource: RecordSource?, healthStatus: HealthLinkStatus) {
         self.digest = digest
         self.latestSource = latestSource
         self.healthStatus = healthStatus
-        self.portraitStyle = portraitStyle
         // 過了午夜 digest.today 會換，RootTabView 重畫時這裡跟著換成新的一天。
         let today = digest.today
         let isToday = #Predicate<LiftRecord> { $0.day == today }
@@ -44,10 +38,7 @@ struct RealmView: View {
                 header
                 sectLine
                 if let realm = digest.realm {
-                    SteleView(
-                        realm: realm, bodyDigest: digest.body, sex: digest.sex,
-                        style: portraitStyle
-                    )
+                    SteleView(realm: realm, bodyDigest: digest.body, sex: digest.sex)
                     if let latest = digest.body {
                         SourceRow(
                             measurement: latest.measurement, source: latestSource,
@@ -159,21 +150,17 @@ struct RealmView: View {
     /// 多一顆「去設定打開讀取」。
     private var emptyStele: some View {
         VStack(spacing: RencanLayout.groupSpacing) {
-            Image(
-                RencanPortrait.name(
-                    realmIndex: nil, sex: digest.sex ?? .male, style: portraitStyle
+            Image(RencanPortrait.name(realmIndex: nil, sex: digest.sex ?? .male))
+                .interpolation(.none)
+                .resizable()
+                .scaledToFill()
+                .frame(
+                    width: RencanLayout.portraitSize.width,
+                    height: RencanLayout.portraitSize.height
                 )
-            )
-            .interpolation(.none)
-            .resizable()
-            .scaledToFill()
-            .frame(
-                width: RencanLayout.portraitSize.width,
-                height: RencanLayout.portraitSize.height
-            )
-            .background(Color.rencan.tint)
-            .clipShape(RoundedRectangle(cornerRadius: RencanLayout.portraitCornerRadius))
-            .accessibilityLabel("雜役服人蔘立繪")
+                .background(Color.rencan.tint)
+                .clipShape(RoundedRectangle(cornerRadius: RencanLayout.portraitCornerRadius))
+                .accessibilityLabel("雜役服人蔘立繪")
             Text("還沒開始修煉")
                 .font(RencanType.title3)
             Text(HealthLinkText.emptyHint(for: healthStatus))

@@ -9,8 +9,6 @@ struct LiftFormView: View {
     @Environment(StoreService.self) private var store
     let digest: Digest
     let lifts: [LiftRecord]
-    /// 設定裡選的立繪造型；記這一筆讓境界突破時，慶祝畫面的立繪要用
-    let portraitStyle: PortraitStyle
 
     @State private var moveKey: MoveKey = .squat
     /// 現在看哪一組功法。只換分頁不換選中的功法，要點了格子才換。
@@ -226,9 +224,7 @@ struct LiftFormView: View {
         do {
             let judgement = try store.addLift(draft, digest: digest)
             flow.sheet = nil
-            let celebration = Celebration.make(
-                for: judgement, move: move, sex: sex, style: portraitStyle
-            )
+            let celebration = Celebration.make(for: judgement, move: move, sex: sex)
             if let celebration {
                 // 這條路不震：慶祝畫面出來時自己震，這裡再震就是兩次。
                 flow.celebration = celebration
