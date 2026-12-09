@@ -7,7 +7,7 @@ import XCTest
 //   拿到那天 = 照日期由早到晚走，數字第一次到門檻的那一天。
 // 身高 174 的男性、體重 70 時深蹲 5 下：50 公斤入門、60 小成、80 大成（同 CultivationTests）。
 // 臥推、划船 40 公斤 5 下是 0.67 倍體重，入門（門檻 0.5）。
-// 修為只靠道行時一天 10 點：6 天 60 點是築基中期，70 天 700 點是金丹初期。
+// 修為只靠道行時一天 10 點：6 天 60 點是築基中期，80 天 800 點是金丹初期。
 
 private enum AchievementFixture {
     /// 從 2026-01-01 往後數 offset 天的日期字串。
@@ -216,14 +216,14 @@ final class AchievementPhysiqueTests: XCTestCase {
 
 /// 境界與宗門：用突破紀錄的日期。
 final class AchievementRealmTests: XCTestCase {
-    func test第六天初次突破第七十天結丹() throws {
-        let report = try Fixture.report(Fixture.lightDays(70))
+    func test第六天初次突破第八十天結丹() throws {
+        let report = try Fixture.report(Fixture.lightDays(80))
         XCTAssertEqual(try status("J01", in: report).earnedOn, Fixture.day(5))
-        XCTAssertEqual(try status("J02", in: report).earnedOn, Fixture.day(69))
-        // 元嬰要 2300 點，700 點走了 700 ÷ 2300
+        XCTAssertEqual(try status("J02", in: report).earnedOn, Fixture.day(79))
+        // 元嬰要 2300 點，800 點走了 800 ÷ 2300
         let nascent = try status("J03", in: report)
         XCTAssertNil(nascent.earnedOn)
-        XCTAssertEqual(nascent.progress, 700.0 / 2300, accuracy: 1e-9)
+        XCTAssertEqual(nascent.progress, 800.0 / 2300, accuracy: 1e-9)
     }
 
     func test修煉滿24天名入內門23天還沒() throws {

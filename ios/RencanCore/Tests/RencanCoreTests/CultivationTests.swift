@@ -9,8 +9,12 @@ import XCTest
 // 身高 174 的男性：身高² 是 3.0276，校正項 0.378。
 //   體重 70、體脂 18%：去脂 57.4，FFMI 19.3369，share 0.1940，體魄 215。
 //   體重 70.4、體脂 14.2%：去脂 60.4032，FFMI 20.3289，share 0.4022，體魄 514。
+//   突破紀錄的測試直接給去脂 61.6（體重 70、體脂 18%）：FFMI 20.7241，體魄 695，築基後期。
 // 體重 70 時深蹲 5 下（估計 1RM 是重量 × 7 ÷ 6）：
 //   40 公斤未入門、50 入門、60 小成、80 大成、100 圓滿、125 化境。
+
+/// 體魄 695（築基後期，金丹從 800 起）的去脂體重。
+private let foundationLateLean = 61.6
 
 private func weighing(
     _ kg: Double, bodyFat: Double, on date: String, lean: Double? = nil
@@ -188,12 +192,12 @@ final class CultivationStageTests: XCTestCase {
     }
 
     func test境界帶著這一期的起點和下一期的門檻() {
-        let standing = Formulas.realmOf(points: 848)
+        let standing = Formulas.realmOf(points: 1000)
         XCTAssertEqual(standing.realmIndex, 1)
         XCTAssertEqual(standing.stageIndex, 0)
         XCTAssertEqual(standing.stageRank, 3)
-        XCTAssertEqual(standing.fromPoints, 700)
-        XCTAssertEqual(standing.nextPoints, 1100)
+        XCTAssertEqual(standing.fromPoints, 800)
+        XCTAssertEqual(standing.nextPoints, 1200)
         XCTAssertEqual(standing.realm.name, "金丹")
     }
 
@@ -211,10 +215,10 @@ final class CultivationStageTests: XCTestCase {
 
     func test距下一期還差多少修為() {
         XCTAssertEqual(
-            Formulas.nextStageGap(points: 848), StageGap(nextLabel: "金丹中期", pointsNeeded: 252)
+            Formulas.nextStageGap(points: 1000), StageGap(nextLabel: "金丹中期", pointsNeeded: 200)
         )
         XCTAssertEqual(
-            Formulas.nextStageGap(points: 699), StageGap(nextLabel: "金丹初期", pointsNeeded: 1)
+            Formulas.nextStageGap(points: 799), StageGap(nextLabel: "金丹初期", pointsNeeded: 1)
         )
         XCTAssertEqual(
             Formulas.nextStageGap(points: 20_999), StageGap(nextLabel: "飛升後期", pointsNeeded: 1)
@@ -222,11 +226,11 @@ final class CultivationStageTests: XCTestCase {
     }
 
     func test這一期走了百分之幾最少2最多100() {
-        let standing = Formulas.realmOf(points: 848)
-        // 金丹初期從 700 到 1100：848 走了 148 ÷ 400 = 37%
-        let percent = Formulas.stageProgressPercent(points: 848, standing: standing)
-        XCTAssertEqual(percent, 37, accuracy: 1e-9)
-        XCTAssertEqual(Formulas.stageProgressPercent(points: 700, standing: standing), 2)
+        let standing = Formulas.realmOf(points: 1000)
+        // 金丹初期從 800 到 1200：1000 走了 200 ÷ 400 = 50%
+        let percent = Formulas.stageProgressPercent(points: 1000, standing: standing)
+        XCTAssertEqual(percent, 50, accuracy: 1e-9)
+        XCTAssertEqual(Formulas.stageProgressPercent(points: 800, standing: standing), 2)
         XCTAssertEqual(Formulas.stageProgressPercent(points: 500, standing: standing), 2)
         XCTAssertEqual(Formulas.stageProgressPercent(points: 5000, standing: standing), 100)
     }
@@ -274,32 +278,32 @@ final class CultivationHistoryTests: XCTestCase {
     }
 
     func test同一天有量測又有修煉只記一筆() throws {
-        // 那天結束時：體魄 551 + 小成 150 + 道行 10 = 711，金丹初期
-        let body = [weighing(70, bodyFat: 18, on: "2026-01-01")]
+        // 那天結束時：體魄 695 + 小成 150 + 道行 10 = 855，金丹初期
+        let body = [weighing(70, bodyFat: 18, on: "2026-01-01", lean: foundationLateLean)]
         let all = try records([lift(.squat, kg: 60, on: "2026-01-01")], body)
         XCTAssertEqual(all.count, 1)
         XCTAssertEqual(all.first?.label, "金丹初期")
-        XCTAssertEqual(all.first?.points, 711)
+        XCTAssertEqual(all.first?.points, 855)
         XCTAssertEqual(all.first?.isFirst, true)
     }
 
     func test一天跳過好幾期也只記那天到的那一期() throws {
-        // 體脂超標那天有紀錄、修為 0；十天後化境 750 + 10 = 760，直接到金丹初期
+        // 體脂超標那天有紀錄、修為 0；十天後化境 750 + 10 = 760，跳過築基中期直接到築基後期
         let heavy = [weighing(80, bodyFat: 24, on: "2026-01-01")]
         let all = try records([lift(.squat, kg: 125, on: "2026-01-11")], heavy)
-        XCTAssertEqual(all.map(\.label), ["築基初期", "金丹初期"])
+        XCTAssertEqual(all.map(\.label), ["築基初期", "築基後期"])
         XCTAssertEqual(all.map(\.points), [0, 760])
         XCTAssertEqual(all.map(\.daysSincePrevious), [0, 10])
     }
 
     func test補登更早的一筆突破紀錄整個重算() throws {
-        let body = [weighing(70, bodyFat: 18, on: "2026-02-01")]
+        let body = [weighing(70, bodyFat: 18, on: "2026-02-01", lean: foundationLateLean)]
         let later = lift(.squat, kg: 60, on: "2026-02-10")
         let before = try records([later], body)
         XCTAssertEqual(before.map(\.date), ["2026-02-01", "2026-02-10"])
         XCTAssertEqual(before.map(\.label), ["築基後期", "金丹初期"])
-        XCTAssertEqual(before.map(\.points), [551, 711])
-        // 補登 1 月 15 日：那天 150 + 10 = 160；2 月 1 日加體魄 551 就到 711
+        XCTAssertEqual(before.map(\.points), [695, 855])
+        // 補登 1 月 15 日：那天 150 + 10 = 160；2 月 1 日加體魄 695 就到 855
         let after = try records([later, lift(.squat, kg: 60, on: "2026-01-15")], body)
         XCTAssertEqual(after.map(\.date), ["2026-01-15", "2026-02-01"])
         XCTAssertEqual(after.map(\.label), ["築基中期", "金丹初期"])
@@ -308,19 +312,19 @@ final class CultivationHistoryTests: XCTestCase {
 
     func test功法的比值拿全部量測找體重量測在後面也找得到() throws {
         // 1 月 5 日沒帶體重，2 月 1 日才量：那天的功法照樣用 70 公斤算，小成 150
-        let body = [weighing(70, bodyFat: 18, on: "2026-02-01")]
+        let body = [weighing(70, bodyFat: 18, on: "2026-02-01", lean: foundationLateLean)]
         let early = lift(.squat, kg: 60, on: "2026-01-05", bodyweightKg: nil)
-        XCTAssertEqual(try records([early], body).map(\.points), [160, 711])
+        XCTAssertEqual(try records([early], body).map(\.points), [160, 855])
     }
 
     func test現在的修為跟最後一筆突破走的是同一趟() throws {
-        let body = [weighing(70, bodyFat: 18, on: "2026-02-01")]
+        let body = [weighing(70, bodyFat: 18, on: "2026-02-01", lean: foundationLateLean)]
         let squat = lift(.squat, kg: 60, on: "2026-02-10")
         let bench = lift(.bench, kg: 40, on: "2026-02-11")
         let lifts = [squat, bench]
         let total = try cultivation(lifts, body).total
-        // 道行 20 + 深蹲 150 + 臥推 50 + 體魄 551
-        XCTAssertEqual(total, 771)
+        // 道行 20 + 深蹲 150 + 臥推 50 + 體魄 695
+        XCTAssertEqual(total, 915)
         XCTAssertEqual(Formulas.realmOf(points: total).label, try records(lifts, body).last?.label)
     }
 

@@ -139,8 +139,8 @@ final class RealmAverageTests: XCTestCase {
             new: fixed, before: [typo], lifts: [], heightCm: heightCm
         )
         XCTAssertEqual(result.outcome, .settled)
-        // 打錯的那筆去脂 77.4 會到元嬰；蓋掉之後只剩 58.22 的 632，築基後期
-        XCTAssertEqual(result.standing.label, "築基後期")
+        // 打錯的那筆去脂 77.4 會到元嬰；蓋掉之後只剩 58.22 的 281，築基中期
+        XCTAssertEqual(result.standing.label, "築基中期")
         XCTAssertEqual(result.averageCount, 1)
     }
 }

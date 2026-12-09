@@ -3,7 +3,7 @@ import XCTest
 @testable import RencanCore
 
 // 小工具的快照（組塊 G，PRD S19、S20）。假資料跟 SiriReplyTests、DigestTests 同一組：
-// 身高 174 的男性，體重 70.4、體脂 14.2% 的體魄是 848：金丹初期，距金丹中期還差 252 修為。
+// 身高 174 的男性，體重 70.4、體脂 14.2% 的體魄是 514：築基後期，距金丹初期還差 286 修為。
 // 今天固定 2026-03-11（星期三），那一週的星期一是 2026-03-09。
 
 private func weighing(
@@ -16,6 +16,20 @@ private func weighing(
 
 private func squat(on date: String, tag: String = "") -> LiftEntry {
     LiftEntry(id: date + tag, date: date, move: .squat, kg: 60, reps: 5, sets: 1)
+}
+
+/// 從 2022-01-01 起連續 count 天的日期字串：拿來堆道行。體魄最多 6214，光靠量測到不了飛升。
+private func dailyDates(_ count: Int) -> [String] {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: "UTC") ?? calendar.timeZone
+    let start = DateComponents(calendar: calendar, year: 2022, month: 1, day: 1).date ?? Date()
+    return (0..<count).map { offset in
+        let date = calendar.date(byAdding: .day, value: offset, to: start) ?? start
+        let parts = calendar.dateComponents([.year, .month, .day], from: date)
+        return String(
+            format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0
+        )
+    }
 }
 
 final class WidgetSnapshotTests: XCTestCase {
@@ -35,19 +49,19 @@ final class WidgetSnapshotTests: XCTestCase {
 
     func test抄出境界期別與還差多少修為() throws {
         let made = try snapshot(measurements: [weighing(70.4, bodyFat: 14.2, on: "2026-03-05")])
-        XCTAssertEqual(made.realmName, "金丹")
-        XCTAssertEqual(made.stageName, "初期")
-        XCTAssertEqual(made.realmText, "金丹初期")
+        XCTAssertEqual(made.realmName, "築基")
+        XCTAssertEqual(made.stageName, "後期")
+        XCTAssertEqual(made.realmText, "築基後期")
         XCTAssertFalse(made.isUnstable)
-        XCTAssertEqual(made.nextLabel, "金丹中期")
-        XCTAssertEqual(made.pointsToNext, 252)
-        XCTAssertEqual(made.detailText, "距金丹中期還差 252 修為")
-        XCTAssertEqual(made.detailLines, ["距金丹中期", "還差 252 修為"])
+        XCTAssertEqual(made.nextLabel, "金丹初期")
+        XCTAssertEqual(made.pointsToNext, 286)
+        XCTAssertEqual(made.detailText, "距金丹初期還差 286 修為")
+        XCTAssertEqual(made.detailLines, ["距金丹初期", "還差 286 修為"])
         XCTAssertEqual(made.updatedAtMs, 1_000)
     }
 
     func test跟Siri講的是同一個境界與同一個差距() throws {
-        // 73 公斤 15%：去脂 62.05，FFMI 20.8728，體魄 1011，離金丹中期的 1100 還差 89
+        // 73 公斤 15%：去脂 62.05，FFMI 20.8728，體魄 772，離金丹初期的 800 還差 28
         let measurements = [weighing(73, bodyFat: 15, on: "2026-03-05")]
         let digest = try Digest(
             measurements: measurements, lifts: [], heightCm: 174, sex: .male, today: today
@@ -55,7 +69,7 @@ final class WidgetSnapshotTests: XCTestCase {
         let made = try WidgetSnapshot(digest: digest, updatedAtMs: 0)
         XCTAssertEqual(made.realmText, digest.realm?.standing.label)
         XCTAssertEqual(made.pointsToNext, digest.realm?.gap?.pointsNeeded)
-        XCTAssertEqual(made.detailText, "距金丹中期還差 89 修為")
+        XCTAssertEqual(made.detailText, "距金丹初期還差 28 修為")
     }
 
     func test一筆紀錄都沒有是尚未入道() throws {
@@ -92,9 +106,10 @@ final class WidgetSnapshotTests: XCTestCase {
     }
 
     func test飛升後期沒有下一期() throws {
-        // 去脂 325：FFMI 超過 100，體魄兩萬七千多，過了飛升後期的 21000
+        // 去脂 325：體魄封頂 6214；再加 1500 天道行 15000，過了飛升後期的 21000
         let top = weighing(400, bodyFat: 11, on: "2026-03-05", leanMassKg: 325)
-        let made = try snapshot(measurements: [top])
+        let lifts = dailyDates(1500).map { squat(on: $0) }
+        let made = try snapshot(measurements: [top], lifts: lifts)
         XCTAssertEqual(made.realmText, "飛升後期")
         XCTAssertNil(made.nextLabel)
         XCTAssertNil(made.pointsToNext)

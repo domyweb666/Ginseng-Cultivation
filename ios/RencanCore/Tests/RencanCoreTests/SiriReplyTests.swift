@@ -4,7 +4,7 @@ import XCTest
 
 // Siri 回的那一句話（組塊 H，PRD S17、S18）。每一種情況一條，整句比對。
 // 記修煉：身高 174 的男性，體重 70 公斤、體脂 18%（跟 JudgementTests 同一筆）。
-// 問境界：體重 70.4、體脂 14.2% 的體魄是 848，金丹初期（跟 DigestTests 同一筆）。
+// 問境界：體重 70.4、體脂 14.2% 的體魄是 514，築基後期（跟 DigestTests 同一筆）。
 // 修為怎麼算出來的看 CultivationTests 檔頭。
 
 private let heightCm: Double = 174
@@ -27,6 +27,20 @@ private func lift(
 private func squatDays(_ count: Int) -> [LiftEntry] {
     (1...count).map { day in
         lift(.squat, kg: 60, on: day < 10 ? "2026-01-0\(day)" : "2026-01-\(day)")
+    }
+}
+
+/// 從 2022-01-01 起連續 count 天的日期字串：拿來堆道行。體魄最多 6214，光靠量測到不了飛升。
+private func dailyDates(_ count: Int) -> [String] {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: "UTC") ?? calendar.timeZone
+    let start = DateComponents(calendar: calendar, year: 2022, month: 1, day: 1).date ?? Date()
+    return (0..<count).map { offset in
+        let date = calendar.date(byAdding: .day, value: offset, to: start) ?? start
+        let parts = calendar.dateComponents([.year, .month, .day], from: date)
+        return String(
+            format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0
+        )
     }
 }
 
@@ -202,18 +216,19 @@ final class SiriRealmReplyTests: XCTestCase {
 
     func test回境界修為與離下一期還差多少() throws {
         let text = try reply([weighing(70.4, bodyFat: 14.2, on: "2026-03-05")])
-        XCTAssertEqual(text, "金丹初期，修為 848，離金丹中期還差 252。")
+        XCTAssertEqual(text, "築基後期，修為 514，離金丹初期還差 286。")
     }
 
     func test下一期跨大境界時講新境界的名字() throws {
-        let text = try reply([weighing(70, bodyFat: 18, on: "2026-03-05")])
-        XCTAssertEqual(text, "築基後期，修為 551，離金丹初期還差 149。")
+        // 去脂 61.6：FFMI 20.7241，體魄 695（JudgementTests 檔頭）
+        let text = try reply([weighing(70, bodyFat: 18, on: "2026-03-05", leanMassKg: 61.6)])
+        XCTAssertEqual(text, "築基後期，修為 695，離金丹初期還差 105。")
     }
 
     func test修為把道行和功法也算進去() throws {
-        // 體重 70.4 時 60 公斤深蹲是入門 50；三天道行 30；體魄 848
+        // 體重 70.4 時 60 公斤深蹲是入門 50；三天道行 30；體魄 514
         let text = try reply([weighing(70.4, bodyFat: 14.2, on: "2025-12-01")], lifts: squatDays(3))
-        XCTAssertEqual(text, "金丹初期，修為 928，離金丹中期還差 172。")
+        XCTAssertEqual(text, "築基後期，修為 594，離金丹初期還差 206。")
     }
 
     func test只記修煉沒量過也回得出境界() throws {
@@ -245,20 +260,22 @@ final class SiriRealmReplyTests: XCTestCase {
     func test以前算過體魄的人體脂超標境界照舊也多那一句() throws {
         let older = weighing(70.4, bodyFat: 14.2, on: "2026-02-05")
         let text = try reply([older, weighing(80, bodyFat: 24, on: "2026-03-05")])
-        XCTAssertEqual(text, "金丹初期，修為 848，離金丹中期還差 252。體脂降到 20% 以下，體魄才算進修為。")
+        XCTAssertEqual(text, "築基後期，修為 514，離金丹初期還差 286。體脂降到 20% 以下，體魄才算進修為。")
     }
 
     func test飛升後期回已是最高的一期() throws {
-        // 身高 180 沒有校正項：去脂 325 的 FFMI 是 100.3086，體魄 (100.3086 − 17.5) × 300 = 24842
+        // 去脂 325 的 FFMI 超過參考表，體魄封頂 6214；再加 1500 天道行 15000，共 21214
         let top = weighing(400, bodyFat: 11, on: "2026-03-05", leanMassKg: 325)
-        XCTAssertEqual(try reply([top], heightCm: 180), "飛升後期，修為 24842，已是最高的一期。")
+        let lifts = dailyDates(1500).map { lift(.squat, kg: 60, on: $0) }
+        let text = try reply([top], lifts: lifts, heightCm: 180)
+        XCTAssertEqual(text, "飛升後期，修為 21214，已是最高的一期。")
     }
 
-    func test女性的體魄先換成男性等值() throws {
-        // 身高 160、去脂 46：體魄 1353（FemaleTests 有算式）
+    func test女性的體魄查女性參考表() throws {
+        // 身高 160、去脂 46：體魄 2783（FemaleTests 有算式）
         let measurement = weighing(60, bodyFat: 23, on: "2026-03-05", leanMassKg: 46)
         let text = try reply([measurement], sex: .female, heightCm: 160)
-        XCTAssertEqual(text, "金丹中期，修為 1353，離金丹後期還差 297。")
+        XCTAssertEqual(text, "元嬰初期，修為 2783，離元嬰中期還差 617。")
     }
 
     func test女性體脂28多一句降到27以下體魄才算() throws {

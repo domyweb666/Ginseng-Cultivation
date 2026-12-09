@@ -4,12 +4,18 @@ import XCTest
 
 // 慶祝判定的每一條路。測試名的「第幾列」對著 .vibe/修為制規則.md 第六節的兩張表。
 // 身高一律 174 的男性。答案照規則手算：
-//   體重 70、體脂 18%：去脂 57.4，FFMI 19.3369，體魄 (19.3369 − 17.5) × 300 = 551，築基後期。
-//   體重 70.4、體脂 14.2%：FFMI 20.3289，體魄 848，金丹初期。
+//   體魄 2026-12-10 改第三代（查參考表換排名），量測直接給去脂體重，讓體魄落在想測的位置：
+//   體重 70、體脂 18%、去脂 61.6：FFMI 20.7241，體魄 695，築基後期（金丹從 800 起）。
+//   體重 70.4、體脂 14.2%、去脂 63.3：FFMI 21.2856，體魄 994，金丹初期。
+//   去脂 70：FFMI 23.4986，體魄 2812，元嬰初期。
 //   體重 70 時深蹲 5 下：40 公斤未入門 0、55 公斤入門 50、60 公斤小成 150、80 公斤大成 300。
-//   所以量過 70／18% 的人連練 n 天 60 公斤深蹲，修為是 551 + 150 + 10n，第一天就到金丹初期（700）。
+//   所以量過 70／18% 的人連練 n 天 60 公斤深蹲，修為是 695 + 150 + 10n，第一天就到金丹初期（800）。
 
 private let heightCm: Double = 174
+/// 體魄 695（築基後期）、994（金丹初期）、2812（元嬰初期）的去脂體重。
+private let foundationLateLean = 61.6
+private let coreEarlyLean = 63.3
+private let nascentLean: Double = 70
 
 private func weighing(
     _ kg: Double, bodyFat: Double, on date: String, lean: Double? = nil
@@ -39,7 +45,7 @@ private func squatDays(
 /// 第一張表原本就有的幾列：宗門晉升、功法突破、功法精進、開練、修煉 +1。
 /// 引氣入體、出關、沒量過體重的精進在 ReturnTests。新的那筆都在最後一筆之後 21 天以內。
 final class LiftJudgementTests: XCTestCase {
-    private let body = [weighing(70, bodyFat: 18, on: "2025-12-01")]
+    private let body = [weighing(70, bodyFat: 18, on: "2025-12-01", lean: foundationLateLean)]
 
     private func judge(_ new: LiftEntry, before: [LiftEntry]) throws -> LiftJudgement {
         try Judgement.liftOutcome(
@@ -75,7 +81,7 @@ final class LiftJudgementTests: XCTestCase {
     }
 
     func test第5列比值跨過下一階門檻是功法突破() throws {
-        // 修為 551 + 300 + 40 = 891，還在金丹初期，所以不是境界突破
+        // 修為 695 + 300 + 40 = 1035，還在金丹初期，所以不是境界突破
         let result = try judge(lift(.squat, kg: 80, on: "2026-01-20"), before: squatDays(3))
         XCTAssertEqual(result.outcome, .levelUp)
         XCTAssertEqual(result.level, 3)
@@ -138,7 +144,7 @@ final class LiftJudgementTests: XCTestCase {
 
 /// 第一張表修為制多的兩列：大境界突破、境界突破，還有它們跟別列的先後、補登。
 final class LiftRealmJudgementTests: XCTestCase {
-    private let body = [weighing(70, bodyFat: 18, on: "2025-12-01")]
+    private let body = [weighing(70, bodyFat: 18, on: "2025-12-01", lean: foundationLateLean)]
 
     private func judge(
         _ new: LiftEntry, before: [LiftEntry], measurements: [MeasurementEntry] = []
@@ -158,7 +164,7 @@ final class LiftRealmJudgementTests: XCTestCase {
     }
 
     func test第1列跨進金丹是大境界突破() throws {
-        // 存之前 551 + 50 + 10 = 611（築基後期）；這筆小成：551 + 150 + 20 = 721（金丹初期）
+        // 存之前 695 + 50 + 10 = 755（築基後期）；這筆小成：695 + 150 + 20 = 865（金丹初期）
         let before = [lift(.squat, kg: 55, on: "2026-01-05")]
         let new = lift(.squat, kg: 60, on: "2026-01-20")
         let result = try judge(new, before: before, measurements: body)
@@ -170,7 +176,7 @@ final class LiftRealmJudgementTests: XCTestCase {
     }
 
     func test體重掉了讓比值跨過門檻連帶跨進金丹() throws {
-        // 體重 72 時 60 公斤是入門：551 + 50 + 10 = 611；體重 69 時是小成：551 + 150 + 20 = 721
+        // 體重 72 時 60 公斤是入門：695 + 50 + 10 = 755；體重 69 時是小成：695 + 150 + 20 = 865
         let before = [lift(.squat, kg: 60, on: "2026-01-05", bodyweightKg: 72)]
         let new = lift(.squat, kg: 60, on: "2026-01-20", bodyweightKg: 69)
         let result = try judge(new, before: before, measurements: body)
@@ -180,7 +186,7 @@ final class LiftRealmJudgementTests: XCTestCase {
     }
 
     func test大境界突破排在宗門晉升前面() throws {
-        // 7 天 40 公斤（未入門）：551 + 70 = 621；第 8 天小成：551 + 150 + 80 = 781，同時升外門
+        // 7 天 40 公斤（未入門）：695 + 70 = 765；第 8 天小成：695 + 150 + 80 = 925，同時升外門
         let new = lift(.squat, kg: 60, on: "2026-01-20")
         let result = try judge(new, before: squatDays(7, kg: 40), measurements: body)
         XCTAssertEqual(result.outcome, .majorBreakthrough)
@@ -188,7 +194,7 @@ final class LiftRealmJudgementTests: XCTestCase {
     }
 
     func test大境界突破排在引氣入體前面() throws {
-        // 量過才記第一筆：551 + 150 + 10 = 711，從築基後期到金丹初期
+        // 量過才記第一筆：695 + 150 + 10 = 855，從築基後期到金丹初期
         let new = lift(.squat, kg: 60, on: "2026-01-03")
         let result = try judge(new, before: [], measurements: body)
         XCTAssertEqual(result.outcome, .majorBreakthrough)
@@ -224,11 +230,11 @@ final class LiftRealmJudgementTests: XCTestCase {
     }
 
     func test一筆紀錄都沒有時再強也是引氣入體不算境界突破() throws {
-        // 化境 750 + 10 = 760，一筆就到金丹初期；但存之前沒有境界
+        // 化境 750 + 10 = 760，一筆就到築基後期；但存之前沒有境界
         let new = lift(.squat, kg: 125, on: "2026-01-03", bodyweightKg: 70)
         let result = try judge(new, before: [])
         XCTAssertEqual(result.outcome, .firstLift)
-        XCTAssertEqual(result.standing.label, "金丹初期")
+        XCTAssertEqual(result.standing.label, "築基後期")
         XCTAssertNil(result.daysSincePrevious)
     }
 
@@ -253,13 +259,15 @@ final class LiftRealmJudgementTests: XCTestCase {
 
 /// 第二張表：量一次體組成，由上往下四選一。
 final class MeasurementJudgementTests: XCTestCase {
-    /// 體魄 551，築基後期
-    private let foundationLate = weighing(70, bodyFat: 18, on: "2026-02-05")
-    /// 體魄 848，金丹初期
-    private let coreEarly = weighing(70.4, bodyFat: 14.2, on: "2026-02-05")
-    /// 去脂 80：FFMI 26.80，體魄 2790，元嬰初期
+    /// 體魄 695，築基後期
+    private let foundationLate = weighing(
+        70, bodyFat: 18, on: "2026-02-05", lean: foundationLateLean
+    )
+    /// 體魄 994，金丹初期
+    private let coreEarly = weighing(70.4, bodyFat: 14.2, on: "2026-02-05", lean: coreEarlyLean)
+    /// 去脂 70：FFMI 23.50，體魄 2812，元嬰初期
     private func nascent(on date: String) -> MeasurementEntry {
-        weighing(90, bodyFat: 11, on: date, lean: 80)
+        weighing(90, bodyFat: 11, on: date, lean: nascentLean)
     }
 
     private func judge(
@@ -305,7 +313,7 @@ final class MeasurementJudgementTests: XCTestCase {
     }
 
     func test以前量過體脂超標的就不再是踏入仙途() throws {
-        // 存之前修為 0（築基初期）；這次 551 到築基後期，同一個大境界
+        // 存之前修為 0（築基初期）；這次 695 到築基後期，同一個大境界
         let heavy = weighing(80, bodyFat: 24, on: "2026-02-01")
         let result = try judge(foundationLate, before: [heavy])
         XCTAssertEqual(result.outcome, .breakthrough)
@@ -313,8 +321,8 @@ final class MeasurementJudgementTests: XCTestCase {
     }
 
     func test練過才第一次量不是踏入仙途() throws {
-        // 存之前只有道行 30；量了有體重，功法 150、體魄 551：731，金丹初期
-        let new = weighing(70, bodyFat: 18, on: "2026-01-10")
+        // 存之前只有道行 30；量了有體重，功法 150、體魄 695：875，金丹初期
+        let new = weighing(70, bodyFat: 18, on: "2026-01-10", lean: foundationLateLean)
         let result = try judge(new, before: [], lifts: squatDays(3))
         XCTAssertEqual(result.outcome, .majorBreakthrough)
         XCTAssertEqual(result.standing.label, "金丹初期")
@@ -322,7 +330,7 @@ final class MeasurementJudgementTests: XCTestCase {
     }
 
     func test第3列跨到新的大境界是大境界突破而且帶宗門那一句() throws {
-        // 隔 120 天，只有這次自己算平均：體魄 2790，元嬰初期；修煉 0 天所以是客卿
+        // 隔 120 天，只有這次自己算平均：體魄 2812，元嬰初期；修煉 0 天所以是客卿
         let result = try judge(nascent(on: "2026-06-05"), before: [foundationLate])
         XCTAssertEqual(result.outcome, .majorBreakthrough)
         XCTAssertEqual(result.standing.label, "元嬰初期")
@@ -338,7 +346,7 @@ final class MeasurementJudgementTests: XCTestCase {
     }
 
     func test第4列量到比較低是結算境界不降() throws {
-        let new = weighing(70, bodyFat: 18, on: "2026-03-05")
+        let new = weighing(70, bodyFat: 18, on: "2026-03-05", lean: foundationLateLean)
         let result = try judge(new, before: [coreEarly])
         XCTAssertEqual(result.outcome, .settled)
         XCTAssertEqual(result.standing.label, "金丹初期")
@@ -346,7 +354,7 @@ final class MeasurementJudgementTests: XCTestCase {
     }
 
     func test補登過去日期的量測不放煙火() throws {
-        let backfill = weighing(70.4, bodyFat: 14.2, on: "2026-01-10")
+        let backfill = weighing(70.4, bodyFat: 14.2, on: "2026-01-10", lean: coreEarlyLean)
         let result = try judge(backfill, before: [foundationLate])
         XCTAssertEqual(result.outcome, .settled)
         XCTAssertEqual(result.standing.label, "金丹初期")
