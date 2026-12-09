@@ -21,6 +21,7 @@ struct SettingsDataSection: View {
     @Environment(AppFlow.self) private var flow
     @Environment(StoreService.self) private var store
     @Environment(NotificationService.self) private var notifications
+    @Environment(AchievementCenter.self) private var achievements
     let digest: Digest
 
     @State private var exportFile: SettingsDataExportFile?
@@ -201,6 +202,8 @@ struct SettingsDataSection: View {
         UserDefaults.standard.removeObject(forKey: Appearance.storageKey)
         UserDefaults.standard.removeObject(forKey: VeggieHaptics.storageKey)
         Appearance.system.apply()
+        // 成就跟著紀錄歸零：看過了沒、出過橫幅了沒也一起清。
+        achievements.reset()
         // 剛刪掉、還能復原的那筆修煉也不留，不然按「復原」會在清除之後又冒出一筆。
         flow.undo = nil
         flow.page = .realm

@@ -254,3 +254,32 @@ enum RencanPortrait {
         Bundle.main.url(forResource: name(realmIndex: realmIndex), withExtension: videoExtension)
     }
 }
+
+// MARK: 成就（2026-12-10 加在檔尾）
+
+extension RencanPalette {
+    /// 成就五類的主題色，印章的底色。深淺色同一個值，白字在上面的對比都在 4.5 以上。
+    /// 修煉用紅印章、境界與宗門用修煉卡的深棕；功法、體魄、秘密三個是另外加的顏色集，
+    /// 色碼照舊境界色票的橄欖綠、靛藍、灰紫，另外取名是因為那套色票之後會跟著新立繪換。
+    func achievement(_ category: AchievementCategory) -> Color {
+        switch category {
+        case .training:
+            return seal
+        case .gong:
+            return Color("AchievementGong")
+        case .physique:
+            return Color("AchievementBody")
+        case .realm:
+            return cardBand
+        case .secret:
+            return Color("AchievementSecret")
+        }
+    }
+}
+
+extension RencanType {
+    /// 成就印章上的字。印章照格子大小畫，字也照印章大小給，不跟著系統文字大小放大。
+    static func achievementGlyph(_ size: CGFloat) -> Font {
+        .custom(displayFontName, fixedSize: size)
+    }
+}

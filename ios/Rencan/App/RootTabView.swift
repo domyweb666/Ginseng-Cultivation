@@ -30,6 +30,14 @@ struct HealthSyncTrigger: Equatable {
     let isReadEnabled: Bool
 }
 
+/// 什麼時候該看一次有沒有新拿到的成就：存完一筆（存檔次數變了）、回到前景、全螢幕慶祝收掉。
+/// 慶祝還開著就先不看，等它收掉這個值變了再看，橫幅才不會疊在慶祝上面。
+struct AchievementCheckTrigger: Equatable {
+    let revision: Int
+    let isActive: Bool
+    let isCelebrating: Bool
+}
+
 /// 最外層：讀資料、拿畫面摘要、決定顯示第一次打開那頁還是三頁。
 /// 量測、修煉、設定在這裡用 @Query 讀一次；Digest 從 StoreService 的快取拿（資料沒變不重算），
 /// 往下傳一份，三頁拿到的是同一份數字。
@@ -184,7 +192,10 @@ struct RootTabView: View {
 /// 代價是沒有 iOS 26 的液態玻璃折射，改用系統的半透明材質。
 /// 表單、慶祝掛在這一層，三頁共用；小提示與復原掛在目前那一頁上，才不會蓋住分頁列。
 struct PagesView: View {
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(AppFlow.self) private var flow
+    @Environment(StoreService.self) private var store
+    @Environment(AchievementCenter.self) private var achievements
     let digest: Digest
     let lifts: [LiftRecord]
     let latestSource: RecordSource?
@@ -209,6 +220,32 @@ struct PagesView: View {
             }
         }
         .animation(.easeOut(duration: RencanLayout.fadeSeconds), value: flow.celebration)
+        // 拿到新成就的橫幅掛在三頁上面、慶祝下面（慶祝開著時本來就不出）。
+        .overlay(alignment: .top) {
+            AchievementBanner()
+        }
+        .task(id: achievementCheck) {
+            checkAchievements()
+        }
+    }
+
+    private var achievementCheck: AchievementCheckTrigger {
+        AchievementCheckTrigger(
+            revision: store.revision, isActive: scenePhase == .active,
+            isCelebrating: flow.celebration != nil
+        )
+    }
+
+    /// 比對這次拿到的與以前出過橫幅的，新的才出橫幅（AchievementCenter.announce）。
+    private func checkAchievements() {
+        let check = achievementCheck
+        guard check.isActive, !check.isCelebrating else { return }
+        do {
+            let report = try achievements.report(for: digest, revision: check.revision)
+            achievements.announce(report)
+        } catch {
+            flow.showError(error)
+        }
     }
 
     /// 三頁翻頁加浮在上面的分頁列。
@@ -228,8 +265,19 @@ struct PagesView: View {
         }
         .tabViewStyle(.page(indexDisplayMode: .never))
         .overlay(alignment: .bottom) {
-            RencanTabBar(page: $flow.page)
+            RencanTabBar(page: $flow.page, hasNewAchievement: hasNewAchievement)
                 .offset(y: RencanTabBar.sink(safeAreaBottom: safeAreaBottom))
+        }
+    }
+
+    /// 有拿到還沒點開看過的成就：設定那格掛小紅點。
+    private var hasNewAchievement: Bool {
+        do {
+            let report = try achievements.report(for: digest, revision: store.revision)
+            return achievements.hasNew(in: report)
+        } catch {
+            // 算不出來的錯誤由設定頁的入口卡照實顯示，這裡只是不掛紅點。
+            return false
         }
     }
 
@@ -246,6 +294,10 @@ struct PagesView: View {
             MoveDetailView(key: key, digest: digest)
         case .shareCard:
             ShareCardSheet(digest: digest)
+        case .achievements:
+            AchievementsView(digest: digest)
+        case .achievement(let code):
+            AchievementDetailView(code: code, digest: digest)
         }
     }
 }
