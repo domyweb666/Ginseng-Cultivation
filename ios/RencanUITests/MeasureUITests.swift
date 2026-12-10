@@ -2,7 +2,7 @@ import XCTest
 
 /// 手動量體組成，從還沒量過的狀態起手：開表單、三欄打數字、看到結算後的預覽、結算，
 /// 第一次量測會跳「踏入仙途」的全螢幕慶祝，點一下關掉後境界碑有數字。
-/// 身高 174、體重 70、體脂 15%、去脂體重 60 公斤 → FFMI 20.20，體魄 808，修為 808 是金丹初期。
+/// 身高 174、體重 70、體脂 15%、去脂體重 60 公斤 → FFMI 20.20，體魄 460（第三代），修為 460 是築基後期。
 final class MeasureUITests: RencanUITestCase {
     func test手動量體組成踏入仙途() {
         launch(["-rencanSeed", "profile"])
@@ -22,15 +22,15 @@ final class MeasureUITests: RencanUITestCase {
         shot("填好三欄")
         let preview = require(element(id: "measurement-preview"), "結算後的預覽")
         let previewText = preview.label
-        XCTAssertTrue(previewText.contains("金丹初期"), "預覽不是金丹初期：\(previewText)")
+        XCTAssertTrue(previewText.contains("築基後期"), "預覽不是築基後期：\(previewText)")
         XCTAssertTrue(previewText.contains("FFMI 20.20"), "預覽不是 FFMI 20.20：\(previewText)")
         scrollFormUp()
-        shot("預覽金丹初期")
+        shot("預覽築基後期")
 
         submit.tap()
         passCelebration(heading: "踏入仙途", shotName: "踏入仙途慶祝", sheetButton: submit)
         seeStele()
-        requireVisible(anyElements(containing: "修為 808"), "境界碑上的修為 808")
+        requireVisible(anyElements(containing: "修為 460"), "境界碑上的修為 460")
         requireVisible(anyElements(containing: "根基穩固・體脂 15.0%"), "境界碑上的根基那一行")
         XCTAssertFalse(app.staticTexts["還沒開始修煉"].exists, "量過了，空狀態還在")
         shot("境界碑有數字")

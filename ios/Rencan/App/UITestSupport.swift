@@ -72,7 +72,8 @@ enum UITestSupport {
                 try UITestHeavySeed.seed(into: services)
             case "gateAfter":
                 try services.store.saveProfile(heightCm: seedHeightCm, sex: .male)
-                context.insert(measurement(70.4, 14.2, daysAgo: 40, lean: nil))
+                // 72 公斤 12.5%：去脂 63，FFMI 21.19，體魄 939，金丹初期
+                context.insert(measurement(72, 12.5, daysAgo: 40, lean: nil))
                 context.insert(measurement(80, 24, daysAgo: 1, lean: nil))
             case "unstable":
                 try seedRealm(unstableSeedRealmIndex, bodyFat: 24, into: services)
