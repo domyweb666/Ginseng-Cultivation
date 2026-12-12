@@ -30,7 +30,7 @@ final class MeasureUITests: RencanUITestCase {
         submit.tap()
         passCelebration(heading: "踏入仙途", shotName: "踏入仙途慶祝", sheetButton: submit)
         seeStele()
-        requireVisible(anyElements(containing: "修為 460"), "境界碑上的修為 460")
+        // 2026-12-12 境界碑不寫修為總數了（「修為 460」在分析頁的突破紀錄才有）。
         requireVisible(anyElements(containing: "根基穩固・體脂 15.0%"), "境界碑上的根基那一行")
         XCTAssertFalse(app.staticTexts["還沒開始修煉"].exists, "量過了，空狀態還在")
         shot("境界碑有數字")

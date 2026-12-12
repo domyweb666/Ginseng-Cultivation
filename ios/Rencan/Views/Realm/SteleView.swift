@@ -27,8 +27,8 @@ private enum Metrics {
     static let progressCardPadding: CGFloat = 16
 }
 
-/// 境界碑：上面一張深色卡（立繪當主角，下面一列境界與期別、修為與根基、紅印章），
-/// 下面一張白卡（距下一期還差多少修為、三期進度）。
+/// 境界碑：上面一張深色卡（立繪當主角，下面一列境界與期別、根基、紅印章），
+/// 下面一張白卡（這一期走了幾成、三期進度）。
 /// 深色卡的底色跟著境界換，深淺色模式長一樣。
 /// 境界看修為（2026-12-09，.vibe/修為制規則.md）：記過一筆修煉就有境界，還沒量過體組成時沒有根基那一句。
 /// 體脂超過門檻時標「根基不穩」，白卡多一行說明；境界與進度照常，只是那次量測不算進體魄。
@@ -156,7 +156,9 @@ struct SteleView: View {
                 }
                 .foregroundStyle(Color.rencan.realmName)
                 .accessibilityElement(children: .combine)
-                statusLine
+                if let bodyDigest {
+                    statusLine(bodyDigest)
+                }
             }
             Spacer(minLength: 0)
             seal
@@ -165,15 +167,17 @@ struct SteleView: View {
         .padding([.trailing, .vertical], Metrics.captionPadding)
     }
 
-    /// 修為，量過體組成的人後面接根基那一句。根基不穩時換成淺紅，前面加三角符號：
+    /// 根基那一句，只有量過體組成的人有。根基不穩時換成淺紅，前面加三角符號：
     /// app 原本的紅在深色底上看不清楚，符號是給分不出紅色的人看的。
-    private var statusLine: some View {
+    /// 2026-12-12 多米問修為要不要顯示：境界碑不再寫「修為 1234」這個總數（一直漲、本身看不出意義），
+    /// 只留境界期別與白卡的進度；修為的數字在分析頁的修為來源、天梯、突破紀錄看得到。
+    private func statusLine(_ latest: BodyDigest) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Metrics.warningSpacing) {
             if isUnstable {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .accessibilityHidden(true)
             }
-            Text(statusText)
+            Text(gateText(latest))
         }
         .font(RencanType.footnote)
         .foregroundStyle(
@@ -184,13 +188,6 @@ struct SteleView: View {
 
     /// 最新那筆量測的體脂超過門檻。還沒量過不算不穩。
     private var isUnstable: Bool { bodyDigest?.isStable == false }
-
-    /// 先接成字串再給 Text：直接把整數寫進 Text 的字面值，系統會自己加千分位。
-    private var statusText: String {
-        let points = "修為 " + String(realm.cultivation.total)
-        guard let bodyDigest else { return points }
-        return points + "・" + gateText(bodyDigest)
-    }
 
     /// 純裝飾，旁白不唸。
     private var seal: some View {
@@ -225,7 +222,8 @@ struct SteleView: View {
                         .font(RencanType.subheadline)
                         .foregroundStyle(Color.rencan.textSecondary)
                     Spacer()
-                    Text("還差 " + String(gap.pointsNeeded) + " 修為")
+                    // 2026-12-12 不寫還差幾修為，改寫這一期走了幾成（跟下面的進度條同一個數）。
+                    Text("走了 " + Formulas.fmt(realm.stagePercent, digits: 0) + "%")
                         .font(RencanType.headline)
                 }
             } else {
