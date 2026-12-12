@@ -19,6 +19,12 @@ final class TablesTests: XCTestCase {
         XCTAssertEqual(Tables.realms.map(\.summary), summaries)
     }
 
+    func test天梯上六個境界的白話描述() {
+        let lower = ["還是小菜雞", "看得出有在練", "朋友開始問你怎麼練"]
+        let upper = ["健身房的老面孔", "路人會回頭看", "練到天花板了"]
+        XCTAssertEqual(Tables.realms.map(\.plainNote), lower + upper)
+    }
+
     func test十八期的修為門檻照修為制規則() {
         let lower = [0, 60, 300, 800, 1200, 1700, 2300, 3400, 4700]
         let upper = [6300, 7700, 9300, 11_000, 12_500, 14_000, 15_500, 18_000, 21_000]

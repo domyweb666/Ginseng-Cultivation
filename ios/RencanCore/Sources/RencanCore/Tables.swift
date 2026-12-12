@@ -16,7 +16,10 @@ import Foundation
 /// 大境界。要多少修為才到，在 Tables.stageThresholds。
 public struct Realm: Equatable {
     public let name: String
+    /// 修仙味的一句，突破慶祝畫面用。
     public let summary: String
+    /// 白話的一句，分析頁天梯用（2026-12-13 多米說天梯的數字看不懂，要寫「還是小菜雞」這種描述）。
+    public let plainNote: String
 }
 
 /// 功法的代號，存檔與匯出入的 move 欄位用這個字。前六個跟網頁版同字；
@@ -144,12 +147,6 @@ public enum Tables {
     private static func point(_ ffmi: Double, _ share: Double) -> PhysiqueReferencePoint {
         PhysiqueReferencePoint(ffmi: ffmi, share: share)
     }
-    /// 天梯右邊寫的 FFMI 參考範圍（2026-12-13 多米要天梯寫回 FFMI，像以前七境那樣）。
-    /// 五個切點把六境分開：築基在第一個以下、飛升在最後一個以上。只是參考，境界照修為算。
-    /// 男性照舊七境表（築基到化神的數字不變，大乘拿掉）；女性是同樣贏過幾成有在練的人
-    /// （照上面兩張參考表換算）時的 FFMI，進到小數一位。
-    public static let maleRealmReferenceFFMI = [19.5, 21, 22.5, 24, 25.5]
-    public static let femaleRealmReferenceFFMI = [15.8, 17.1, 18.3, 19.8, 21.4]
     /// 體魄看最近幾次量測的平均、最多往回看幾天（2026-11-25 多米定，規則在 RealmAverage.swift）。
     public static let realmAverageCount = 3
     public static let realmAverageWindowDays = 90
@@ -205,12 +202,12 @@ public enum Tables {
     private static let homeSecondRow = [lunge, gluteBridge, superman]
     public static let ranks = [rank0, rank1, rank2, rank3, rank4, rank5]
 
-    private static let realm0 = Realm(name: "築基", summary: "初入仙途")
-    private static let realm1 = Realm(name: "金丹", summary: "靈氣凝聚")
-    private static let realm2 = Realm(name: "元嬰", summary: "脫離凡體")
-    private static let realm3 = Realm(name: "化神", summary: "神識成形")
-    private static let realm4 = Realm(name: "渡劫", summary: "承受天劫")
-    private static let realm5 = Realm(name: "飛升", summary: "飄然成仙")
+    private static let realm0 = Realm(name: "築基", summary: "初入仙途", plainNote: "還是小菜雞")
+    private static let realm1 = Realm(name: "金丹", summary: "靈氣凝聚", plainNote: "看得出有在練")
+    private static let realm2 = Realm(name: "元嬰", summary: "脫離凡體", plainNote: "朋友開始問你怎麼練")
+    private static let realm3 = Realm(name: "化神", summary: "神識成形", plainNote: "健身房的老面孔")
+    private static let realm4 = Realm(name: "渡劫", summary: "承受天劫", plainNote: "路人會回頭看")
+    private static let realm5 = Realm(name: "飛升", summary: "飄然成仙", plainNote: "練到天花板了")
 
     private static let squat = Move(
         key: .squat, name: "深蹲", artName: "坐馬樁", thresholds: [0.75, 1.0, 1.25, 1.5, 2.0],

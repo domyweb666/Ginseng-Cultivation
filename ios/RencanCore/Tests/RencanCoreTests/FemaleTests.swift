@@ -31,20 +31,6 @@ final class FemalePhysiqueTests: XCTestCase {
         XCTAssertEqual(Sex.female.physiqueReference, Tables.femalePhysiqueReference)
     }
 
-    func test天梯女性的FFMI參考切點跟男性贏過一樣多的人() {
-        // 女性的切點是照兩張參考表換算、進到小數一位，所以 share 只差一點點。
-        let male = Sex.male.realmReferenceFFMI
-        let female = Sex.female.realmReferenceFFMI
-        XCTAssertEqual(male.count, Tables.realms.count - 1)
-        XCTAssertEqual(female.count, male.count)
-        for (maleBound, femaleBound) in zip(male, female) {
-            let maleShare = Formulas.physiqueShare(ffmi: maleBound, sex: .male)
-            let femaleShare = Formulas.physiqueShare(ffmi: femaleBound, sex: .female)
-            let message = "切點 \(maleBound) 對 \(femaleBound)"
-            XCTAssertEqual(femaleShare, maleShare, accuracy: 0.02, message)
-        }
-    }
-
     func test女性FFMI15贏過不到一成() {
         // 在 14.5（0.04）與 15.5（0.15）中間：0.095，體魄 99
         XCTAssertEqual(Formulas.physiqueShare(ffmi: 15, sex: .female), 0.095, accuracy: 1e-9)
