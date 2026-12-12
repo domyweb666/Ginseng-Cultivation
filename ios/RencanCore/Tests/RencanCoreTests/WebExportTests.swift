@@ -96,8 +96,9 @@ final class WebExportTests: XCTestCase {
     }
 
     func test不認得的功法整份拒絕() {
-        // 2026-11-18 起 curl 是正式功法（槓鈴彎舉），改拿一個沒有的代號
-        let bad = liftRecord(replacing: #""move":"squat""#, with: #""move":"lunge""#)
+        // 2026-11-18 起 curl 是正式功法（槓鈴彎舉）、2026-12-12 起 lunge 也是（弓箭步），
+        // 改拿一個沒有的代號
+        let bad = liftRecord(replacing: #""move":"squat""#, with: #""move":"kettlebell""#)
         assertRejected(exportFile(lift: bad), .lift(1), .unknownMove)
     }
 
