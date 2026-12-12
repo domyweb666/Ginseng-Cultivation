@@ -39,9 +39,14 @@ final class PortraitVideoPlayerView: UIView {
     /// 現在載的是哪一支。境界碑每次重畫都會叫 load，同一支就不重載，免得每次都從頭播。
     private var loadedURL: URL?
 
+    /// 播放速度：2026-12-12 多米說動得太快，原速的 0.6 倍（2 秒那支變 3.3 秒一輪）。
+    /// 用 defaultRate：play() 都照這個速度播，暫停再播也不會回到原速。
+    static let playbackRate: Float = 0.6
+
     /// 只在建立時叫一次（makeUIView）。
     func setUp() {
         player.isMuted = true
+        player.defaultRate = Self.playbackRate
         // 立繪不是在看的影片，播著也照系統設定讓螢幕自動變暗、鎖定。
         player.preventsDisplaySleepDuringVideoPlayback = false
         playerLayer.player = player

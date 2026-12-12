@@ -27,7 +27,7 @@ env:
   # 小工具 extension 自己的 App ID 與描述檔（組塊 G）
   WIDGET_BUNDLE_ID: org.domyweb.rencan.widget
   WIDGET_PROFILE_NAME: Rencan Widget CI App Store
-  TESTFLIGHT_NOTES: "這一版只改修為的算法。體魄改成看你的 FFMI 在同性別、有在練的人裡大約排在哪，練得越好，多長一點給的越多；女生用女生自己的標準，不再換算成男生。金丹三期的門檻改成 800、1200、1700。量過體組成的人，境界可能跟上一版不一樣。請幫忙看：你現在落在哪一境、合不合理；境界頁規則說明裡講體魄那段讀不讀得懂。"
+  TESTFLIGHT_NOTES: "這一版改兩件事：境界碑不再寫修為總數，只留境界、期別與這一期走了幾成（修為的數字在分析頁）；人蔘精影片放慢到 0.6 倍速。請幫忙看：境界碑少了修為數字會不會不習慣、影片速度合不合適、會不會一頓一頓。"
 
 jobs:
   core-tests:
