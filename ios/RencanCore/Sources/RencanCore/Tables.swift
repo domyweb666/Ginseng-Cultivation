@@ -84,9 +84,12 @@ public struct Move: Equatable {
     /// 次數（棒式是秒數）的合理範圍，表單、Siri、匯入都用這個（Validation）。
     public var countRange: ClosedRange<Int> {
         switch unit {
-        case .load: return Tables.repsRange
-        case .reps: return Tables.homeRepsRange
-        case .seconds: return Tables.holdSecondsRange
+        case .load:
+            return Tables.repsRange
+        case .reps:
+            return Tables.homeRepsRange
+        case .seconds:
+            return Tables.holdSecondsRange
         }
     }
 }

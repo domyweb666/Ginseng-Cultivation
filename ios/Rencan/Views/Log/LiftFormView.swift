@@ -173,8 +173,10 @@ struct LiftFormView: View {
     /// 居家功法沒有 1RM 可講，寫這一組做了幾下、撐了幾秒。
     private func previewTitle(_ result: LiftPreview) -> String {
         switch move.unit {
-        case .reps: return "這一組 \(reps) 下"
-        case .seconds: return "這一次撐 \(reps) 秒"
+        case .reps:
+            return "這一組 \(reps) 下"
+        case .seconds:
+            return "這一次撐 \(reps) 秒"
         case .load:
             let oneRepMax = Formulas.fmt(result.estimatedOneRepMaxKg, digits: 0)
             return "預估 1RM \(oneRepMax) 公斤・\(Formulas.fmt(result.ratio, digits: 2)) 倍體重"

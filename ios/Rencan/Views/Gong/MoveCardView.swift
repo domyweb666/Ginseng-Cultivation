@@ -136,9 +136,12 @@ extension MoveCard {
     var oneRepMaxText: String? {
         guard let best else { return nil }
         switch move.unit {
-        case .reps: return "最佳 \(best.lift.reps) 下"
-        case .seconds: return "最佳撐 \(best.lift.reps) 秒"
-        case .load: return "1RM \(Formulas.fmt(best.estimatedOneRepMaxKg, digits: 0)) 公斤"
+        case .reps:
+            return "最佳 \(best.lift.reps) 下"
+        case .seconds:
+            return "最佳撐 \(best.lift.reps) 秒"
+        case .load:
+            return "1RM \(Formulas.fmt(best.estimatedOneRepMaxKg, digits: 0)) 公斤"
         }
     }
 
@@ -146,27 +149,36 @@ extension MoveCard {
     var ratioText: String? {
         guard let best else { return nil }
         switch move.unit {
-        case .reps: return "看一組做幾下"
-        case .seconds: return "看一次撐幾秒"
-        case .load: return "\(Formulas.fmt(best.ratio, digits: 2)) 倍體重"
+        case .reps:
+            return "看一組做幾下"
+        case .seconds:
+            return "看一次撐幾秒"
+        case .load:
+            return "\(Formulas.fmt(best.ratio, digits: 2)) 倍體重"
         }
     }
 
     /// 走勢的單位：槓鈴是公斤，居家是下、秒。
     private var historyUnit: String {
         switch move.unit {
-        case .reps: return "下"
-        case .seconds: return "秒"
-        case .load: return "公斤"
+        case .reps:
+            return "下"
+        case .seconds:
+            return "秒"
+        case .load:
+            return "公斤"
         }
     }
 
     /// 走勢那條線畫的是什麼：「1RM」「次數」「秒數」。
     var historyName: String {
         switch move.unit {
-        case .reps: return "次數"
-        case .seconds: return "秒數"
-        case .load: return "1RM"
+        case .reps:
+            return "次數"
+        case .seconds:
+            return "秒數"
+        case .load:
+            return "1RM"
         }
     }
 

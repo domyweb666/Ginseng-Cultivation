@@ -177,9 +177,12 @@ extension Celebration {
     private static func strengthText(_ calc: LiftCalc?, move: Move) -> String {
         guard let calc else { return "" }
         switch move.unit {
-        case .reps: return "一組 \(calc.lift.reps) 下"
-        case .seconds: return "撐了 \(calc.lift.reps) 秒"
-        case .load: break
+        case .reps:
+            return "一組 \(calc.lift.reps) 下"
+        case .seconds:
+            return "撐了 \(calc.lift.reps) 秒"
+        case .load:
+            break
         }
         let ratio = Formulas.fmt(calc.ratio, digits: 2)
         if move.usesBodyweight {
