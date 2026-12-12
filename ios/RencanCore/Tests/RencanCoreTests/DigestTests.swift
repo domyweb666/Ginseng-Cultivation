@@ -48,13 +48,9 @@ final class DigestRealmTests: XCTestCase {
     }
 
     func test突破那天看得到的FFMI是那天或之前最近一次量測() throws {
-        let result = try digest(
-            [
-                weighing(70.4, bodyFat: 14.2, on: "2026-03-05"),
-                weighing(72, bodyFat: 14, on: "2026-03-09")
-            ],
-            fiveLifts()
-        )
+        let earlier = weighing(70.4, bodyFat: 14.2, on: "2026-03-05")
+        let later = weighing(72, bodyFat: 14, on: "2026-03-09")
+        let result = try digest([earlier, later], fiveLifts())
         XCTAssertNil(result.ffmi(onOrBefore: "2026-03-01"), "第一次量測之前沒有 FFMI")
         let first = try XCTUnwrap(result.ffmiHistory.first?.ffmi)
         let second = try XCTUnwrap(result.ffmiHistory.last?.ffmi)

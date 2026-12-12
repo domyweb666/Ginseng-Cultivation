@@ -124,13 +124,12 @@ struct AchievementDetailView: View {
 
     /// 背後一團淡淡的光，拿到的亮一點。
     private func glow(_ status: AchievementStatus) -> some View {
-        RadialGradient(
-            colors: [
-                Color.rencan.achievementCream.opacity(
-                    status.isEarned ? Metrics.glowEarned : Metrics.glowLocked
-                ),
-                Color.rencan.achievementCream.opacity(0)
-            ],
+        // 陣列寫成一行：多行的陣列 swift-format 要結尾逗號、SwiftLint 不准，兩邊打架。
+        let light = Color.rencan.achievementCream.opacity(
+            status.isEarned ? Metrics.glowEarned : Metrics.glowLocked
+        )
+        return RadialGradient(
+            colors: [light, light.opacity(0)],
             center: Metrics.glowCenter, startRadius: 0, endRadius: Metrics.glowRadius
         )
         .ignoresSafeArea()
@@ -175,13 +174,12 @@ struct AchievementDetailView: View {
     private func glare(_ status: AchievementStatus) -> some View {
         let center = 1.4925 - 2 * (0.5 - tilt.y / StickerTilt.limit * 0.45)
         let white = Color.rencan.achievementCream
+        let start = Gradient.Stop(color: white.opacity(0), location: 0.4)
+        let peak = Gradient.Stop(color: white.opacity(0.5), location: 0.485)
+        let tail = Gradient.Stop(color: white.opacity(0.12), location: 0.51)
+        let end = Gradient.Stop(color: white.opacity(0), location: 0.58)
         return LinearGradient(
-            stops: [
-                .init(color: white.opacity(0), location: 0.4),
-                .init(color: white.opacity(0.5), location: 0.485),
-                .init(color: white.opacity(0.12), location: 0.51),
-                .init(color: white.opacity(0), location: 0.58)
-            ],
+            stops: [start, peak, tail, end],
             startPoint: UnitPoint(x: center - 1.36, y: -0.13),
             endPoint: UnitPoint(x: center + 1.36, y: 1.13)
         )
