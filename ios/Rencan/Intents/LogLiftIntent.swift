@@ -11,10 +11,11 @@ struct LogLiftIntent: AppIntent {
     @Parameter(title: "功法", requestValueDialog: "哪一門功法？")
     var move: MoveChoice
 
-    /// 槓上的重量；引體向上是額外加重，徒手說 0。
+    /// 槓上的重量；引體向上是額外加重，徒手說 0；居家七門說 0。
     @Parameter(title: "重量（公斤）", requestValueDialog: "幾公斤？")
     var kg: Double
 
+    /// 棒式這一格是撐了幾秒（存在同一個欄位）。
     @Parameter(title: "次數", requestValueDialog: "做了幾下？")
     var reps: Int
 

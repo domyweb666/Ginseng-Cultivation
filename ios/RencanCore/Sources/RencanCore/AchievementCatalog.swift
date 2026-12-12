@@ -101,15 +101,15 @@ public enum AchievementCatalog {
     )
     private static let g04 = Achievement(
         code: "G04", category: .gong, name: "三才", condition: "腿、推、拉三排，各有一門練到入門。",
-        glyph: "才", metric: .coveredGroups, goal: Double(MoveGroup.allCases.count)
+        glyph: "才", metric: .coveredGroups, goal: Double(MoveGroup.gymRows.count)
     )
     private static let g05 = Achievement(
         code: "G05", category: .gong, name: "涉獵六門", condition: "練過 6 門不同的功法。", glyph: "六",
         metric: .distinctMoves, goal: 6
     )
     private static let g06 = Achievement(
-        code: "G06", category: .gong, name: "博採眾長", condition: "十二門功法都練過。", glyph: "博",
-        metric: .distinctMoves, goal: Double(Tables.moves.count)
+        code: "G06", category: .gong, name: "博採眾長", condition: "腿推拉十二門功法都練過。", glyph: "博",
+        metric: .distinctMoves, goal: Double(Tables.gymMoves.count)
     )
 
     // MARK: 體魄

@@ -20,7 +20,8 @@ public struct Realm: Equatable {
 }
 
 /// 功法的代號，存檔與匯出入的 move 欄位用這個字。前六個跟網頁版同字；
-/// 後六個是 2026-11-18 擴成十二門時加的（網頁版已停用，只有 app 認得）。
+/// 中間六個是 2026-11-18 擴成十二門時加的，最後七個是 2026-12-12 加的第四排「居家」
+/// （網頁版已停用，這十三個只有 app 認得，跟網頁版無關）。
 public enum MoveKey: String, CaseIterable {
     case squat
     case dead
@@ -34,13 +35,36 @@ public enum MoveKey: String, CaseIterable {
     case inclineBench
     case dip
     case curl
+    case pushUp
+    case sitUp
+    case airSquat
+    case lunge
+    case gluteBridge
+    case superman
+    case plank
 }
 
-/// 功法分三排：腿、推、拉（2026-11-18 擴成十二門時多米定的），記一筆表單一排一組。
+/// 功法分四排：腿、推、拉（2026-11-18 擴成十二門時多米定的），加上居家（2026-12-12 多米定的，
+/// 在家不用器材的七門），記一筆表單一排一組。
 public enum MoveGroup: String, CaseIterable {
     case legs = "腿"
     case push = "推"
     case pull = "拉"
+    case home = "居家"
+
+    /// 要器材的三排。成就「三才」「涉獵六門」「博採眾長」只看這三排（2026-12-12：
+    /// 多米說成就先不動，居家加進來之前拿到的成就不能因此變難或變簡單）。
+    public static let gymRows: [MoveGroup] = [.legs, .push, .pull]
+}
+
+/// 一門功法的紀錄怎麼看。存檔的欄位不變（kg、reps），只是 reps 這一格的意思跟算等級的方法不同。
+public enum MoveUnit: Equatable {
+    /// 槓上的重量加次數，換成估計 1RM（原本十二門）。
+    case load
+    /// 居家：只看一組做幾下，換算方法跟雙槓撐體一樣（體重 ×（1 + 次數 ÷ 30）÷ 體重）。
+    case reps
+    /// 棒式：reps 那一格存的是撐了幾秒，直接拿秒數比門檻。
+    case seconds
 }
 
 /// 一門功法：動作名、功法名、五階門檻（估計 1RM ÷ 體重）。
@@ -54,6 +78,17 @@ public struct Move: Equatable {
     /// 引體向上、雙槓撐體這種要把自身體重算進負重的動作。
     public let usesBodyweight: Bool
     public let group: MoveGroup
+    /// 紀錄怎麼看：槓鈴重量、居家次數、棒式秒數（2026-12-12 加居家時加的，唯一新欄位）。
+    public let unit: MoveUnit
+
+    /// 次數（棒式是秒數）的合理範圍，表單、Siri、匯入都用這個（Validation）。
+    public var countRange: ClosedRange<Int> {
+        switch unit {
+        case .load: return Tables.repsRange
+        case .reps: return Tables.homeRepsRange
+        case .seconds: return Tables.holdSecondsRange
+        }
+    }
 }
 
 /// 宗門身分的一階：要幾天修煉、要到哪個大境界。
@@ -126,6 +161,10 @@ public enum Tables {
     public static let leanMassRangeKg = 20.0...150.0
     public static let heightRangeCm = 120.0...230.0
     public static let repsRange = 1...50
+    /// 居家功法一組做幾下的範圍：Strength Level 的徒手深蹲頂尖一欄是 138 下，留到 200。
+    public static let homeRepsRange = 1...200
+    /// 棒式撐幾秒的範圍：Strength Level 的棒式頂尖一欄是 166 秒，留到 10 分鐘。
+    public static let holdSecondsRange = 1...600
     public static let setsRange = 1...20
 
     public static let stages = ["初期", "中期", "後期"]
@@ -144,12 +183,17 @@ public enum Tables {
     private static let spiritStages = [6300, 7700, 9300]
     private static let tribulationStages = [11_000, 12_500, 14_000]
     private static let ascensionStages = [15_500, 18_000, 21_000]
-    /// 照腿、推、拉排，每排四門；記一筆表單、功法卡、雷達圖都照這個順序。
-    /// 分三行寫：多行陣列 swift-format 要尾逗號、SwiftLint 不准，單行就兩邊都過。
-    public static let moves = legMoves + pushMoves + pullMoves
+    /// 照腿、推、拉、居家排，前三排每排四門、居家七門；記一筆表單、功法卡、雷達圖都照這個順序。
+    /// 分幾行寫：多行陣列 swift-format 要尾逗號、SwiftLint 不准，單行就兩邊都過。
+    public static let moves = gymMoves + homeMoves
+    /// 要器材的十二門（成就只看這些，見 MoveGroup.gymRows）。
+    public static let gymMoves = legMoves + pushMoves + pullMoves
     private static let legMoves = [squat, frontSquat, romanianDeadlift, hipThrust]
     private static let pushMoves = [bench, inclineBench, ohp, dip]
     private static let pullMoves = [dead, row, pull, curl]
+    private static let homeMoves = homeFirstRow + homeSecondRow + [plank]
+    private static let homeFirstRow = [pushUp, sitUp, airSquat]
+    private static let homeSecondRow = [lunge, gluteBridge, superman]
     public static let ranks = [rank0, rank1, rank2, rank3, rank4, rank5]
 
     private static let realm0 = Realm(name: "築基", summary: "初入仙途")
@@ -161,27 +205,33 @@ public enum Tables {
 
     private static let squat = Move(
         key: .squat, name: "深蹲", artName: "坐馬樁", thresholds: [0.75, 1.0, 1.25, 1.5, 2.0],
-        femaleThresholds: [0.525, 0.7, 0.875, 1.05, 1.4], usesBodyweight: false, group: .legs
+        femaleThresholds: [0.525, 0.7, 0.875, 1.05, 1.4], usesBodyweight: false, group: .legs,
+        unit: .load
     )
     private static let dead = Move(
         key: .dead, name: "硬舉", artName: "拔山式", thresholds: [1.0, 1.25, 1.5, 2.0, 2.5],
-        femaleThresholds: [0.7, 0.875, 1.05, 1.4, 1.75], usesBodyweight: false, group: .pull
+        femaleThresholds: [0.7, 0.875, 1.05, 1.4, 1.75], usesBodyweight: false, group: .pull,
+        unit: .load
     )
     private static let bench = Move(
         key: .bench, name: "臥推", artName: "推山掌", thresholds: [0.5, 0.75, 1.0, 1.25, 1.5],
-        femaleThresholds: [0.3, 0.45, 0.6, 0.75, 0.9], usesBodyweight: false, group: .push
+        femaleThresholds: [0.3, 0.45, 0.6, 0.75, 0.9], usesBodyweight: false, group: .push,
+        unit: .load
     )
     private static let ohp = Move(
         key: .ohp, name: "肩推", artName: "托天式", thresholds: [0.35, 0.5, 0.65, 0.8, 1.0],
-        femaleThresholds: [0.21, 0.3, 0.39, 0.48, 0.6], usesBodyweight: false, group: .push
+        femaleThresholds: [0.21, 0.3, 0.39, 0.48, 0.6], usesBodyweight: false, group: .push,
+        unit: .load
     )
     private static let row = Move(
         key: .row, name: "划船", artName: "挽弓式", thresholds: [0.5, 0.75, 1.0, 1.25, 1.5],
-        femaleThresholds: [0.3, 0.45, 0.6, 0.75, 0.9], usesBodyweight: false, group: .pull
+        femaleThresholds: [0.3, 0.45, 0.6, 0.75, 0.9], usesBodyweight: false, group: .pull,
+        unit: .load
     )
     private static let pull = Move(
         key: .pull, name: "引體向上", artName: "攀雲梯", thresholds: [1.03, 1.17, 1.33, 1.5, 1.67],
-        femaleThresholds: [1.0, 1.1, 1.2, 1.33, 1.5], usesBodyweight: true, group: .pull
+        femaleThresholds: [1.0, 1.1, 1.2, 1.33, 1.5], usesBodyweight: true, group: .pull,
+        unit: .load
     )
 
     // 2026-11-18 擴成十二門加的六門。門檻怎麼來的寫在 .vibe/功法擴充草案.md：
@@ -191,33 +241,93 @@ public enum Tables {
     private static let frontSquat = Move(
         key: .frontSquat, name: "前蹲", artName: "抱鼎樁",
         thresholds: [0.55, 0.7, 0.9, 1.05, 1.45],
-        femaleThresholds: [0.385, 0.49, 0.63, 0.735, 1.015], usesBodyweight: false, group: .legs
+        femaleThresholds: [0.385, 0.49, 0.63, 0.735, 1.015], usesBodyweight: false, group: .legs,
+        unit: .load
     )
     private static let romanianDeadlift = Move(
         key: .romanianDeadlift, name: "羅馬尼亞硬舉", artName: "探海式",
         thresholds: [0.75, 0.95, 1.1, 1.5, 1.9],
-        femaleThresholds: [0.525, 0.665, 0.77, 1.05, 1.33], usesBodyweight: false, group: .legs
+        femaleThresholds: [0.525, 0.665, 0.77, 1.05, 1.33], usesBodyweight: false, group: .legs,
+        unit: .load
     )
     private static let hipThrust = Move(
         key: .hipThrust, name: "臀推", artName: "架橋式",
         thresholds: [0.75, 1.0, 1.25, 1.5, 2.0],
-        femaleThresholds: [0.75, 1.0, 1.25, 1.5, 2.0], usesBodyweight: false, group: .legs
+        femaleThresholds: [0.75, 1.0, 1.25, 1.5, 2.0], usesBodyweight: false, group: .legs,
+        unit: .load
     )
     private static let inclineBench = Move(
         key: .inclineBench, name: "上斜臥推", artName: "推月掌",
         thresholds: [0.4, 0.6, 0.8, 1.0, 1.2],
-        femaleThresholds: [0.24, 0.36, 0.48, 0.6, 0.72], usesBodyweight: false, group: .push
+        femaleThresholds: [0.24, 0.36, 0.48, 0.6, 0.72], usesBodyweight: false, group: .push,
+        unit: .load
     )
     private static let dip = Move(
         key: .dip, name: "雙槓撐體", artName: "撐柱式",
         thresholds: [1.1, 1.27, 1.4, 1.6, 1.83],
-        femaleThresholds: [1.0, 1.1, 1.2, 1.33, 1.5], usesBodyweight: true, group: .push
+        femaleThresholds: [1.0, 1.1, 1.2, 1.33, 1.5], usesBodyweight: true, group: .push,
+        unit: .load
     )
     private static let curl = Move(
         key: .curl, name: "槓鈴彎舉", artName: "捧丹手",
         thresholds: [0.25, 0.35, 0.5, 0.6, 0.7],
-        femaleThresholds: [0.15, 0.21, 0.3, 0.36, 0.42], usesBodyweight: false, group: .pull
+        femaleThresholds: [0.15, 0.21, 0.3, 0.36, 0.42], usesBodyweight: false, group: .pull,
+        unit: .load
     )
+
+    // 2026-12-12 加的第四排「居家」，門檻怎麼來的寫在 .vibe/功法擴充草案.md 第二段：
+    // 一組做幾下照 Strength Level 的徒手次數標準（男女分開），入門＝新手欄（不到 1 下算 1 下）、
+    // 小成＝初級、大成＝中級、圓滿＝中級與進階的中間、化境＝進階，十下以上四捨五入到 5。
+    // 次數換成比值的方法跟雙槓撐體一樣（homeRatios），棒式直接比秒數。
+    private static let pushUp = Move(
+        key: .pushUp, name: "伏地挺身", artName: "伏虎式",
+        thresholds: homeRatios([5, 20, 40, 50, 60]),
+        femaleThresholds: homeRatios([1, 7, 20, 25, 30]), usesBodyweight: true, group: .home,
+        unit: .reps
+    )
+    private static let sitUp = Move(
+        key: .sitUp, name: "仰臥起坐", artName: "鯉躍式",
+        thresholds: homeRatios([5, 25, 55, 70, 90]),
+        femaleThresholds: homeRatios([1, 15, 40, 60, 75]), usesBodyweight: true, group: .home,
+        unit: .reps
+    )
+    private static let airSquat = Move(
+        key: .airSquat, name: "徒手深蹲", artName: "蹲山樁",
+        thresholds: homeRatios([2, 25, 55, 75, 90]),
+        femaleThresholds: homeRatios([1, 10, 40, 55, 70]), usesBodyweight: true, group: .home,
+        unit: .reps
+    )
+    private static let lunge = Move(
+        key: .lunge, name: "弓箭步", artName: "弓步樁",
+        thresholds: homeRatios([1, 15, 35, 50, 65]),
+        femaleThresholds: homeRatios([1, 9, 25, 40, 50]), usesBodyweight: true, group: .home,
+        unit: .reps
+    )
+    private static let gluteBridge = Move(
+        key: .gluteBridge, name: "臀橋", artName: "拱月橋",
+        thresholds: homeRatios([1, 15, 40, 55, 70]),
+        femaleThresholds: homeRatios([1, 10, 30, 45, 60]), usesBodyweight: true, group: .home,
+        unit: .reps
+    )
+    private static let superman = Move(
+        key: .superman, name: "超人式", artName: "鵬展翅",
+        thresholds: homeRatios([1, 8, 25, 35, 45]),
+        femaleThresholds: homeRatios([1, 10, 25, 30, 40]), usesBodyweight: true, group: .home,
+        unit: .reps
+    )
+    /// 棒式的門檻是秒數，不換算。
+    private static let plank = Move(
+        key: .plank, name: "棒式", artName: "鐵板橋",
+        thresholds: [10, 40, 75, 95, 120],
+        femaleThresholds: [15, 35, 60, 80, 95], usesBodyweight: true, group: .home,
+        unit: .seconds
+    )
+
+    /// 「一組做幾下」換成比值：徒手做 reps 下的估計 1RM ÷ 體重。
+    /// 用跟算紀錄同一個 e1rm，門檻與紀錄的比值才會一個位元都不差（做到剛好那幾下就算過）。
+    private static func homeRatios(_ repsPerLevel: [Int]) -> [Double] {
+        repsPerLevel.map { Formulas.e1rm(loadKg: 1, reps: $0) }
+    }
 
     private static let rank0 = Rank(
         name: "雜役弟子", requiredDays: 0, requiredRealmIndex: -1,

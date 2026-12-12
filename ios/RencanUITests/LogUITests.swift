@@ -168,3 +168,64 @@ final class LogDoubleTapUITests: RencanUITestCase {
         XCTAssertEqual(rows.count, 1, "連點兩下「記下」，存成 \(rows.count) 筆")
     }
 }
+
+/// 第四排「居家」（2026-12-12）：分頁多一個「居家」，七門在家不用器材的功法。
+/// 居家沒有重量那格；棒式的「次數」換成「秒數」，一次加減 5 秒。
+/// 示範資料有體重：預覽講「這一組幾下」「再做幾下升某階」，不講 1RM。
+final class LogHomeUITests: RencanUITestCase {
+    func test居家那排沒有重量棒式記秒數() {
+        launch(["-rencanSeed", "demo"])
+        seeStele(timeout: 30)
+        tapVisibleButton("記一筆修煉")
+        require(app.buttons["記下"], "記一筆表單的「記下」按鈕")
+        tapButton("居家")
+        require(app.buttons["鐵板橋・棒式"], "居家那排的鐵板橋")
+        shot("居家那排七門")
+
+        tapButton("伏虎式・伏地挺身")
+        waitForText("次數 5")
+        XCTAssertFalse(app.buttons["重量加 2.5 公斤"].exists, "居家功法不該有重量那格")
+        expectPreview("這一組 5 下")
+        expectPreview("再做")
+        shot("伏虎式5下的預覽")
+
+        tapButton("鐵板橋・棒式")
+        waitForText("秒數 30")
+        tapButton("秒數加 5")
+        waitForText("秒數 35")
+        expectPreview("這一次撐 35 秒")
+        shot("鐵板橋撐35秒")
+    }
+
+    /// 從只填了身高性別起手，記一筆伏地挺身：慶祝是引氣入體，清單那一列寫「6 下 × 3 組」，
+    /// 功法頁的雷達圖有十九根軸、伏虎式那張卡攤開。
+    func test記一筆伏地挺身功法頁多一張伏虎式() {
+        launch(["-rencanSeed", "profile"])
+        seeText("還沒開始修煉", timeout: 30)
+        tapVisibleButton("記一筆修煉")
+        let submit = require(app.buttons["記下"], "記一筆表單的「記下」按鈕")
+        tapButton("居家")
+        tapButton("伏虎式・伏地挺身")
+        tapButton("次數加一")
+        waitForText("次數 6")
+        submit.tap()
+        passCelebration(heading: "引氣入體", shotName: "伏地挺身引氣入體", sheetButton: submit)
+        let rows = anyElements(containing: "6 下 × 3 組")
+        scrollToSee(rows, "今天的修煉裡剛記的伏地挺身")
+        shot("今天的修煉有伏虎式")
+
+        openTab("分析")
+        tapVisibleButton("功法")
+        seeText("功法雷達")
+        shot("功法頁雷達十九軸")
+        scrollToSee(idQuery("move-card-pushUp"), "伏虎式的功法卡")
+        shot("功法頁伏虎式卡")
+    }
+
+    /// 等預覽那格出現這段字。
+    private func expectPreview(_ text: String) {
+        let preview = require(element(id: "lift-preview"), "記一筆表單的即時預覽")
+        let isShown = waitUntil(timeout: 5) { preview.label.contains(text) }
+        XCTAssertTrue(isShown, "預覽沒有寫「\(text)」，現在是：\(preview.label)")
+    }
+}

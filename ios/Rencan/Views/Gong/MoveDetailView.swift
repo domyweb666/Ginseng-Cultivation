@@ -19,7 +19,7 @@ private enum Metrics {
 
 /// 單一功法頁（點功法卡彈出來）：這門功法的估計 1RM 走勢圖，下面是它的全部紀錄，新的在上。
 /// 走勢圖的點跟功法卡上那條小走勢線是同一份（MoveCard.history），照記錄的先後由左到右排，
-/// 橫軸是第幾筆，不是日期。
+/// 橫軸是第幾筆，不是日期。居家功法（2026-12-12）沒有 1RM，走勢畫次數（棒式畫秒數）。
 struct MoveDetailView: View {
     @Environment(AppFlow.self) private var flow
     /// 這門功法的全部紀錄，新的在上。資料庫只撈這一門、排好，不在畫面裡篩全部再排
@@ -95,15 +95,16 @@ struct MoveDetailView: View {
         .accessibilityIdentifier("move-trend")
     }
 
-    /// 估計 1RM 走勢。縱軸不從 0 開始，幾公斤的進步才看得出來。
+    /// 估計 1RM 走勢（居家是次數或秒數）。縱軸不從 0 開始，幾公斤的進步才看得出來。
     private func chart(_ card: MoveCard) -> some View {
-        Chart(Array(card.history.enumerated()), id: \.offset) { item in
+        let name = card.historyName
+        return Chart(Array(card.history.enumerated()), id: \.offset) { item in
             LineMark(
-                x: .value("第幾筆", item.offset + 1), y: .value("估計 1RM（公斤）", item.element)
+                x: .value("第幾筆", item.offset + 1), y: .value(name, item.element)
             )
             .foregroundStyle(Color.rencan.accent)
             PointMark(
-                x: .value("第幾筆", item.offset + 1), y: .value("估計 1RM（公斤）", item.element)
+                x: .value("第幾筆", item.offset + 1), y: .value(name, item.element)
             )
             .foregroundStyle(Color.rencan.accent)
         }

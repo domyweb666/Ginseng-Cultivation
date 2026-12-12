@@ -173,8 +173,14 @@ extension Celebration {
         return gainText.isEmpty ? record : record + "，" + gainText
     }
 
+    /// 居家功法（2026-12-12）沒有公斤可講，講這一組做了幾下、撐了幾秒。
     private static func strengthText(_ calc: LiftCalc?, move: Move) -> String {
         guard let calc else { return "" }
+        switch move.unit {
+        case .reps: return "一組 \(calc.lift.reps) 下"
+        case .seconds: return "撐了 \(calc.lift.reps) 秒"
+        case .load: break
+        }
         let ratio = Formulas.fmt(calc.ratio, digits: 2)
         if move.usesBodyweight {
             return "相當於 \(ratio) 倍體重的拉力"

@@ -162,6 +162,22 @@ final class AchievementGongTests: XCTestCase {
         XCTAssertEqual(try status("G05", in: report).progress, 0.5, accuracy: 1e-9)
     }
 
+    func test居家功法不算進三才與練過幾門() throws {
+        // 2026-12-12 加居家時多米說成就先不動：居家練到化境，三才、涉獵六門、一門入門都不動。
+        let legs = Fixture.lift(.squat, kg: 50, on: "2026-01-01")
+        let push = Fixture.lift(.bench, kg: 40, on: "2026-01-02")
+        let home = LiftEntry(
+            id: "home", date: "2026-01-03", move: .pushUp, kg: 0, reps: 60, sets: 1,
+            bodyweightKg: 70
+        )
+        let report = try Fixture.report([legs, push, home])
+        XCTAssertNil(try status("G04", in: report).earnedOn)
+        XCTAssertEqual(try status("G05", in: report).progress, 2.0 / 6, accuracy: 1e-9)
+        XCTAssertNil(try status("G03", in: report).earnedOn)
+        let onlyHome = try Fixture.report([home])
+        XCTAssertNil(try status("G01", in: onlyHome).earnedOn)
+    }
+
     func test沒選性別等級類都拿不到練過幾門照算() throws {
         let lifts = [Fixture.lift(.squat, kg: 80, on: "2026-01-01")]
         let report = try Fixture.report(lifts, sex: nil)

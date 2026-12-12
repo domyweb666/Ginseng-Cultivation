@@ -130,31 +130,70 @@ struct MoveCardView: View {
 }
 
 /// 功法卡上的字怎麼寫，功法卡與單一功法頁共用。數字都是 Digest 算好的，這裡只把它寫成字。
+/// 居家功法（2026-12-12）沒有公斤：最佳那格寫「最佳 40 下」「最佳撐 60 秒」，下面一行寫怎麼看。
 extension MoveCard {
     /// 「1RM 105 公斤」。沒有紀錄、或還沒量過體重算不出來時為 nil。
     var oneRepMaxText: String? {
-        best.map { "1RM \(Formulas.fmt($0.estimatedOneRepMaxKg, digits: 0)) 公斤" }
+        guard let best else { return nil }
+        switch move.unit {
+        case .reps: return "最佳 \(best.lift.reps) 下"
+        case .seconds: return "最佳撐 \(best.lift.reps) 秒"
+        case .load: return "1RM \(Formulas.fmt(best.estimatedOneRepMaxKg, digits: 0)) 公斤"
+        }
     }
 
-    /// 「1.46 倍體重」。
+    /// 「1.46 倍體重」；居家寫「一組做幾下」「撐幾秒」。
     var ratioText: String? {
-        best.map { "\(Formulas.fmt($0.ratio, digits: 2)) 倍體重" }
+        guard let best else { return nil }
+        switch move.unit {
+        case .reps: return "看一組做幾下"
+        case .seconds: return "看一次撐幾秒"
+        case .load: return "\(Formulas.fmt(best.ratio, digits: 2)) 倍體重"
+        }
+    }
+
+    /// 走勢的單位：槓鈴是公斤，居家是下、秒。
+    private var historyUnit: String {
+        switch move.unit {
+        case .reps: return "下"
+        case .seconds: return "秒"
+        case .load: return "公斤"
+        }
+    }
+
+    /// 走勢那條線畫的是什麼：「1RM」「次數」「秒數」。
+    var historyName: String {
+        switch move.unit {
+        case .reps: return "次數"
+        case .seconds: return "秒數"
+        case .load: return "1RM"
+        }
     }
 
     /// 卡片最下面那一句，四選一。
     var statusText: String {
         guard hasRecords else { return "還沒有紀錄" }
         guard best != nil else { return "先量一次體重" }
-        guard let needed = kgToNextLevel, let nextName = nextLevelName else { return "已到化境" }
-        return "再加 \(needed) 公斤升\(nextName)"
+        guard let nextName = nextLevelName else { return "已到化境" }
+        switch move.unit {
+        case .reps:
+            guard let count = countToNextLevel else { return "已到化境" }
+            return "再做 \(count) 下升\(nextName)"
+        case .seconds:
+            guard let count = countToNextLevel else { return "已到化境" }
+            return "再撐 \(count) 秒升\(nextName)"
+        case .load:
+            guard let needed = kgToNextLevel else { return "已到化境" }
+            return "再加 \(needed) 公斤升\(nextName)"
+        }
     }
 
     /// 走勢寫成一句話：VoiceOver 念走勢線用，單一功法頁的走勢圖底下也寫這句。
     var trendText: String {
         guard let first = history.first, let last = history.last else { return "還沒有走勢" }
-        let latest = Formulas.fmt(last, digits: 0)
-        guard history.count > 1 else { return "1RM 走勢，只有 1 筆，\(latest) 公斤" }
-        let earliest = Formulas.fmt(first, digits: 0)
-        return "1RM 走勢，共 \(history.count) 筆，從 \(earliest) 公斤到 \(latest) 公斤"
+        let latest = Formulas.fmt(last, digits: 0) + " " + historyUnit
+        guard history.count > 1 else { return "\(historyName) 走勢，只有 1 筆，\(latest)" }
+        let earliest = Formulas.fmt(first, digits: 0) + " " + historyUnit
+        return "\(historyName) 走勢，共 \(history.count) 筆，從 \(earliest)到 \(latest)"
     }
 }

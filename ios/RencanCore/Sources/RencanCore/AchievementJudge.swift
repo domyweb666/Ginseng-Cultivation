@@ -133,9 +133,12 @@ public enum AchievementJudge {
     // MARK: 功法
 
     /// 功法等級跟 Digest 的功法卡同一個算法（liftCalc 找那天的體重）；沒選性別就沒有等級。
+    /// 只看要器材的十二門（MoveGroup.gymRows）：2026-12-12 加居家時多米說成就先不動。
     private static func moveTracks(
-        ordered: [LiftEntry], digest: Digest
+        ordered allLifts: [LiftEntry], digest: Digest
     ) -> [AchievementMetric: AchievementTrack] {
+        let gymKeys = Set(Tables.gymMoves.map(\.key))
+        let ordered = allLifts.filter { gymKeys.contains($0.move) }
         let measurements = MeasurementsByDate(digest.measurements)
         var practiced: Set<MoveKey> = []
         var enteredGroups: Set<MoveGroup> = []
@@ -158,7 +161,8 @@ public enum AchievementJudge {
             )
         }
         // 沒拿到時的進度看雷達圖的分數（有小數，看得出快到下一階），比只看等級一格一格跳順。
-        let bestScore = digest.moveCards.map(\.score).max() ?? 0
+        let gymCards = digest.moveCards.filter { gymKeys.contains($0.move.key) }
+        let bestScore = gymCards.map(\.score).max() ?? 0
         let levelTrack = AchievementTrack(points: levelPoints) { goal in
             AchievementTrack.fraction(bestScore, of: goal)
         }

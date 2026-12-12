@@ -7,6 +7,7 @@ import Foundation
 // 數字的算法都在 Formulas；這裡只是把它們照畫面的需要組起來。
 // 下一階還差幾公斤的寫法照 2026-11-15 的設計畫布（LogSheet、AnalysisGong）：
 //   1RM 再加 max(1, 無條件進位(下一階門檻 × 體重 − 估計 1RM)) 公斤。
+// 居家功法（2026-12-12）不講公斤，講「再做幾下」「再撐幾秒」（countToNextLevel）。
 
 /// 體脂對根基的影響。門檻男女不同（女性各加 7 個百分點，.vibe/女性版規則.md 第二節的推法）。
 public enum BodyFatGate: Equatable {
@@ -52,9 +53,11 @@ public struct MoveCard: Equatable {
     /// 這門功法有沒有任何紀錄（有紀錄但 best 是 nil，代表還沒量過體重）。
     public let hasRecords: Bool
     public let level: Int
-    /// 下一階再加幾公斤的估計 1RM；已到化境或沒有紀錄為 nil。
+    /// 下一階再加幾公斤的估計 1RM；已到化境、沒有紀錄或居家功法為 nil。
     public let kgToNextLevel: Int?
-    /// 每一筆的估計 1RM，照日期排，畫走勢線用。
+    /// 居家功法下一階還要多做幾下（棒式是多撐幾秒）；已到化境、沒有紀錄或槓鈴功法為 nil。
+    public let countToNextLevel: Int?
+    /// 每一筆的估計 1RM（居家功法是次數或秒數），照日期排，畫走勢線用。
     public let history: [Double]
     /// 雷達圖的分數，0 到 5（Formulas.moveScore）；沒有紀錄或沒有體重可算是 0。
     public let score: Double
@@ -71,6 +74,8 @@ public struct LiftPreview: Equatable {
     public let ratio: Double
     public let level: Int
     public let kgToNextLevel: Int?
+    /// 居家功法下一階還要多做幾下（棒式是幾秒），槓鈴功法為 nil。
+    public let countToNextLevel: Int?
 
     public var levelName: String { Tables.levelNames[level] }
     public var nextLevelName: String? {
@@ -186,15 +191,18 @@ public struct Digest: Equatable {
         move: Move, kg: Double, reps: Int, bodyweightKg: Double, sex: Sex
     ) -> LiftPreview? {
         guard bodyweightKg > 0 else { return nil }
-        let loadKg = move.usesBodyweight ? bodyweightKg + kg : kg
-        let estimated = Formulas.e1rm(loadKg: loadKg, reps: reps)
-        let ratio = estimated / bodyweightKg
-        let level = Formulas.moveLevel(move: move, ratio: ratio, sex: sex)
+        let found = Formulas.strength(move: move, kg: kg, reps: reps, bodyweightKg: bodyweightKg)
+        let level = Formulas.moveLevel(move: move, ratio: found.ratio, sex: sex)
         let needed = kgToNextLevel(
-            move: move, level: level, estimatedKg: estimated, bodyweightKg: bodyweightKg, sex: sex
+            move: move, level: level, estimatedKg: found.estimatedKg, bodyweightKg: bodyweightKg,
+            sex: sex
+        )
+        let count = countToNextLevel(
+            move: move, level: level, kg: kg, reps: reps, bodyweightKg: bodyweightKg, sex: sex
         )
         return LiftPreview(
-            estimatedOneRepMaxKg: estimated, ratio: ratio, level: level, kgToNextLevel: needed
+            estimatedOneRepMaxKg: found.estimatedKg, ratio: found.ratio, level: level,
+            kgToNextLevel: needed, countToNextLevel: count
         )
     }
 
@@ -264,6 +272,7 @@ public struct Digest: Equatable {
         }
         var level = 0
         var needed: Int?
+        var count: Int?
         var score = 0.0
         if let best, let sex {
             level = Formulas.moveLevel(move: move, ratio: best.ratio, sex: sex)
@@ -272,16 +281,44 @@ public struct Digest: Equatable {
                 move: move, level: level, estimatedKg: best.estimatedOneRepMaxKg,
                 bodyweightKg: best.bodyweightKg, sex: sex
             )
+            count = countToNextLevel(
+                move: move, level: level, kg: best.lift.kg, reps: best.lift.reps,
+                bodyweightKg: best.bodyweightKg, sex: sex
+            )
+        }
+        // 居家功法的走勢畫次數（棒式是秒數），槓鈴功法畫估計 1RM。
+        let history = ordered.map { calc in
+            move.unit == .load ? calc.estimatedOneRepMaxKg : Double(calc.lift.reps)
         }
         return MoveCard(
             move: move, best: best, hasRecords: !own.isEmpty, level: level, kgToNextLevel: needed,
-            history: ordered.map(\.estimatedOneRepMaxKg), score: score
+            countToNextLevel: count, history: history, score: score
         )
+    }
+
+    /// 居家功法下一階還要多做幾下（棒式幾秒）：從這一組的次數往上找，第一個比值過門檻的就是。
+    /// 用 Formulas.strength 一下一下試，不另寫反推公式，跟算等級的是同一個算式。
+    private static func countToNextLevel(
+        move: Move, level: Int, kg: Double, reps: Int, bodyweightKg: Double, sex: Sex
+    ) -> Int? {
+        let thresholds = move.thresholds(for: sex)
+        let range = move.countRange
+        guard move.unit != .load, level < thresholds.count, reps < range.upperBound else {
+            return nil
+        }
+        let target = thresholds[level]
+        let reached = (reps...range.upperBound).first { candidate in
+            Formulas.strength(
+                move: move, kg: kg, reps: candidate, bodyweightKg: bodyweightKg
+            ).ratio >= target
+        }
+        return reached.map { $0 - reps }
     }
 
     private static func kgToNextLevel(
         move: Move, level: Int, estimatedKg: Double, bodyweightKg: Double, sex: Sex
     ) -> Int? {
+        guard move.unit == .load else { return nil }
         let thresholds = move.thresholds(for: sex)
         guard level < thresholds.count else { return nil }
         let needed = (thresholds[level] * bodyweightKg - estimatedKg).rounded(.up)

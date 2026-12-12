@@ -29,6 +29,8 @@ struct LiftFormView: View {
     private static let defaultKg: Double = 20
     private static let defaultReps = 5
     private static let defaultSets = 3
+    /// 棒式第一次記時帶的秒數（2026-12-12 加居家時挑的，Strength Level 新手一欄約 10 秒、初級約 40 秒）。
+    private static let defaultSeconds = 30
     /// 一組四門排兩欄（2026-11-18 多米選 B 版：三排十二格太雜，改成分頁一次只看一組，
     /// 格子夠寬，「羅馬尼亞硬舉」不會被切掉）。
     /// 四格之間留 12（2026-11-21 多米真機看：原本 8 擠在一起很彆扭），跟下面重量、次數那幾張卡的間距一樣；
@@ -150,7 +152,7 @@ struct LiftFormView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(previewTitle(result))
                         .font(RencanType.callout)
-                    Text(nextText(result.kgToNextLevel, nextLevelName: result.nextLevelName))
+                    Text(nextText(result))
                         .font(RencanType.footnote)
                         .foregroundStyle(Color.rencan.textSecondary)
                 }
@@ -168,14 +170,30 @@ struct LiftFormView: View {
         }
     }
 
+    /// 居家功法沒有 1RM 可講，寫這一組做了幾下、撐了幾秒。
     private func previewTitle(_ result: LiftPreview) -> String {
-        let oneRepMax = Formulas.fmt(result.estimatedOneRepMaxKg, digits: 0)
-        return "預估 1RM \(oneRepMax) 公斤・\(Formulas.fmt(result.ratio, digits: 2)) 倍體重"
+        switch move.unit {
+        case .reps: return "這一組 \(reps) 下"
+        case .seconds: return "這一次撐 \(reps) 秒"
+        case .load:
+            let oneRepMax = Formulas.fmt(result.estimatedOneRepMaxKg, digits: 0)
+            return "預估 1RM \(oneRepMax) 公斤・\(Formulas.fmt(result.ratio, digits: 2)) 倍體重"
+        }
     }
 
-    private func nextText(_ kgToNext: Int?, nextLevelName: String?) -> String {
-        guard let kgToNext, let nextLevelName else { return "已到化境" }
-        return "1RM 再加 \(kgToNext) 公斤升\(nextLevelName)"
+    private func nextText(_ result: LiftPreview) -> String {
+        guard let nextLevelName = result.nextLevelName else { return "已到化境" }
+        switch move.unit {
+        case .reps:
+            guard let count = result.countToNextLevel else { return "已到化境" }
+            return "再做 \(count) 下升\(nextLevelName)"
+        case .seconds:
+            guard let count = result.countToNextLevel else { return "已到化境" }
+            return "再撐 \(count) 秒升\(nextLevelName)"
+        case .load:
+            guard let kgToNext = result.kgToNextLevel else { return "已到化境" }
+            return "1RM 再加 \(kgToNext) 公斤升\(nextLevelName)"
+        }
     }
 
     /// 打開表單時：功法停在上次記的那一門、分頁停在那一門的組，數字帶那一門上次的。
@@ -198,11 +216,13 @@ struct LiftFormView: View {
     }
 
     private func fill(for key: MoveKey) {
-        let isBodyweightMove = Tables.moves.first { $0.key == key }?.usesBodyweight == true
+        let chosen = Tables.moves.first { $0.key == key }
+        let isBodyweightMove = chosen?.usesBodyweight == true
         guard let last = lastRecord(of: key) else {
             lastText = nil
             kg = isBodyweightMove ? 0 : LiftFormView.defaultKg
-            reps = LiftFormView.defaultReps
+            let isTimed = chosen?.unit == .seconds
+            reps = isTimed ? LiftFormView.defaultSeconds : LiftFormView.defaultReps
             sets = LiftFormView.defaultSets
             return
         }

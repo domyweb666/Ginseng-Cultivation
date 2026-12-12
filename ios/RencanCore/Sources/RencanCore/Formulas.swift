@@ -58,8 +58,10 @@ public struct Breakthrough: Equatable {
 /// 一筆修煉算出來的結果。
 public struct LiftCalc: Equatable {
     public let move: Move
+    /// 居家功法（unit 不是 .load）沒有槓上的重量，這個數是比值 × 體重，
+    /// 只拿來跟自己以前比（功法精進），畫面不顯示。
     public let estimatedOneRepMaxKg: Double
-    /// 估計 1RM ÷ 當天體重。
+    /// 估計 1RM ÷ 當天體重；棒式是撐了幾秒。
     public let ratio: Double
     public let bodyweightKg: Double
     public let lift: LiftEntry
@@ -153,12 +155,31 @@ public enum Formulas {
             bodyweightKg = bodyweightOnDay() ?? 0
         }
         guard bodyweightKg != 0 else { return nil }
-        let loadKg = move.usesBodyweight ? bodyweightKg + lift.kg : lift.kg
-        let estimated = e1rm(loadKg: loadKg, reps: lift.reps)
+        let found = strength(move: move, kg: lift.kg, reps: lift.reps, bodyweightKg: bodyweightKg)
         return LiftCalc(
-            move: move, estimatedOneRepMaxKg: estimated, ratio: estimated / bodyweightKg,
+            move: move, estimatedOneRepMaxKg: found.estimatedKg, ratio: found.ratio,
             bodyweightKg: bodyweightKg, lift: lift
         )
+    }
+
+    /// 一組換成估計 1RM 與比值。紀錄、記一筆預覽、下一階還差多少都走這裡，算法只有一份。
+    /// 居家次數（.reps）的比值寫成 e1rm(1 + 額外負重 ÷ 體重)，徒手時跟門檻（Tables.homeRatios）
+    /// 是同一個算式，做到剛好那幾下就算過，不會差一個位元沒過。
+    public static func strength(
+        move: Move, kg: Double, reps: Int, bodyweightKg: Double
+    ) -> (estimatedKg: Double, ratio: Double) {
+        switch move.unit {
+        case .load:
+            let loadKg = move.usesBodyweight ? bodyweightKg + kg : kg
+            let estimated = e1rm(loadKg: loadKg, reps: reps)
+            return (estimated, estimated / bodyweightKg)
+        case .reps:
+            let ratio = e1rm(loadKg: 1 + kg / bodyweightKg, reps: reps)
+            return (ratio * bodyweightKg, ratio)
+        case .seconds:
+            let seconds = Double(reps)
+            return (seconds * bodyweightKg, seconds)
+        }
     }
 
     /// 每門功法比值最高的那一筆。比值一樣時留先記的那筆（網頁版用嚴格大於）。

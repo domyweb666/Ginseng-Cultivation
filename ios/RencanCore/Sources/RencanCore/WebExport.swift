@@ -26,7 +26,11 @@ public enum Validation {
     public static func check(_ lift: LiftEntry) throws {
         _ = try Formulas.dayNumber(of: lift.date)
         guard lift.kg >= 0 else { throw RencanError.negativeLoad }
-        guard Tables.repsRange.contains(lift.reps) else { throw RencanError.repsOutOfRange }
+        // 次數的範圍看功法：槓鈴 1–50 下、居家 1–200 下、棒式 1–600 秒（Move.countRange）。
+        guard let move = Tables.moves.first(where: { $0.key == lift.move }) else {
+            throw RencanError.unknownMove
+        }
+        guard move.countRange.contains(lift.reps) else { throw RencanError.repsOutOfRange }
         guard Tables.setsRange.contains(lift.sets) else { throw RencanError.setsOutOfRange }
         // 體重快照是 0 代表沒有（網頁版同樣當成沒有）；有的話要是合理的體重。
         if let bodyweightKg = lift.bodyweightKg, bodyweightKg != 0 {

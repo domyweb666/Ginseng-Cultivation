@@ -51,20 +51,22 @@ final class TablesTests: XCTestCase {
         XCTAssertEqual(Tables.levelNames, names)
     }
 
-    // 2026-11-18 擴成十二門，照腿、推、拉排，每排四門。
+    // 2026-11-18 擴成十二門，照腿、推、拉排，每排四門；2026-12-12 加第四排居家七門。
 
-    func test十二門功法的功法名照腿推拉排() {
+    func test十九門功法的功法名照腿推拉居家排() {
         let legs = ["坐馬樁", "抱鼎樁", "探海式", "架橋式"]
         let push = ["推山掌", "推月掌", "托天式", "撐柱式"]
         let pull = ["拔山式", "挽弓式", "攀雲梯", "捧丹手"]
-        XCTAssertEqual(Tables.moves.map(\.artName), legs + push + pull)
+        let home = ["伏虎式", "鯉躍式", "蹲山樁", "弓步樁", "拱月橋", "鵬展翅", "鐵板橋"]
+        XCTAssertEqual(Tables.moves.map(\.artName), legs + push + pull + home)
     }
 
-    func test十二門功法的動作名照腿推拉排() {
+    func test十九門功法的動作名照腿推拉居家排() {
         let legs = ["深蹲", "前蹲", "羅馬尼亞硬舉", "臀推"]
         let push = ["臥推", "上斜臥推", "肩推", "雙槓撐體"]
         let pull = ["硬舉", "划船", "引體向上", "槓鈴彎舉"]
-        XCTAssertEqual(Tables.moves.map(\.name), legs + push + pull)
+        let home = ["伏地挺身", "仰臥起坐", "徒手深蹲", "弓箭步", "臀橋", "超人式", "棒式"]
+        XCTAssertEqual(Tables.moves.map(\.name), legs + push + pull + home)
     }
 
     func test原本六門的代號沒變存檔還讀得到() {
@@ -74,10 +76,11 @@ final class TablesTests: XCTestCase {
         }
     }
 
-    func test每排四門() {
-        for group in MoveGroup.allCases {
+    func test腿推拉每排四門居家七門() {
+        for group in MoveGroup.gymRows {
             XCTAssertEqual(Tables.moves.filter { $0.group == group }.count, 4, group.rawValue)
         }
+        XCTAssertEqual(Tables.moves.filter { $0.group == .home }.count, 7)
         XCTAssertEqual(Tables.moves.count, MoveKey.allCases.count)
     }
 
@@ -124,9 +127,10 @@ final class TablesTests: XCTestCase {
         XCTAssertEqual(try thresholds(of: .pull), [1.03, 1.17, 1.33, 1.5, 1.67])
     }
 
-    func test攀雲梯和撐柱式把自身體重算進負重() {
-        let keys = Tables.moves.filter(\.usesBodyweight).map(\.key)
+    func test攀雲梯撐柱式和居家七門把自身體重算進負重() {
+        let keys = Tables.gymMoves.filter(\.usesBodyweight).map(\.key)
         XCTAssertEqual(keys, [.dip, .pull])
+        XCTAssertTrue(Tables.moves.filter { $0.group == .home }.allSatisfy(\.usesBodyweight))
     }
 
     func test六個宗門身分的名字照網頁版() {

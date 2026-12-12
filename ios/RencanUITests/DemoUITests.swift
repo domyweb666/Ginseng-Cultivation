@@ -134,7 +134,7 @@ final class DemoGongUITests: RencanUITestCase {
         shot("功法段-頂")
         // 往下捲時「境界｜功法」分段黏在頂上
         scrollDown()
-        seeText("十二門功法")
+        seeText("十九門功法")
         requireVisible(app.buttons.matching(identifier: "segment-境界"), "黏在頂上的分段")
         shot("功法段-往下捲分段黏頂")
 
@@ -169,9 +169,9 @@ final class DemoGongUITests: RencanUITestCase {
         XCTAssertTrue(isClosed, "按了「關閉」，單一功法頁沒有收回去")
     }
 
-    /// 沒練過的八門收成一張卡，名字寫在卡上；點了原地展開，看得到抱鼎樁那一格。
+    /// 沒練過的十五門收成一張卡，名字寫在卡上；點了原地展開，看得到抱鼎樁那一格。
     private func expandUntrained() {
-        let toggle = scrollAboveTabBar(idQuery("gong-untrained"), "「還沒練過的 8 門」那張卡")
+        let toggle = scrollAboveTabBar(idQuery("gong-untrained"), "「還沒練過的 15 門」那張卡")
         XCTAssertTrue(toggle.label.contains("抱鼎樁"), "收合卡上沒寫抱鼎樁：\(toggle.label)")
         toggle.tap()
         require(element(id: "move-card-frontSquat"), "展開後抱鼎樁那一格")

@@ -40,6 +40,13 @@ enum MoveChoice: String, AppEnum {
     case inclineBench
     case dip
     case curl
+    case pushUp
+    case sitUp
+    case airSquat
+    case lunge
+    case gluteBridge
+    case superman
+    case plank
 
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "功法"
 
@@ -64,6 +71,14 @@ enum MoveChoice: String, AppEnum {
             title: "雙槓撐體", subtitle: "撐柱式", synonyms: ["撐柱式", "雙槓"]
         ),
         .curl: DisplayRepresentation(title: "槓鈴彎舉", subtitle: "捧丹手", synonyms: ["捧丹手", "彎舉"]),
+        // 2026-12-12 居家七門。重量那一題說 0；棒式的「次數」說撐了幾秒。
+        .pushUp: DisplayRepresentation(title: "伏地挺身", subtitle: "伏虎式", synonyms: ["伏虎式"]),
+        .sitUp: DisplayRepresentation(title: "仰臥起坐", subtitle: "鯉躍式", synonyms: ["鯉躍式"]),
+        .airSquat: DisplayRepresentation(title: "徒手深蹲", subtitle: "蹲山樁", synonyms: ["蹲山樁"]),
+        .lunge: DisplayRepresentation(title: "弓箭步", subtitle: "弓步樁", synonyms: ["弓步樁"]),
+        .gluteBridge: DisplayRepresentation(title: "臀橋", subtitle: "拱月橋", synonyms: ["拱月橋"]),
+        .superman: DisplayRepresentation(title: "超人式", subtitle: "鵬展翅", synonyms: ["鵬展翅"]),
+        .plank: DisplayRepresentation(title: "棒式", subtitle: "鐵板橋", synonyms: ["鐵板橋"]),
     ]
     // swiftlint:enable trailing_comma
 

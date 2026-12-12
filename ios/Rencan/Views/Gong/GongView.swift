@@ -24,9 +24,9 @@ private enum Metrics {
 }
 
 /// 分析頁的功法段（2026-12-09 改版 A，畫板 gong-A、gong-A-scroll）：功法雷達、三格統計、
-/// 十二門功法（練過的攤開排兩欄，沒練過的收成一張卡）、最近修煉、等級怎麼算。
+/// 十九門功法（練過的攤開排兩欄，沒練過的收成一張卡）、最近修煉、等級怎麼算。
 /// 放在 AnalysisView 的 ScrollView 裡，所以自己不捲動。數字全部來自 Digest，這裡只排版。
-/// 一筆修煉都沒有時，三格是 0、十二門都收在「還沒練過」那張卡裡，「最近修煉」那格換成一句說明。
+/// 一筆修煉都沒有時，三格是 0、十九門都收在「還沒練過」那張卡裡，「最近修煉」那格換成一句說明。
 struct GongView: View {
     @Environment(AppFlow.self) private var flow
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -111,14 +111,14 @@ struct GongView: View {
             .foregroundStyle(Color.rencan.textSecondary)
     }
 
-    /// 十二門功法：練過的照腿推拉的順序攤開排兩欄，沒練過的收成最後一張卡（2026-12-09 改版 A：
+    /// 十九門功法：練過的照腿推拉居家的順序攤開排兩欄，沒練過的收成最後一張卡（2026-12-09 改版 A：
     /// 原本八張「未入門」一路排下去，練過的被擠散，整段捲很長）。
     private var moveCards: some View {
         let trained = digest.moveCards.filter(\.hasRecords)
         let untrained = digest.moveCards.filter { !$0.hasRecords }
         let lastDays = lastDayByMove
         return VStack(alignment: .leading, spacing: RencanLayout.itemSpacing) {
-            SectionTitle(text: "十二門功法")
+            SectionTitle(text: "十九門功法")
                 .padding(.horizontal, Metrics.titleInset)
             VStack(spacing: RencanLayout.groupSpacing) {
                 ForEach(rowStarts(of: trained), id: \.self) { start in
@@ -191,7 +191,7 @@ struct GongView: View {
         reduceMotion ? nil : .easeOut(duration: RencanLayout.fadeSeconds)
     }
 
-    /// 收合卡的上半：「還沒練過的 8 門」加箭頭；收著的時候底下列出名字。
+    /// 收合卡的上半：「還沒練過的 15 門」加箭頭；收著的時候底下列出名字。
     private func untrainedSummary(_ cards: [MoveCard]) -> some View {
         VStack(alignment: .leading, spacing: RencanLayout.itemSpacing) {
             HStack(spacing: RencanLayout.itemSpacing) {

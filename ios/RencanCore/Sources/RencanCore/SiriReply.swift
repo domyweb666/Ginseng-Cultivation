@@ -26,7 +26,10 @@ public enum SiriReply {
         }
         let levelName = Tables.levelNames[level]
         let levelText = judgement.isLevelUp ? "升到\(levelName)" : "這一組算\(levelName)"
-        return head + "\(strengthText(calc, move: move))，\(levelText)。"
+        guard let strength = strengthText(calc, move: move) else {
+            return head + "\(levelText)。"
+        }
+        return head + "\(strength)，\(levelText)。"
     }
 
     /// 沒記成時回的話。用 RencanError 那一句，絕不說已記下（PRD S24）。
@@ -68,14 +71,22 @@ public enum SiriReply {
 
     // MARK: 組句子
 
-    /// 「坐馬樁 100 公斤 5 下」；超過一組才講組數；引體向上寫「攀雲梯自重 8 下」。
+    /// 「坐馬樁 100 公斤 5 下」；超過一組才講組數；引體向上寫「攀雲梯自重 8 下」；
+    /// 居家不講重量：「伏虎式 30 下」「鐵板橋 60 秒」。
     private static func recordText(move: Move, kg: Double, reps: Int, sets: Int) -> String {
-        var load = " \(kgText(kg)) 公斤"
-        if move.usesBodyweight {
-            load = kg == 0 ? "自重" : "自重加 \(kgText(kg)) 公斤"
-        }
         let setsText = sets > 1 ? " \(sets) 組" : ""
-        return "\(move.artName)\(load) \(reps) 下\(setsText)"
+        switch move.unit {
+        case .reps:
+            return "\(move.artName) \(reps) 下\(setsText)"
+        case .seconds:
+            return "\(move.artName) \(reps) 秒\(setsText)"
+        case .load:
+            var load = " \(kgText(kg)) 公斤"
+            if move.usesBodyweight {
+                load = kg == 0 ? "自重" : "自重加 \(kgText(kg)) 公斤"
+            }
+            return "\(move.artName)\(load) \(reps) 下\(setsText)"
+        }
     }
 
     /// 公斤數：整數不寫小數點，62.5 這種寫一位（跟 app 清單的寫法一樣）。
@@ -106,8 +117,10 @@ public enum SiriReply {
         }
     }
 
-    /// 引體向上講幾倍體重（1RM 含自己的體重，唸出來等於報體重），其他講估計 1RM。
-    private static func strengthText(_ calc: LiftCalc, move: Move) -> String {
+    /// 引體向上講幾倍體重（1RM 含自己的體重，唸出來等於報體重），其他講估計 1RM；
+    /// 居家回 nil：前面已經講過做了幾下、撐了幾秒，沒有公斤可講。
+    private static func strengthText(_ calc: LiftCalc, move: Move) -> String? {
+        guard move.unit == .load else { return nil }
         if move.usesBodyweight {
             return "相當於 \(Formulas.fmt(calc.ratio, digits: 2)) 倍體重的拉力"
         }

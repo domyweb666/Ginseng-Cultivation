@@ -82,7 +82,9 @@ struct GongRulesCard: View {
         let divisor = Formulas.fmt(Tables.epleyRepsDivisor, digits: 0)
         let method = "用你那組的重量和次數估算單次最大重量"
         let formula = "（1RM = 重量 ×（1 + 次數 ÷ \(divisor)）），"
-        return method + formula + "再除以當天體重。引體向上、雙槓撐體把自身體重算進去。"
+        let bodyweight = "再除以當天體重。引體向上、雙槓撐體把自身體重算進去。"
+        // 2026-12-12 加的居家七門：徒手只看次數，棒式看秒數（Formulas.strength）。
+        return method + formula + bodyweight + "居家功法只看一組做幾下，棒式看撐幾秒。"
     }
 
     /// 六個等級與門檻的來歷。男性那句 2026-11-23 改掉（網頁版寫「參考一般成年男性的力量標準」，
@@ -92,6 +94,7 @@ struct GongRulesCard: View {
         guard sex == .female else { return ladder + "。門檻是 app 訂的遊戲設定。" }
         let lower = "。女性的門檻另外訂：深蹲、前蹲、硬舉、羅馬尼亞硬舉是男性的七成，"
         let upper = "臥推、上斜臥推、肩推、划船、彎舉是六成，臀推跟男性一樣，"
-        return ladder + lower + upper + "引體向上、雙槓撐體自重做得到一下就算入門。"
+        let bodyweight = "引體向上、雙槓撐體自重做得到一下就算入門，"
+        return ladder + lower + upper + bodyweight + "居家七門照女性的次數另訂。"
     }
 }
