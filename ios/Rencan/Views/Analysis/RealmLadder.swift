@@ -10,8 +10,8 @@ private enum Metrics {
     static let nameWidth: CGFloat = 44
 }
 
-/// 天梯：大境界由高到低排，每列右邊寫到那一境要多少修為，現在那一列鋪底色並寫「你在這裡・後期」。
-/// 修為門檻男女同一張表（Tables.stageThresholds），所以不用看性別。
+/// 天梯：大境界由高到低排，每列寫境界名和一句說明，現在那一列鋪底色並寫「你在這裡・後期」。
+/// 2026-12-13 多米說右邊的「修為 800」看不懂，拿掉，不寫數字。
 struct RealmLadder: View {
     let standing: RealmStanding
 
@@ -38,7 +38,6 @@ struct RealmLadder: View {
         let realm = Tables.realms[index]
         let note = isCurrent ? "你在這裡・" + Tables.stages[standing.stageIndex] : realm.summary
         let tone = isCurrent ? Color.rencan.strong : Color.rencan.textSecondary
-        let required = requiredText(index)
         return HStack(spacing: RencanLayout.groupSpacing) {
             Text(realm.name)
                 .font(RencanType.termBody)
@@ -48,9 +47,6 @@ struct RealmLadder: View {
                 .font(isCurrent ? RencanType.footnote.weight(.semibold) : RencanType.footnote)
                 .foregroundStyle(tone)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Text(required)
-                .font(RencanType.footnote)
-                .foregroundStyle(tone)
         }
         .padding(.horizontal, RencanLayout.itemSpacing)
         .frame(minHeight: RencanLayout.tapTarget)
@@ -61,13 +57,6 @@ struct RealmLadder: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(realm.name)，\(note)，\(required)")
-    }
-
-    /// 到這一境要多少修為：那一境初期的門檻，例如「修為 800」。表對不上時留白，不亂寫數字。
-    private func requiredText(_ index: Int) -> String {
-        let position = index * Tables.stages.count
-        guard Tables.stageThresholds.indices.contains(position) else { return "" }
-        return "修為 " + String(Tables.stageThresholds[position])
+        .accessibilityLabel("\(realm.name)，\(note)")
     }
 }

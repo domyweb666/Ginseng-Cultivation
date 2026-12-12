@@ -11,11 +11,14 @@ private enum Metrics {
     static let rowVerticalPadding: CGFloat = 10
 }
 
-/// 突破紀錄：每個第一次到達的期別一列，新的在上，右邊是那天的修為。哪幾筆算突破由規則引擎決定
-/// （digest.breakthroughs）。一筆都沒有時整塊不顯示。
+/// 突破紀錄：每個第一次到達的期別一列，新的在上，右邊是那天看得到的 FFMI（那天或之前最近一次量測）；
+/// 那天之前沒量過就不寫。2026-12-13 多米說「修為 115」看不懂，改回以前寫 FFMI 的樣子，境界還是照修為算。
+/// 哪幾筆算突破由規則引擎決定（digest.breakthroughs）。一筆都沒有時整塊不顯示。
 struct BreakthroughList: View {
-    let breakthroughs: [Breakthrough]
-    let today: String
+    let digest: Digest
+
+    private var breakthroughs: [Breakthrough] { digest.breakthroughs }
+    private var today: String { digest.today }
 
     var body: some View {
         if !breakthroughs.isEmpty {
@@ -54,9 +57,11 @@ struct BreakthroughList: View {
                     .foregroundStyle(Color.rencan.textSecondary)
             }
             Spacer(minLength: 0)
-            Text("修為 " + String(record.points))
-                .font(RencanType.subheadline)
-                .foregroundStyle(Color.rencan.textSecondary)
+            if let ffmi = digest.ffmi(onOrBefore: record.date) {
+                Text("FFMI " + Formulas.fmt(ffmi, digits: 1))
+                    .font(RencanType.subheadline)
+                    .foregroundStyle(Color.rencan.textSecondary)
+            }
         }
         .padding(.vertical, Metrics.rowVerticalPadding)
         .frame(minHeight: Metrics.rowHeight)

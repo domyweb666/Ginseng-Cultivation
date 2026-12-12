@@ -13,7 +13,7 @@ extension RencanUITestCase {
     }
 }
 
-/// 境界頁，加上分析頁的境界段從頭捲到尾：宗門卡、修為來源、FFMI 走勢、突破紀錄、天梯、境界怎麼算。
+/// 境界頁，加上分析頁的境界段從頭捲到尾：宗門卡、FFMI 走勢、突破紀錄、天梯、境界怎麼算。
 final class DemoRealmUITests: RencanUITestCase {
     func test示範資料境界頁與分析境界段() {
         launch(["-rencanSeed", "demo"])
@@ -109,7 +109,6 @@ final class DemoRealmUITests: RencanUITestCase {
     /// 境界段四塊都在。這一段不是懶載入，捲到哪裡都找得到，所以放在截完圖之後才查。
     private func checkRealmSection() {
         require(textContaining("再修煉 15 天，升內門弟子"), "宗門卡的下一步")
-        waitForText("修為來源")
         waitForText("FFMI 走勢")
         waitForText("突破紀錄")
         require(anyElements(containing: "・開始修煉").firstMatch, "突破紀錄的第一筆")

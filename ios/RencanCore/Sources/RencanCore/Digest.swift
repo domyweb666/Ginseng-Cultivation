@@ -181,6 +181,12 @@ public struct Digest: Equatable {
         return Formulas.moveLevel(move: calc.move, ratio: calc.ratio, sex: sex)
     }
 
+    /// 某一天看得到的 FFMI：那天或之前最近一次量測的（分析頁突破紀錄右邊寫這個，2026-12-13 多米說
+    /// 「修為」看不懂）。那天之前沒量過、或沒填身高與性別時為 nil。日期是 yyyy-MM-dd，字串比大小就是比先後。
+    public func ffmi(onOrBefore date: String) -> Double? {
+        ffmiHistory.last { $0.date <= date }?.ffmi
+    }
+
     /// 某一天能用的體重（記一筆表單用它做預覽與體重快照）。
     public func bodyweight(on date: String) -> Double? {
         Formulas.bwAt(date: date, byDate: measurementsByDate)
