@@ -258,6 +258,25 @@ enum RencanPortrait {
 // MARK: 成就（2026-12-10 加在檔尾）
 
 extension RencanPalette {
+    // 成就頁、入口卡、詳情、橫幅的深色底（2026-12-13 照豆鍵的成就畫面：深色底、奶油字、金色）。
+    // 深淺色同一個值；豆鍵是深綠，這裡換成人蔘修煉的深棕。金色用慶祝畫面的亮金（bright／onBright）。
+    /// 深棕漸層的上、下
+    var achievementTop: Color { Color("AchievementTop") }
+    var achievementBottom: Color { Color("AchievementBottom") }
+    var achievementBackground: LinearGradient {
+        LinearGradient(
+            colors: [achievementTop, achievementBottom], startPoint: .top, endPoint: .bottom
+        )
+    }
+    /// 深色底上的奶油色字；次要、裝飾用同一色調淡
+    var achievementCream: Color { Color("AchievementCream") }
+    var achievementCreamSecondary: Color { achievementCream.opacity(0.66) }
+    var achievementCreamTertiary: Color { achievementCream.opacity(0.44) }
+    /// 深色底上的格子、分隔線、進度環的底
+    var achievementCard: Color { achievementCream.opacity(0.08) }
+    var achievementSeparator: Color { achievementCream.opacity(0.14) }
+    var achievementRingTrack: Color { achievementCream.opacity(0.18) }
+
     /// 成就五類的主題色，印章的底色。深淺色同一個值，白字在上面的對比都在 4.5 以上。
     /// 修煉用紅印章、境界與宗門用修煉卡的深棕；功法、體魄、秘密三個是另外加的顏色集，
     /// 色碼照舊境界色票的橄欖綠、靛藍、灰紫，另外取名是因為那套色票之後會跟著新立繪換。

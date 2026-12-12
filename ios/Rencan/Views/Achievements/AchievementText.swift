@@ -12,6 +12,11 @@ enum AchievementText {
     static let secretCondition = "先不說。碰到了就知道。"
     /// 秘密沒拿到時印章上的字。
     static let secretGlyph = "？"
+    /// 詳情頁（照豆鍵）：沒拿到的膠囊、拖著轉的提示、關閉鈕。
+    static let notYet = "還沒拿到"
+    static let hintEarned = "拖著轉轉看，光會跟著走"
+    static let hintLocked = "還沒拿到，也可以拿起來轉"
+    static let close = "關閉"
 
     /// 「已拿到 5／30 張」
     static func score(_ report: AchievementReport) -> String {
@@ -49,6 +54,20 @@ enum AchievementText {
         return "拿到成就：" + only.achievement.name
     }
 
+    /// 入口卡小卡下面那一行：「12/9 拿到」「走了 40%」，秘密沒拿到的寫「還沒拿到」。
+    static func shortLine(_ status: AchievementStatus, today: String) -> String {
+        if let earnedOn = status.earnedOn {
+            return DayStamp.short(earnedOn, today: today) + " 拿到"
+        }
+        return hidesSecret(status) ? notYet : "走了 \(percent(status))%"
+    }
+
+    /// 詳情上面膠囊裡的字：拿到那天、走了幾成，秘密沒拿到的寫「還沒拿到」。
+    static func pill(_ status: AchievementStatus, today: String) -> String {
+        let line = progressLine(status, today: today)
+        return line.isEmpty ? notYet : line
+    }
+
     private static func hidesSecret(_ status: AchievementStatus) -> Bool {
         status.achievement.isSecret && !status.isEarned
     }
@@ -56,7 +75,7 @@ enum AchievementText {
     private static let percentScale: Double = 100
 
     /// 進度的百分比，無條件捨去：還沒到就不會寫成 100。
-    private static func percent(_ status: AchievementStatus) -> Int {
+    static func percent(_ status: AchievementStatus) -> Int {
         Int((status.progress * percentScale).rounded(.down))
     }
 }

@@ -1,29 +1,33 @@
 import RencanCore
 import SwiftUI
-import VeggieKit
 
 /// 這一張卡自己的版面常數。
 private enum Metrics {
-    /// 區塊標題比卡片邊再縮進一點、卡片的左右內距（跟設定頁其他區一樣）
-    static let titleInset: CGFloat = 4
-    static let cardInset: CGFloat = 16
-    /// 橫排小印章的大小、一格的寬
-    static let sealSize: CGFloat = 52
-    static let itemWidth: CGFloat = 72
+    /// 卡片標題列、最下面那列的左右內距
+    static let cardInset: CGFloat = 18
+    /// 橫排小卡：寬、貼紙大小、圓角、內距
+    static let itemWidth: CGFloat = 128
+    static let stickerSize: CGFloat = 88
+    static let itemCornerRadius: CGFloat = 16
+    static let itemHorizontalPadding: CGFloat = 6
+    static let itemTopPadding: CGFloat = 8
+    static let itemBottomPadding: CGFloat = 10
+    static let itemSpacing: CGFloat = 2
     /// 橫排最多放幾張
     static let highlightLimit = 6
-    /// 「新」往右上推出印章多少（2026-12-10 CI 截圖：貼著右上角時蓋到印章的字，像「鈞」只剩一半）。
-    /// 一格比印章寬 20，右邊有 10 的空可以推出去。
-    static let newTagOutset: CGFloat = 10
+    /// 分隔線
+    static let hairline: CGFloat = 1
 }
 
-/// 設定頁最上面的成就入口（2026-12-10，照豆鍵的入口 A）：標題與拿到幾張，
-/// 一排橫滑的小印章（最近拿到的、走得最遠的），最下面一列「所有成就 ›」。
-/// 點一張小印章看那張的詳情，點最下面那列看全部。
+/// 設定頁最上面的成就入口（2026-12-13 照豆鍵的入口 A）：深棕卡，標題與拿到幾張，
+/// 一排橫滑的小貼紙卡（最近拿到的、走得最遠的），每張寫拿到那天或走了幾成，最下面一列「所有成就 ›」。
+/// 點一張小卡看那張的詳情，點最下面那列看全部。
 struct AchievementsEntryCard: View {
     @Environment(AppFlow.self) private var flow
     @Environment(StoreService.self) private var store
     @Environment(AchievementCenter.self) private var achievements
+    @ScaledMetric(relativeTo: .body) private var itemWidth = Metrics.itemWidth
+    @ScaledMetric(relativeTo: .body) private var stickerSize = Metrics.stickerSize
     let digest: Digest
 
     var body: some View {
@@ -43,65 +47,81 @@ struct AchievementsEntryCard: View {
     }
 
     private func card(_ report: AchievementReport) -> some View {
-        VStack(alignment: .leading, spacing: RencanLayout.itemSpacing) {
-            HStack(alignment: .firstTextBaseline) {
-                SectionTitle(text: AchievementText.title)
-                Spacer()
-                Text(AchievementText.score(report))
-                    .font(RencanType.subheadline)
-                    .foregroundStyle(Color.rencan.textSecondary)
-            }
-            .padding(.horizontal, Metrics.titleInset)
-            VStack(alignment: .leading, spacing: 0) {
-                strip(report)
-                RowDivider()
-                seeAllRow
-            }
-            .padding(.horizontal, Metrics.cardInset)
-            .background(
-                Color.rencan.surface,
-                in: RoundedRectangle(cornerRadius: RencanLayout.cardCornerRadius)
-            )
+        let shape = RoundedRectangle(cornerRadius: RencanLayout.cardCornerRadius)
+        return VStack(alignment: .leading, spacing: 0) {
+            header(report)
+            strip(report)
+            Rectangle()
+                .fill(Color.rencan.achievementSeparator)
+                .frame(height: Metrics.hairline)
+            seeAllRow
         }
+        .background(Color.rencan.achievementBackground, in: shape)
+        .clipShape(shape)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("achievements-entry")
     }
 
+    private func header(_ report: AchievementReport) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(AchievementText.title)
+                .font(RencanType.term)
+                .foregroundStyle(Color.rencan.achievementCream)
+                .accessibilityAddTraits(.isHeader)
+            Spacer()
+            Text(AchievementText.score(report))
+                .font(RencanType.subheadline)
+                .foregroundStyle(Color.rencan.achievementCreamSecondary)
+        }
+        .padding(.horizontal, Metrics.cardInset)
+        .padding(.top, RencanLayout.groupSpacing + RencanLayout.barGap)
+    }
+
     private func strip(_ report: AchievementReport) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(alignment: .top, spacing: RencanLayout.groupSpacing) {
+            HStack(alignment: .top, spacing: RencanLayout.itemSpacing + RencanLayout.barGap) {
                 ForEach(report.highlights(limit: Metrics.highlightLimit)) { status in
                     item(status)
                 }
             }
+            .padding(.horizontal, Metrics.cardInset - RencanLayout.barGap)
             .padding(.vertical, RencanLayout.groupSpacing)
         }
     }
 
-    /// 一格：小印章、名稱。剛拿到還沒看過的右上角掛「新」。
+    /// 一張小卡：貼紙、名稱、拿到那天或走了幾成。剛拿到還沒看過的右上角掛「新」。
     private func item(_ status: AchievementStatus) -> some View {
         let isNew = achievements.isNew(status)
+        let shape = RoundedRectangle(cornerRadius: Metrics.itemCornerRadius)
         return Button {
             flow.sheet = .achievement(status.achievement.code)
         } label: {
-            VStack(spacing: RencanLayout.barGap) {
-                AchievementSeal(status: status, size: Metrics.sealSize)
-                    .overlay(alignment: .topTrailing) {
-                        if isNew {
-                            AchievementNewTag()
-                                .offset(x: Metrics.newTagOutset, y: -Metrics.newTagOutset)
-                        }
-                    }
+            VStack(spacing: Metrics.itemSpacing) {
+                AchievementSeal(status: status, size: stickerSize)
                 Text(AchievementText.shownName(status))
-                    .font(RencanType.caption)
-                    .foregroundStyle(Color.rencan.textPrimary)
+                    .font(RencanType.termBody)
+                    .foregroundStyle(Color.rencan.achievementCream)
                     .lineLimit(1)
                     .minimumScaleFactor(RencanLayout.minimumTextScale)
+                Text(AchievementText.shortLine(status, today: digest.today))
+                    .font(RencanType.footnote)
+                    .foregroundStyle(Color.rencan.achievementCreamSecondary)
             }
-            .frame(width: Metrics.itemWidth)
-            .contentShape(Rectangle())
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, Metrics.itemHorizontalPadding)
+            .padding(.top, Metrics.itemTopPadding)
+            .padding(.bottom, Metrics.itemBottomPadding)
+            .frame(width: itemWidth)
+            .background(Color.rencan.achievementCard, in: shape)
+            .overlay(alignment: .topTrailing) {
+                if isNew {
+                    AchievementNewTag()
+                        .padding(RencanLayout.barGap)
+                }
+            }
+            .contentShape(shape)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(AchievementPressStyle())
         .accessibilityLabel(AchievementText.spoken(status, today: digest.today, isNew: isNew))
         .accessibilityIdentifier("achievement-" + status.achievement.code)
     }
@@ -110,7 +130,23 @@ struct AchievementsEntryCard: View {
         Button {
             flow.sheet = .achievements
         } label: {
-            VeggieRow(icon: "seal", title: AchievementText.seeAll, accessory: .push)
+            HStack(spacing: RencanLayout.groupSpacing) {
+                Image(systemName: "seal")
+                    .font(RencanType.body)
+                    .foregroundStyle(Color.rencan.bright)
+                    .accessibilityHidden(true)
+                Text(AchievementText.seeAll)
+                    .font(RencanType.body)
+                    .foregroundStyle(Color.rencan.achievementCream)
+                Spacer(minLength: RencanLayout.itemSpacing)
+                Image(systemName: "chevron.right")
+                    .font(RencanType.footnote.weight(.semibold))
+                    .foregroundStyle(Color.rencan.achievementCreamTertiary)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, Metrics.cardInset)
+            .frame(minHeight: RencanLayout.rowHeight)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("achievements-all")
