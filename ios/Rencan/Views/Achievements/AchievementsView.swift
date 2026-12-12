@@ -93,7 +93,6 @@ struct AchievementsView: View {
         } label: {
             VStack(spacing: RencanLayout.itemSpacing) {
                 AchievementSeal(status: status, size: Metrics.sealSize)
-                    .stickerIdleFloat(isActive: status.isEarned, seed: status.achievement.code)
                 Text(AchievementText.shownName(status))
                     .font(RencanType.termBody)
                     .foregroundStyle(Color.rencan.textPrimary)

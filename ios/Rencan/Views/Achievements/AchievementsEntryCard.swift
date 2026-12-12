@@ -86,7 +86,6 @@ struct AchievementsEntryCard: View {
         } label: {
             VStack(spacing: RencanLayout.barGap) {
                 AchievementSeal(status: status, size: Metrics.sealSize)
-                    .stickerIdleFloat(isActive: status.isEarned, seed: status.achievement.code)
                     .overlay(alignment: .topTrailing) {
                         if isNew {
                             AchievementNewTag()

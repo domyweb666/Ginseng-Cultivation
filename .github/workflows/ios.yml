@@ -27,7 +27,7 @@ env:
   # 小工具 extension 自己的 App ID 與描述檔（組塊 G）
   WIDGET_BUNDLE_ID: org.domyweb.rencan.widget
   WIDGET_PROFILE_NAME: Rencan Widget CI App Store
-  TESTFLIGHT_NOTES: "這一版照多米 12 月的清單改：境界碑不再寫修為總數，只留境界、期別與這一期走了幾成（數字在分析頁）；人蔘精影片放慢到 0.6 倍速；App 圖示換成人蔘精；成就貼紙會動了，拿到的會輕輕浮，點開會彈出、閃光，點一下會跳。請幫忙看：影片的速度、新圖示、成就的動態會不會太多。"
+  TESTFLIGHT_NOTES: "這一版改兩件事：境界碑不再寫修為總數，只留境界、期別與這一期走了幾成（修為的數字在分析頁）；人蔘精影片放慢到 0.6 倍速。請幫忙看：境界碑少了修為數字會不會不習慣、影片速度合不合適、會不會一頓一頓。"
 
 jobs:
   core-tests:

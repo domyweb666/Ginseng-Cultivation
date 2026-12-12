@@ -45,7 +45,6 @@ struct AchievementBanner: View {
             HStack(spacing: RencanLayout.groupSpacing) {
                 if let first = content.statuses.first {
                     AchievementSeal(status: first, size: Metrics.sealSize)
-                        .stickerBannerPop()
                 }
                 Text(title)
                     .font(RencanType.callout)

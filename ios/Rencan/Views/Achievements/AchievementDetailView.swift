@@ -74,7 +74,6 @@ struct AchievementDetailView: View {
     private func detail(_ status: AchievementStatus) -> some View {
         VStack(spacing: Metrics.blockSpacing) {
             AchievementSeal(status: status, size: Metrics.sealSize)
-                .stickerShowcase(isEarned: status.isEarned, seed: status.achievement.code)
             VStack(spacing: Metrics.lineSpacing) {
                 Text(AchievementText.shownName(status))
                     .font(RencanType.realmName)
