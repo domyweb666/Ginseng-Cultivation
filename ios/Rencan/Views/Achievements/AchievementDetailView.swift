@@ -129,7 +129,7 @@ struct AchievementDetailView: View {
                 Color.rencan.achievementCream.opacity(
                     status.isEarned ? Metrics.glowEarned : Metrics.glowLocked
                 ),
-                Color.rencan.achievementCream.opacity(0),
+                Color.rencan.achievementCream.opacity(0)
             ],
             center: Metrics.glowCenter, startRadius: 0, endRadius: Metrics.glowRadius
         )
@@ -180,7 +180,7 @@ struct AchievementDetailView: View {
                 .init(color: white.opacity(0), location: 0.4),
                 .init(color: white.opacity(0.5), location: 0.485),
                 .init(color: white.opacity(0.12), location: 0.51),
-                .init(color: white.opacity(0), location: 0.58),
+                .init(color: white.opacity(0), location: 0.58)
             ],
             startPoint: UnitPoint(x: center - 1.36, y: -0.13),
             endPoint: UnitPoint(x: center + 1.36, y: 1.13)

@@ -51,7 +51,7 @@ final class DigestRealmTests: XCTestCase {
         let result = try digest(
             [
                 weighing(70.4, bodyFat: 14.2, on: "2026-03-05"),
-                weighing(72, bodyFat: 14, on: "2026-03-09"),
+                weighing(72, bodyFat: 14, on: "2026-03-09")
             ],
             fiveLifts()
         )
