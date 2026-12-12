@@ -19,6 +19,16 @@ public enum Sex: String, CaseIterable {
         }
     }
 
+    /// 天梯上六境的 FFMI 參考範圍的五個切點（Tables.maleRealmReferenceFFMI）。
+    public var realmReferenceFFMI: [Double] {
+        switch self {
+        case .male:
+            return Tables.maleRealmReferenceFFMI
+        case .female:
+            return Tables.femaleRealmReferenceFFMI
+        }
+    }
+
     /// 算體魄查的參考表（Formulas.physiqueShare）。
     public var physiqueReference: [PhysiqueReferencePoint] {
         switch self {

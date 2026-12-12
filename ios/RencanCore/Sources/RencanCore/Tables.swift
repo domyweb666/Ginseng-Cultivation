@@ -144,6 +144,12 @@ public enum Tables {
     private static func point(_ ffmi: Double, _ share: Double) -> PhysiqueReferencePoint {
         PhysiqueReferencePoint(ffmi: ffmi, share: share)
     }
+    /// 天梯右邊寫的 FFMI 參考範圍（2026-12-13 多米要天梯寫回 FFMI，像以前七境那樣）。
+    /// 五個切點把六境分開：築基在第一個以下、飛升在最後一個以上。只是參考，境界照修為算。
+    /// 男性照舊七境表（築基到化神的數字不變，大乘拿掉）；女性是同樣贏過幾成有在練的人
+    /// （照上面兩張參考表換算）時的 FFMI，進到小數一位。
+    public static let maleRealmReferenceFFMI = [19.5, 21, 22.5, 24, 25.5]
+    public static let femaleRealmReferenceFFMI = [15.8, 17.1, 18.3, 19.8, 21.4]
     /// 體魄看最近幾次量測的平均、最多往回看幾天（2026-11-25 多米定，規則在 RealmAverage.swift）。
     public static let realmAverageCount = 3
     public static let realmAverageWindowDays = 90
