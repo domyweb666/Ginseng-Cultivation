@@ -198,7 +198,8 @@ public struct Digest: Equatable {
             sex: sex
         )
         let count = countToNextLevel(
-            move: move, level: level, kg: kg, reps: reps, bodyweightKg: bodyweightKg, sex: sex
+            move: move, target: nextThreshold(move: move, level: level, sex: sex), kg: kg,
+            reps: reps, bodyweightKg: bodyweightKg
         )
         return LiftPreview(
             estimatedOneRepMaxKg: found.estimatedKg, ratio: found.ratio, level: level,
@@ -282,8 +283,8 @@ public struct Digest: Equatable {
                 bodyweightKg: best.bodyweightKg, sex: sex
             )
             count = countToNextLevel(
-                move: move, level: level, kg: best.lift.kg, reps: best.lift.reps,
-                bodyweightKg: best.bodyweightKg, sex: sex
+                move: move, target: nextThreshold(move: move, level: level, sex: sex),
+                kg: best.lift.kg, reps: best.lift.reps, bodyweightKg: best.bodyweightKg
             )
         }
         // 居家功法的走勢畫次數（棒式是秒數），槓鈴功法畫估計 1RM。
@@ -298,21 +299,24 @@ public struct Digest: Equatable {
 
     /// 居家功法下一階還要多做幾下（棒式幾秒）：從這一組的次數往上找，第一個比值過門檻的就是。
     /// 用 Formulas.strength 一下一下試，不另寫反推公式，跟算等級的是同一個算式。
+    /// target 是下一階的門檻；已到化境是 nil。
     private static func countToNextLevel(
-        move: Move, level: Int, kg: Double, reps: Int, bodyweightKg: Double, sex: Sex
+        move: Move, target: Double?, kg: Double, reps: Int, bodyweightKg: Double
     ) -> Int? {
-        let thresholds = move.thresholds(for: sex)
         let range = move.countRange
-        guard move.unit != .load, level < thresholds.count, reps < range.upperBound else {
-            return nil
-        }
-        let target = thresholds[level]
+        guard move.unit != .load, let target, reps < range.upperBound else { return nil }
         let reached = (reps...range.upperBound).first { candidate in
             Formulas.strength(
                 move: move, kg: kg, reps: candidate, bodyweightKg: bodyweightKg
             ).ratio >= target
         }
         return reached.map { $0 - reps }
+    }
+
+    /// 下一階的門檻；已到化境回 nil。
+    private static func nextThreshold(move: Move, level: Int, sex: Sex) -> Double? {
+        let thresholds = move.thresholds(for: sex)
+        return level < thresholds.count ? thresholds[level] : nil
     }
 
     private static func kgToNextLevel(
