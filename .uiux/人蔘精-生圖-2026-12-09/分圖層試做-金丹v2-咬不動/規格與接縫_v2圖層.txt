@@ -1,0 +1,14 @@
+項目	v3 realm1	v4 realm1（新圖層）	一樣？
+codec	hevc	hevc	一樣
+profile	Main	Main	一樣
+tag	hvc1	hvc1	一樣
+size	1008x1260	1008x1260	一樣
+pix_fmt	yuv420p	yuv420p	一樣
+fps	24/1	24/1	一樣
+frames	96	96	一樣
+duration	4.0	4.0	一樣
+audio	0	0	一樣
+faststart	True	True	一樣
+MB	1.45	1.58	（大小不比）
+成品相鄰差 0.13~12.18，成品末格接首格 10.68
+來源相鄰差 0.13~12.26，來源第 95 格接第 96 格（接縫） 10.24

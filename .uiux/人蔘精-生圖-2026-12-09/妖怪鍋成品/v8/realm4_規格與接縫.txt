@@ -1,0 +1,4 @@
+v6 realm4: {"codec": "hevc", "profile": "Main", "tag": "hvc1", "size": "1008x1260", "pix": "yuv420p", "fps": "24/1", "frames": 72, "dur": 3.0, "audio": 0, "faststart": true, "mb": 3.04}
+v8 realm4: {"codec": "hevc", "profile": "Main", "tag": "hvc1", "size": "1008x1260", "pix": "yuv420p", "fps": "24/1", "frames": 72, "dur": 3.0, "audio": 0, "faststart": true, "mb": 3.04}
+規格不同的欄位：無
+成品相鄰差=3.64~20.10 成品末格接首格=8.31 ｜ 來源相鄰差=3.72~20.20 來源接縫（第 71 格接第 72 格）=7.50 OK

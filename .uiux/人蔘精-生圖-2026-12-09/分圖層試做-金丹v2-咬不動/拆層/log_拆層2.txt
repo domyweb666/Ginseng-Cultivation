@@ -1,0 +1,1 @@
+拿到圖數 2 用量 {"total_tokens": 14556, "total_input_tokens": 1378, "input_tokens_by_modality": [{"modality": "text", "tokens": 258}, {"modality": "image", "tokens": 1120}], "total_cached_tokens": 0, "total_output_tokens": 5269, "output_tokens_by_modality": [{"modality": "image", "tokens": 3360}], "total_tool_use_tokens": 0, "total_thought_tokens": 7909, "initial_input_tokens": 1378}

@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>功法排法選項</title>
+<style>
+  :root {
+    --canvas: #F5F1E9; --surface: #FFFFFF; --soft: #EEE7D9; --accent: #8B6A1E;
+    --on-accent: #FFFFFF; --text: #222; --text2: #8A8478; --line: #E3DCCD; --hint: #FBF6EA;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #E9E4DA; color: var(--text);
+    font-family: -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
+  header { max-width: 1180px; margin: 0 auto; padding: 28px 16px 8px; }
+  h1 { font-size: 24px; margin: 0 0 6px; }
+  header p { margin: 4px 0; color: #555; line-height: 1.6; }
+  .grid { max-width: 1180px; margin: 0 auto; padding: 16px; display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px; }
+  .opt { background: #fff; border-radius: 18px; padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .opt.rec { outline: 3px solid var(--accent); }
+  .tag { display: inline-block; font-weight: 700; background: var(--accent); color: #fff;
+    border-radius: 8px; padding: 2px 10px; margin-right: 6px; }
+  .rec-badge { font-size: 13px; color: var(--accent); font-weight: 700; }
+  .opt h2 { font-size: 18px; margin: 0 0 4px; }
+  .pros { font-size: 14px; color: #555; line-height: 1.6; margin: 6px 0 12px; }
+  .pros b { color: #333; }
+  /* 手機畫面 */
+  .phone { background: var(--canvas); border-radius: 22px; padding: 14px 12px 16px; width: 100%; max-width: 330px; margin: 0 auto; }
+  .bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .bar .cancel { background: var(--soft); color: var(--accent); border-radius: 14px; padding: 6px 12px; font-size: 15px; }
+  .bar .title { font-weight: 700; font-size: 16px; }
+  .bar .sp { width: 52px; }
+  .label { color: var(--text2); font-size: 13px; margin: 2px 0 6px; }
+  .weight { background: var(--surface); border-radius: 16px; padding: 10px 14px; margin-top: 12px;
+    display: flex; align-items: center; justify-content: space-between; }
+  .weight .num { font-size: 28px; font-weight: 800; }
+  .weight .num small { font-size: 14px; color: var(--text2); font-weight: 400; }
+  .round { width: 34px; height: 34px; border-radius: 50%; background: var(--soft);
+    display: grid; place-items: center; font-size: 20px; }
+  button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+
+  /* A：現在 */
+  .a-row { display: grid; grid-template-columns: 22px repeat(4, 1fr); gap: 5px; margin-bottom: 5px; align-items: center; }
+  .a-row .g { font-size: 14px; color: #555; }
+  .a-chip { background: var(--surface); border-radius: 10px; padding: 5px 2px; text-align: center; line-height: 1.2; }
+  .a-chip .n { font-size: 15px; } .a-chip .e { font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .a-chip.on { background: var(--accent); color: var(--on-accent); }
+
+  /* B：分頁＋一排 */
+  .seg { display: flex; background: var(--soft); border-radius: 12px; padding: 3px; margin-bottom: 8px; }
+  .seg button { flex: 1; padding: 6px 0; border-radius: 9px; font-size: 15px; color: #555; }
+  .seg button.on { background: var(--surface); color: var(--text); font-weight: 700; box-shadow: 0 1px 2px rgba(0,0,0,.1); }
+  .b-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .b-chip { background: var(--surface); border-radius: 12px; padding: 8px 10px; text-align: left; }
+  .b-chip .n { font-size: 16px; font-weight: 600; } .b-chip .e { font-size: 12px; color: var(--text2); }
+  .b-chip.on { background: var(--accent); color: var(--on-accent); } .b-chip.on .e { color: #F1E6CC; }
+
+  /* C：只寫功法名 */
+  .c-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  .c-chip { background: var(--surface); border-radius: 10px; padding: 8px 0; font-size: 15px; text-align: center; }
+  .c-chip.on { background: var(--accent); color: var(--on-accent); font-weight: 700; }
+  .c-gap { grid-column: 1 / -1; height: 3px; }
+  .c-cap { margin-top: 8px; font-size: 14px; color: var(--text2); text-align: center; }
+  .c-cap b { color: var(--accent); }
+
+  /* D：收成一列 */
+  .d-row { background: var(--surface); border-radius: 16px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; width: 100%; }
+  .d-row .n { font-size: 18px; font-weight: 700; } .d-row .e { color: var(--text2); font-size: 14px; margin-left: 6px; }
+  .d-row .chev { color: var(--text2); font-size: 18px; }
+  .d-sheet { margin-top: 8px; background: var(--surface); border-radius: 16px; padding: 6px 14px; display: none; }
+  .d-sheet.show { display: block; }
+  .d-sheet .gh { font-size: 12px; color: var(--text2); margin: 8px 0 2px; }
+  .d-sheet button { display: flex; justify-content: space-between; width: 100%; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .d-sheet button span { color: var(--text2); font-size: 13px; }
+  .d-sheet button.on { color: var(--accent); font-weight: 700; }
+
+  /* E：最近練的 */
+  .e-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .e-more { margin-top: 8px; text-align: center; color: var(--accent); font-size: 15px; width: 100%; padding: 6px 0; }
+
+  /* F：清單打勾 */
+  .f-box { background: var(--surface); border-radius: 16px; padding: 4px 12px 8px; }
+  .f-g { display: flex; gap: 8px; padding: 8px 0 4px; border-bottom: 1px solid var(--line); }
+  .f-g:last-child { border-bottom: 0; }
+  .f-g .gl { width: 18px; font-size: 13px; color: var(--text2); padding-top: 4px; }
+  .f-items { display: flex; flex-wrap: wrap; gap: 4px 14px; flex: 1; }
+  .f-items button { font-size: 15px; padding: 3px 0; color: #444; }
+  .f-items button.on { color: var(--accent); font-weight: 800; text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 2px; }
+  .f-cap { margin-top: 6px; font-size: 13px; color: var(--text2); text-align: center; }
+
+  @media (max-width: 420px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>「記一筆修煉」上面的功法，六種排法</h1>
+  <p>A 是現在的樣子，拿來對照。每張都可以點，點功法會換選中、點分頁會切換。</p>
+  <p>我推薦 <b>B</b>：一天通常只練腿、推、拉其中一組，先選組，下面只剩四格，而且每格夠寬，「羅馬尼亞硬舉」不會被切掉。看完回我字母就好。</p>
+</header>
+
+<div class="grid">
+
+  <section class="opt">
+    <h2><span class="tag">A</span>現在：三排四格，名字跟動作疊兩行</h2>
+    <div class="pros"><b>雜的原因：</b>十二格同時擠在一起，每格兩種字大小，加上「羅馬尼亞…」被切掉。</div>
+    <div class="phone" data-opt="A">
+      <div class="bar"><span class="cancel">取消</span><span class="title">記一筆修煉</span><span class="sp"></span></div>
+      <div class="label">功法</div>
+      <div id="a-body"></div>
+      <div class="weight"><span class="round">−</span><span class="num">20 <small>公斤</small></span><span class="round">+</span></div>
+    </div>
+  </section>
+
+  <section class="opt rec">
+    <h2><span class="tag">B</span>腿推拉分頁，一次只看四門 <span class="rec-badge">推薦</span></h2>
+    <div class="pros"><b>好處：</b>畫面一次只有四格，名字跟動作都寫得完整。開表單時停在上次練的那組，連續記同一組不用多點。<br><b>代價：</b>換組要多點一下分頁。</div>
+    <div class="phone">
+      <div class="bar"><span class="cancel">取消</span><span class="title">記一筆修煉</span><span class="sp"></span></div>
+      <div class="seg" id="b-seg"></div>
+      <div class="b-row" id="b-body"></div>
+      <div class="weight"><span class="round">−</span><span class="num">20 <small>公斤</small></span><span class="round">+</span></div>
+    </div>
+  </section>
+
+  <section class="opt">
+    <h2><span class="tag">C</span>格子只寫功法名，動作名寫在下面一行</h2>
+    <div class="pros"><b>好處：</b>還是一眼看到十二門，但每格只剩一種字，整齊很多。<br><b>代價：</b>剛開始用的人要點了才知道「探海式」是什麼動作。</div>
+    <div class="phone">
+      <div class="bar"><span class="cancel">取消</span><span class="title">記一筆修煉</span><span class="sp"></span></div>
+      <div class="label">功法</div>
+      <div class="c-grid" id="c-body"></div>
+      <div class="c-cap" id="c-cap"></div>
+      <div class="weight"><span class="round">−</span><span class="num">20 <small>公斤</small></span><span class="round">+</span></div>
+    </div>
+  </section>
+
+  <section class="opt">
+    <h2><span class="tag">D</span>收成一列，點了才展開清單</h2>
+    <div class="pros"><b>好處：</b>表單最乾淨，重量、次數、組數變成主角。<br><b>代價：</b>換功法一定要點兩下。點那一列試試看。</div>
+    <div class="phone">
+      <div class="bar"><span class="cancel">取消</span><span class="title">記一筆修煉</span><span class="sp"></span></div>
+      <div class="label">功法</div>
+      <button class="d-row" id="d-row"></button>
+      <div class="d-sheet" id="d-sheet"></div>
+      <div class="weight"><span class="round">−</span><span class="num">20 <small>公斤</small></span><span class="round">+</span></div>
+    </div>
+  </section>
+
+  <section class="opt">
+    <h2><span class="tag">E</span>最近練的四門排前面，其他收起來</h2>
+    <div class="pros"><b>好處：</b>大部分人固定練那幾門，最常點的永遠在手邊。<br><b>代價：</b>格子的位置會跟著換，不像 B 每門的位置固定，比較難記。</div>
+    <div class="phone">
+      <div class="bar"><span class="cancel">取消</span><span class="title">記一筆修煉</span><span class="sp"></span></div>
+      <div class="label">最近練的</div>
+      <div class="e-grid" id="e-body"></div>
+      <button class="e-more" id="e-more">全部十二門 ›</button>
+      <div class="weight"><span class="round">−</span><span class="num">20 <small>公斤</small></span><span class="round">+</span></div>
+    </div>
+  </section>
+
+  <section class="opt">
+    <h2><span class="tag">F</span>拿掉格子底色，改成三行文字</h2>
+    <div class="pros"><b>好處：</b>沒有十二塊白底，看起來最安靜，還是一眼看完全部。<br><b>代價：</b>字比較小、按的範圍也小，手指粗的人容易點錯。</div>
+    <div class="phone">
+      <div class="bar"><span class="cancel">取消</span><span class="title">記一筆修煉</span><span class="sp"></span></div>
+      <div class="label">功法</div>
+      <div class="f-box" id="f-body"></div>
+      <div class="f-cap" id="f-cap"></div>
+      <div class="weight"><span class="round">−</span><span class="num">20 <small>公斤</small></span><span class="round">+</span></div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const GROUPS = [
+  ["腿", [["坐馬椿","深蹲"],["抱鼎椿","前蹲"],["探海式","羅馬尼亞硬舉"],["架橋式","臀推"]]],
+  ["推", [["推山掌","臥推"],["推月掌","上斜臥推"],["托天式","肩推"],["撐柱式","雙槓撐體"]]],
+  ["拉", [["拔山式","硬舉"],["挽弓式","划船"],["攀雲梯","引體向上"],["捧丹手","槓鈴彎舉"]]],
+];
+const ALL = GROUPS.flatMap(([g, ms]) => ms.map(m => ({ g, n: m[0], e: m[1] })));
+const find = n => ALL.find(m => m.n === n);
+const pick = { A: "坐馬椿", B: "坐馬椿", C: "坐馬椿", D: "坐馬椿", E: "推山掌", F: "坐馬椿" };
+let bGroup = "腿", dOpen = false;
+const recent = ["推山掌", "坐馬椿", "挽弓式", "拔山式"];
+
+function el(tag, cls, html) { const x = document.createElement(tag); if (cls) x.className = cls; if (html != null) x.innerHTML = html; return x; }
+
+function renderA() {
+  const box = document.getElementById("a-body"); box.innerHTML = "";
+  GROUPS.forEach(([g, ms]) => {
+    const row = el("div", "a-row"); row.append(el("span", "g", g));
+    ms.forEach(([n, e]) => {
+      const b = el("button", "a-chip" + (pick.A === n ? " on" : ""), `<div class="n">${n}</div><div class="e">${e}</div>`);
+      b.onclick = () => { pick.A = n; renderA(); }; row.append(b);
+    });
+    box.append(row);
+  });
+}
+function renderB() {
+  const seg = document.getElementById("b-seg"); seg.innerHTML = "";
+  GROUPS.forEach(([g]) => { const b = el("button", bGroup === g ? "on" : "", g); b.onclick = () => { bGroup = g; renderB(); }; seg.append(b); });
+  const box = document.getElementById("b-body"); box.innerHTML = "";
+  GROUPS.find(([g]) => g === bGroup)[1].forEach(([n, e]) => {
+    const b = el("button", "b-chip" + (pick.B === n ? " on" : ""), `<div class="n">${n}</div><div class="e">${e}</div>`);
+    b.onclick = () => { pick.B = n; renderB(); }; box.append(b);
+  });
+}
+function renderC() {
+  const box = document.getElementById("c-body"); box.innerHTML = "";
+  GROUPS.forEach(([g, ms], i) => {
+    if (i) box.append(el("div", "c-gap"));
+    ms.forEach(([n]) => { const b = el("button", "c-chip" + (pick.C === n ? " on" : ""), n); b.onclick = () => { pick.C = n; renderC(); }; box.append(b); });
+  });
+  const m = find(pick.C);
+  document.getElementById("c-cap").innerHTML = `<b>${m.n}</b>・${m.e}（${m.g}）`;
+}
+function renderD() {
+  const m = find(pick.D);
+  document.getElementById("d-row").innerHTML = `<span><span class="n">${m.n}</span><span class="e">${m.e}</span></span><span class="chev">${dOpen ? "︿" : "﹀"}</span>`;
+  document.getElementById("d-row").onclick = () => { dOpen = !dOpen; renderD(); };
+  const sh = document.getElementById("d-sheet"); sh.innerHTML = ""; sh.classList.toggle("show", dOpen);
+  GROUPS.forEach(([g, ms]) => {
+    sh.append(el("div", "gh", g));
+    ms.forEach(([n, e]) => { const b = el("button", pick.D === n ? "on" : "", `${n}<span>${e}${pick.D === n ? "　✓" : ""}</span>`); b.onclick = () => { pick.D = n; dOpen = false; renderD(); }; sh.append(b); });
+  });
+}
+let eAll = false;
+function renderE() {
+  const box = document.getElementById("e-body"); box.innerHTML = "";
+  (eAll ? ALL.map(m => m.n) : recent).forEach(n => {
+    const m = find(n);
+    const b = el("button", "b-chip" + (pick.E === n ? " on" : ""), `<div class="n">${m.n}</div><div class="e">${m.e}</div>`);
+    b.onclick = () => { pick.E = n; renderE(); }; box.append(b);
+  });
+  const more = document.getElementById("e-more");
+  more.textContent = eAll ? "收起來 ︿" : "全部十二門 ›";
+  more.onclick = () => { eAll = !eAll; renderE(); };
+}
+function renderF() {
+  const box = document.getElementById("f-body"); box.innerHTML = "";
+  GROUPS.forEach(([g, ms]) => {
+    const row = el("div", "f-g"); row.append(el("span", "gl", g));
+    const items = el("div", "f-items");
+    ms.forEach(([n]) => { const b = el("button", pick.F === n ? "on" : "", n); b.onclick = () => { pick.F = n; renderF(); }; items.append(b); });
+    row.append(items); box.append(row);
+  });
+  const m = find(pick.F);
+  document.getElementById("f-cap").textContent = `${m.n}＝${m.e}`;
+}
+renderA(); renderB(); renderC(); renderD(); renderE(); renderF();
+</script>
+</body>
+</html>

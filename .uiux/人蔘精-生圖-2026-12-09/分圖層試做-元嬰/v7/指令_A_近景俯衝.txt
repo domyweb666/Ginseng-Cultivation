@@ -1,0 +1,26 @@
+Repaint image 1 as a NEW, CLOSER composition for a phone game card (portrait 4:5). Same watercolor storybook style, soft brush strokes, light paper texture and dark brown-black outlines as image 1.
+
+Story (must read in one glance on a small phone screen): the ginseng hero dives down from the upper right and KICKS THE LID OFF the monster cauldron with his ginseng ROOT. The lid is sent flying crooked, the cauldron is knocked out.
+
+BACKGROUND: the same landscape as image 2 (blue sky, floating islands with pavilions and waterfalls, cherry blossom trees, the wooden bridge on the right, the round cracked stone platform), same place and scale as image 2.
+
+THE GINSENG HERO: exactly the same character as in images 1 and 3: big round pale cream head, two green leaves and a cluster of four red berries on top, small dot eyes with angry slanted brows, gritted teeth, NO blush on the cheeks; vermilion red robe with gold-and-cream cloud pattern trim, a white sash tied across the chest and waist with two loose ends, a wooden sword on his back with its strap across the chest, short pale cream root arms with round fists. Do NOT redesign him, do NOT give him hair, shoes or new clothes.
+VERY IMPORTANT — HE HAS NO HUMAN LEGS AND NO FEET: he is a ginseng spirit. Below the robe his body continues as GINSENG ROOTS, exactly like the root tail of the ginseng in image 4 and the roots of the ginseng in image 5: pale cream-beige (same color as his head), with fine brown horizontal ring wrinkles and root texture, outlined in dark brown. No toes, no heel, no sole, no knee cap, no ankle, no human leg shape.
+- The KICKING root: one thick ginseng root shoots out from under the robe, straight down to the left like a kicking leg, getting thinner toward the end; its tip SPLITS INTO 3 to 4 thin wiggly root hairs that are smashing against the RIGHT EDGE of the cauldron lid.
+- The other root is shorter and curled up / tucked back behind him, also ending in a pointed root tip with a couple of thin root hairs.
+His face looks DOWN at the cauldron: head tilted down, eyes glaring fiercely down at the lid, teeth gritted. Because he is falling fast, the robe hem, sleeves and the loose ends of the white sash flutter UPWARD behind him. One fist pulled back near his chest, the other arm swung up and back.
+
+THE SMALL GLOWING BABY: keep the small translucent golden glowing mini ginseng sitting on a golden lotus with a halo (as in image 1), floating up-left of the hero's head, same small size as in image 1. A thin golden light thread connects it to the hero's forehead.
+
+THE MONSTER CAULDRON: exactly the approved design of image 6. The LID IS ITS HEAD: the two big round white eyes with dark DIZZY SPIRAL pupils and the THICK BUSHY dark eyebrows (worried, messy) are on the front of the lid, an arched loop handle on top of the lid. The pot body has NO face: black iron round belly (#3D3532) with grey highlights and rust spots, two iron ring handles just under the rim, three short round feet, and the red diamond paper with a thin gold border and a black brush character 煮 centered on the belly.
+THE LID IS KICKED OFF AND FLYING: the root hits the RIGHT edge of the lid, so the whole lid is knocked crooked and lifted: it is TILTED ABOUT 25 DEGREES (its LEFT side flipped UP high, its right side lower), and the whole lid floats ABOVE the pot with a clear GAP of empty space between the lid's bottom rim and the pot's rim (wider gap on the left, narrow gap on the right). The lid is NOT dented. Through the open gap you clearly see the pot's mouth: a row of cream LOWER FANGS standing on the pot's rim, the dark red inside of the mouth, and the pink tongue (#ED8C77) flopping out over the front-left of the pot's rim with a small drip. Two or three upper fangs hang from the underside of the lifted lid.
+
+IMPACT: the stone platform is cracked in lines radiating out from under the cauldron feet; beige dust clouds burst out sideways left and right from the base of the cauldron; a few grey rock chips fly outward.
+
+Do NOT draw speed lines, motion lines, wind streaks, shake lines, impact spikes, swirl lines or stars. No text other than 煮. Do not crop the hero, the lid or the cauldron at the canvas edges.
+
+LAYOUT A — big hero, diagonal dive from the upper RIGHT (measure in canvas percentages):
+- The hero is BIG, the main star of the card. His round head is about 27% of the canvas width wide, its center at about 68% of the width and 20% of the height. His raised arm and the sash ends stay inside the canvas (nothing past 97% of the width or above 2% of the height).
+- His body is a strong diagonal from the upper-right down to the lower-left. The kicking root starts under the robe at about 62% width / 40% height and reaches down-left so its split root-hair tip hits the right edge of the lid at about 50% width / 54% height.
+- The cauldron stands on the stone platform at the lower LEFT: the pot body spans about 6% to 54% of the canvas width, its rim at about 63% of the height, its feet at about 90%. The flying tilted lid is above it: lid spans about 4% to 52% of the width, its high left edge at about 44% of the height, its lower right edge at about 57%.
+- The glowing baby floats at about 30% of the width and 10% of the height.

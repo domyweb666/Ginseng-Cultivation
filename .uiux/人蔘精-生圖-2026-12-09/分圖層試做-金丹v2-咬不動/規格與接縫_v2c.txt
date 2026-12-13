@@ -1,0 +1,15 @@
+項目	v3 realm1	v4 realm1（v2c）	一樣？
+codec	hevc	hevc	一樣
+profile	Main	Main	一樣
+tag	hvc1	hvc1	一樣
+size	1008x1260	1008x1260	一樣
+pix_fmt	yuv420p	yuv420p	一樣
+fps	24/1	24/1	一樣
+frames	96	96	一樣
+duration	4.0	4.0	一樣
+audio	0	0	一樣
+faststart	True	True	一樣
+MB	1.45	1.56	（大小不比）
+成品相鄰差 0.11~12.70，成品末格接首格 10.61
+來源相鄰差 0.14~12.75，來源第 95 格接第 96 格（接縫） 10.22
+目前採用/2金丹_realm1.mp4 跟 v4/realm1.mp4 同一份：True

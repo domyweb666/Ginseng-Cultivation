@@ -1,0 +1,13 @@
+CHARACTER: "Monster Pot" (妖怪鍋), a mimic-style cast-iron cauldron monster. It is EXACTLY the pot in the two reference images (same design, same proportions, same colors). Copy it faithfully:
+- Upper jaw = the pot LID. A thick dome-shaped black-iron lid with a heavy rim, one small arched loop handle on top. The lid IS the upper jaw.
+- The EYES and EYEBROWS live ON THE LID (upper jaw), near its front rim: two big round white eyes with small black pupils, and two thick, bushy, dark-grey ragged eyebrows. When the mouth opens, the lid tilts up and the eyes/brows go up with it. There is NO face on the pot body.
+- Mouth: when open, a row of big off-white cone-shaped fangs hangs from the lid rim and another row stands up from the pot rim; dark red mouth interior, a pink-red tongue.
+- Lower part = the pot BODY: a round-bellied black cast-iron cauldron with a thick rim, two iron RING handles on the left and right sides just below the rim, and three short stubby feet.
+- On the CENTER FRONT of the belly: a red diamond-shaped (square rotated 45 degrees) paper talisman with a thin gold inner border and the black brush character 煮. Always visible, never covered, centered on the belly.
+- Iron color: charcoal black/dark grey with lighter grey highlights and subtle rust brown speckles.
+STYLE: same as the references: soft hand-painted watercolor storybook illustration, dark brown/black ink outlines, gentle paper texture. Plain warm off-white paper background (#F5EFE3 like), no scenery, no ground except a very light soft shadow under the feet. No text labels, no numbers, no captions, no frames, nothing besides the pots. Each pot drawn the same size, evenly spaced, all fully visible, not overlapping.
+
+DRAW: a character turnaround model sheet, ONE row of THREE poses of the SAME pot, mouth CLOSED in all three (lid sits down on the pot rim, teeth hidden except fang tips peeking slightly), neutral grumpy expression:
+1) left: FRONT view (talisman 煮 centered, both ring handles symmetric, lid handle centered, both eyes on the lid front).
+2) middle: THREE-QUARTER view (turned about 45 degrees to the right of the viewer).
+3) right: pure SIDE PROFILE view (facing right; one ring handle on the near side, eye and brow on the lid seen in profile; the talisman wraps around to the front edge).

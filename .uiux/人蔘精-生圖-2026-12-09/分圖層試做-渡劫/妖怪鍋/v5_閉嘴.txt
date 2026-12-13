@@ -1,0 +1,5 @@
+Edit reference image 1. It is a monster cauldron whose lid is its upper jaw, wailing with the lid raised. Reference image 2 shows the same character with its mouth closed (lid resting on the pot).
+
+Make the cauldron press its mouth shut for a moment between two sobs: lower the lid down so it nearly rests on the pot rim, like reference 2. Only a thin dark gap remains between the lid rim and the pot rim, with the clenched fangs showing in it (upper fangs and lower fangs biting together, the two side canines poking out). The lid keeps exactly the same design, size and width, the same squeezed-shut ">" "<" eyes, the same thick bushy brows and the same tear streams, they all simply move down together with the lid.
+
+Keep the pot body below the pot rim EXACTLY the same and pixel-aligned: same position, same size, the red 煮 paper, the ring handles, the legs, the rust and highlights. Keep it perfectly front view and left-right symmetric, same horizontal position. Plain flat pure white background, no shadow. Same watercolor storybook style and outline weight.
