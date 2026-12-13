@@ -27,7 +27,7 @@ env:
   # 小工具 extension 自己的 App ID 與描述檔（組塊 G）
   WIDGET_BUNDLE_ID: org.domyweb.rencan.widget
   WIDGET_PROFILE_NAME: Rencan Widget CI App Store
-  TESTFLIGHT_NOTES: "這一版改兩件事：境界碑不再寫修為總數，只留境界、期別與這一期走了幾成（修為的數字在分析頁）；人蔘精影片放慢到 0.6 倍速。請幫忙看：境界碑少了修為數字會不會不習慣、影片速度合不合適、會不會一頓一頓。"
+  TESTFLIGHT_NOTES: "這一版改的：App 圖示換成拿槓鈴的人蔘精；六境立繪換成妖怪鍋，動畫放慢；功法多一排「居家」七門（伏地挺身、仰臥起坐、徒手深蹲、弓箭步、臀橋、超人式、棒式）；成就頁改成深色底大貼紙，點開可以用手指拖著轉；分析頁不寫修為數字，突破紀錄寫 FFMI，天梯寫「還是小菜雞」這種描述。請幫忙看：貼紙拖著轉順不順、天梯的描述好不好懂、居家功法記起來順不順。"
 
 jobs:
   core-tests:
