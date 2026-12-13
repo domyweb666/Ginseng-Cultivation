@@ -382,20 +382,13 @@ async function submit() {
   console.log(`建置：${build.attributes.version}（${build.id}）`);
 
   // 被退過的版本還掛在舊送審單（UNRESOLVED_ISSUES）上，Apple 不准放進新單（ITEM_PART_OF_ANOTHER_SUBMISSION），
-  // 要直接重送那張舊單；順手取消沒放東西的新單。2026-12-13 1.1 重送時踩到。
+  // 要直接重送那張舊單。2026-12-13 1.1 重送時踩到。
   const unresolved = await call(
     "GET",
     `/v1/reviewSubmissions?filter[app]=${app.id}&filter[platform]=IOS&filter[state]=UNRESOLVED_ISSUES&limit=5`,
   );
   if (unresolved.data.length) {
-    const drafts = await call(
-      "GET",
-      `/v1/reviewSubmissions?filter[app]=${app.id}&filter[platform]=IOS&filter[state]=READY_FOR_REVIEW&limit=5`,
-    );
-    for (const draft of drafts.data) {
-      await patch("reviewSubmissions", draft.id, { canceled: true });
-      console.log(`取消沒用到的送審單 ${draft.id}`);
-    }
+    // 沒放東西的新送審單 Apple 不給取消（not in cancellable state），留著不影響，不去動它。
     const old = unresolved.data[0];
     await patch("reviewSubmissions", old.id, { submitted: true });
     const resent = await call("GET", `/v1/reviewSubmissions/${old.id}`);
