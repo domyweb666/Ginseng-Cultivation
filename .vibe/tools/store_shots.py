@@ -22,35 +22,39 @@ INK = (43, 35, 48)
 BG_TOP, BG_BOTTOM = (20, 19, 25), (78, 70, 72)
 CREAM = (255, 246, 226)      # 大標
 LILAC = (232, 222, 206)      # 描述句
-GOLD = (235, 195, 96)        # 第二行大標、付費造型的標
+GOLD = (235, 195, 96)        # 第二行大標
 BEZEL = (10, 9, 13)          # 手機邊框
 
 RAW = "ios/ci/store/raw/"
 OUT = "ios/ci/store"
-SIZES = {"6.3": (1206, 2622), "6.9": (1320, 2868)}
-PAID = "付費造型"
+# 2026-12-13 第二版只出 6.9 吋，6.3 吋 Apple 會用 6.9 那組縮
+SIZES = {"6.9": (1320, 2868)}
 
 # name 檔名｜raw 真機截圖｜title 大標（兩行，第二行金色）｜sub 描述句｜badge 小標｜top 手機上緣（1206 寬時的 y）
 # 2026-11-27 多米說太醜、重點不凸顯（參考茄記、蒜日子、豆鍵）。第二輪他說不用每張都浮，必要的就好：
 # 只留第 3、4 張（標題講的就是那個數字）。第 1 張手機縮小露出境界名那行字；第 2 張兩側畫震動波浪
 # phone 手機畫面多寬（1206 寬時，預設 1000）｜shake 手機兩側畫震動波浪，值是波浪中心的 y（1206 寬時）
+# pop_center 放大那一塊改放到哪個高度（1206 寬時的 y），原位置在畫面外時用
 # pop 把截圖裡的一塊放大、跳出手機外：(x0, y0, x1, y1, 倍率, 圓角)，座標是真機截圖上的像素｜ring 圈出一顆鈕 (x, y, 半徑)
+# 2026-12-13 第二版八張（docs/上架文稿.md 第五節）。原圖 ios/ci/store/raw/ 是 Limrun 拍的（.vibe/tools/limrun_store.mjs）。
+# 第 4 張健康 app 來源列在測試模式拍不到，改拍手動輸入體組成表單，字跟著改成講「沒有體脂秤也能手打」。
 SHOTS = [
-    dict(name="01-realm", raw="1-realm.png", hero=True, title=["練到哪一境"], sub="量一次就知道",
-         pills=["不用註冊", "男女各一套標準", "健康 app 自動帶入"], phone=860),
-    dict(name="02-celebration", raw="2-celebration.png", title=["突破那一刻", "手機會震一下"],
-         sub="第一次入道、升一期、跨大境界，都有全螢幕慶祝",
-         phone=880, shake=1150),
-    dict(name="03-next", raw="3-next-stage.png", title=["下一期", "還差幾公斤肌肉"], sub="用身高校正過的 FFMI 算，不只看體重",
-         pop=(48, 750, 1158, 1050, 1.14, 40)),
-    dict(name="04-unstable", raw="5-unstable.png", title=["體脂還偏高", "照樣算給你看"], sub="標「根基不穩」，告訴你還差幾 % 就生效",
-         pop=(48, 1490, 1158, 1772, 1.14, 40)),
-    dict(name="05-log", raw="6-log-lift.png", title=["練完記四格", "不用填一堆"], sub="功法、重量、次數、組數，記完就算等級"),
-    dict(name="06-moves", raw="7-moves.png", title=["十二門功法", "各有等級"], sub="深蹲叫坐馬樁、硬舉叫拔山式，從未入門練到化境"),
-    dict(name="07-data", raw="8-data.png", title=["不用註冊", "資料只在手機"], sub="換手機用匯出檔帶走，量測從健康 app 重建"),
-    dict(name="08-styles", raw="10-styles.png", title=["十一種造型", "換一種畫風"], sub="水墨、鎏金、青花瓷，境界碑和慶祝畫面跟著換"),
-    # 2026-11-27 Apple 以 2.3.7 退件：截圖不能寫價格，「免費」「付費」也算。原本副標「原版免費。記錄、算境界全部免費，
-    # 付費的只有造型」加一顆「付費造型」標，兩個都拿掉。要講免費請寫在描述裡（Apple 退件信建議的）。
+    dict(name="01-realm", raw="01-realm.png", hero=True, title=["練到哪一境", "打開就知道"],
+         sub="重訓和體組成換算成修仙境界", pills=["不用註冊", "男女各一套標準", "健康 app 自動帶入"], phone=860),
+    dict(name="02-celebration", raw="02-celebration.png", title=["突破那一刻", "手機會震一下"],
+         sub="升一期、跨大境界、功法升級，都有全螢幕慶祝", phone=880, shake=1150),
+    dict(name="03-log", raw="03-log.png", title=["練完記三格", "馬上算等級"],
+         sub="重量、次數、組數，記完就估 1RM 算等級", pop=(61, 1922, 1145, 2105, 1.2, 40)),
+    dict(name="04-measure", raw="04-measure.png", title=["體脂秤量完", "填兩格就算好"],
+         sub="健康 app 有同步就自動帶入，沒有也能手打", pop=(61, 402, 1145, 911, 1.15, 40)),
+    dict(name="05-home", raw="05-home.png", title=["十九門功法", "在家也能練"],
+         sub="腿、推、拉、居家四排，雷達圖一次看一排", pop=(61, 1848, 1145, 2375, 1.15, 40), pop_center=2345),
+    dict(name="06-achievements", raw="06-achievements.png", title=["三十張貼紙", "練越久收越多"],
+         sub="累計天數、功法化境、體脂進門檻，還有三張秘密的", pop=(61, 911, 585, 1535, 1.3, 50)),
+    dict(name="07-ladder", raw="07-ladder.png", title=["六個境界", "從築基到飛升"],
+         sub="築基「還是小菜雞」，飛升「練到天花板了」", pop=(84, 1375, 1126, 1512, 1.2, 40)),
+    dict(name="08-widget", raw="08-widget.png", title=["不開 app", "也看得到境界"],
+         sub="主畫面看境界，鎖定畫面看這週練了幾天", pop=(80, 270, 1129, 764, 1.25, 110)),
 ]
 
 
@@ -147,7 +151,7 @@ def waves(im, w, left, right, cy, k):
 
 
 def compose(size, raw, title, sub, badge=None, top=None, ring=None, pop=None, hero=False, pills=None, name=None,
-            phone=1000, shake=None):
+            phone=1000, shake=None, pop_center=None):
     w, h = size
     k = w / 1206
     im = gradient(size)
@@ -161,10 +165,12 @@ def compose(size, raw, title, sub, badge=None, top=None, ring=None, pop=None, he
         y0 = int(120 * k)
         im.paste(icon, (int(x0), y0), mask(icon.size, int(26 * k)))
         d.text((x0 + icon.width + 24 * k, y0 + (icon.height - fn.size * 1.45) / 2), "人蔘修煉", font=fn, fill=CREAM)
-        center(d, w, 250 * k, title[0], fit(d, title[0], 262 * k, w * 0.9), CREAM)
-        center(d, w, 640 * k, sub, font(84 * k, 700), GOLD)
-        pill_row(d, w, 800 * k, pills, font(44 * k, 700), k, outline=LILAC, ink=CREAM)
-        top = top or 990
+        # 2026-12-13 第二版：大標兩行（第二行金色），描述句一行，三顆小標
+        center(d, w, 250 * k, title[0], fit(d, title[0], 200 * k, w * 0.9), CREAM)
+        center(d, w, 500 * k, title[1], fit(d, title[1], 150 * k, w * 0.9), GOLD)
+        center(d, w, 705 * k, sub, fit(d, sub, 60 * k, w * 0.9, 600), LILAC)
+        pill_row(d, w, 820 * k, pills, font(44 * k, 700), k, outline=LILAC, ink=CREAM)
+        top = top or 1000
     else:
         # 兩行大標（第二行金色）、一句描述、要的話一顆小標
         size_t = min(fit(d, t, 138 * k, w * 0.9).size for t in title)
@@ -200,6 +206,9 @@ def compose(size, raw, title, sub, badge=None, top=None, ring=None, pop=None, he
             ImageDraw.Draw(piece).ellipse([rx - x0 - rr, ry - y0 - rr, rx - x0 + rr, ry - y0 + rr], outline=GOLD, width=10)
         qw, qh = int(piece.width * sc * zoom), int(piece.height * sc * zoom)
         cx, cy = x + (x0 + x1) / 2 * sc, y + (y0 + y1) / 2 * sc
+        if pop_center:
+            # 那一塊在截圖很下面、手機框外看不到時，改放到指定高度（1206 寬時的 y）
+            cy = pop_center * k
         qx = int(min(max(cx - qw / 2, 14 * k), w - qw - 14 * k))
         qy = int(cy - qh / 2)
         qr = int(rad * sc * zoom)
@@ -218,13 +227,14 @@ if __name__ == "__main__":
         os.makedirs(out_dir)
         for s in SHOTS:
             compose(size, **s).save(os.path.join(out_dir, s["name"] + ".jpg"), quality=93)
-    # 總覽：一排五張，給人看
+    # 總覽：兩排各四張，給人看（取代舊的預覽總覽-a、-b）
     W = 400
-    H = int(W * 2622 / 1206)
+    H = int(W * 2868 / 1320)
     names = [s["name"] for s in SHOTS]
-    for part, group in (("a", names[:4]), ("b", names[4:])):
-        sheet = Image.new("RGB", (W * len(group) + 12 * (len(group) - 1), H), (245, 245, 245))
-        for i, n in enumerate(group):
-            sheet.paste(Image.open(os.path.join(ROOT, OUT, "6.3", n + ".jpg")).resize((W, H), Image.LANCZOS), (i * (W + 12), 0))
-        sheet.save(os.path.join(ROOT, OUT, f"預覽總覽-{part}.jpg"), quality=90)
+    gap = 12
+    sheet = Image.new("RGB", (W * 4 + gap * 3, H * 2 + gap), (245, 245, 245))
+    for i, n in enumerate(names):
+        tile = Image.open(os.path.join(ROOT, OUT, "6.9", n + ".jpg")).resize((W, H), Image.LANCZOS)
+        sheet.paste(tile, ((i % 4) * (W + gap), (i // 4) * (H + gap)))
+    sheet.save(os.path.join(ROOT, OUT, "預覽總覽.jpg"), quality=90)
     print("done", len(SHOTS), "張 ×", len(SIZES))
