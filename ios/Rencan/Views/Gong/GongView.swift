@@ -33,6 +33,8 @@ struct GongView: View {
     let digest: Digest
     /// 「還沒練過的幾門」那張卡展開了沒
     @State private var showsUntrained = false
+    /// 雷達看哪一排；nil 是還沒點過，看最近練過的那一排（2026-12-13 方向 A）
+    @State private var pickedGroup: MoveGroup?
 
     var body: some View {
         VStack(alignment: .leading, spacing: RencanLayout.sectionSpacing) {
@@ -46,18 +48,46 @@ struct GongView: View {
 
     /// 雷達圖排第一塊、三格統計移到它下面：打開功法段第一屏就看得到整張雷達連刻度條
     /// （2026-12-09 改版 A；原本排在三格下面，刻度條被分頁列蓋住）。
+    /// 2026-12-13 多米選方向 A：十九根軸擠成一團，改成上面一排「腿／推／拉／居家」，一次只畫一排；
+    /// 四排的概況放在雷達卡下面另一張小卡，雷達才不會被推出第一屏。
     private var radar: some View {
         VStack(alignment: .leading, spacing: RencanLayout.itemSpacing) {
             SectionTitle(text: "功法雷達")
                 .padding(.horizontal, Metrics.titleInset)
-            // 刻度條離雷達圖 40（2026-11-23 多米看過整頁的五種排法選一）：原本 8、後來 20，
-            // 最下面那個功法名都還懸在刻度上方，像刻度的標題。
-            VStack(spacing: Metrics.scaleRadarGap) {
-                MoveRadar(cards: digest.moveCards)
-                levelScale
+            VStack(spacing: RencanLayout.groupSpacing) {
+                // 刻度條離雷達圖 40（2026-11-23 多米看過整頁的五種排法選一）：原本 8、後來 20，
+                // 最下面那個功法名都還懸在刻度上方，像刻度的標題。
+                VStack(spacing: Metrics.scaleRadarGap) {
+                    VStack(spacing: RencanLayout.groupSpacing) {
+                        RencanSegmentedControl(
+                            title: "雷達看哪一排", options: MoveGroup.allCases,
+                            selection: radarGroupBinding
+                        )
+                        MoveRadar(cards: digest.moveCards.filter { $0.move.group == radarGroup })
+                    }
+                    levelScale
+                }
+                .rencanCard()
+                RadarGroupTable(
+                    cards: digest.moveCards, current: radarGroup, onPick: { pickedGroup = $0 }
+                )
             }
-            .rencanCard()
         }
+    }
+
+    /// 雷達現在看的那一排：點過就照點的，沒點過看最近練過的那一排。
+    private var radarGroup: MoveGroup {
+        pickedGroup ?? latestGroup
+    }
+
+    private var radarGroupBinding: Binding<MoveGroup> {
+        Binding(get: { radarGroup }, set: { pickedGroup = $0 })
+    }
+
+    /// 最晚那筆修煉是哪一排，一筆都沒有就看腿。這裡只找最晚的日期，不算等級。
+    private var latestGroup: MoveGroup {
+        guard let latest = digest.lifts.max(by: { $0.date < $1.date }) else { return .legs }
+        return Tables.moves.first { $0.key == latest.move }?.group ?? .legs
     }
 
     /// 雷達圖下面講一次五圈是哪五階（軸端不寫等級，2026-11-18 丙版）。
@@ -272,5 +302,56 @@ struct GongView: View {
         .accessibilityLabel(card.move.artName + "・" + card.move.name + "，還沒有紀錄")
         .accessibilityHint("看這門功法")
         .accessibilityIdentifier("move-card-" + card.move.key.rawValue)
+    }
+}
+
+/// 雷達卡下面的四排小表（2026-12-13 多米選方向 A）：每排幾門、練過的最高到哪一階，
+/// 雷達現在看的那一排用深金色標出來，點一列切到那一排。等級都是 Digest 給的，這裡只挑最高的那個字。
+private struct RadarGroupTable: View {
+    let cards: [MoveCard]
+    let current: MoveGroup
+    let onPick: (MoveGroup) -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(MoveGroup.allCases, id: \.self) { group in
+                row(group)
+            }
+        }
+        .rencanCard(verticalPadding: RencanLayout.itemSpacing)
+    }
+
+    private func row(_ group: MoveGroup) -> some View {
+        let isCurrent = group == current
+        let text = summary(group)
+        return Button {
+            onPick(group)
+        } label: {
+            HStack(spacing: RencanLayout.itemSpacing) {
+                Text(group.rawValue)
+                    .foregroundStyle(isCurrent ? Color.rencan.strong : Color.rencan.textPrimary)
+                Spacer(minLength: 0)
+                Text(text)
+                    .foregroundStyle(isCurrent ? Color.rencan.strong : Color.rencan.textSecondary)
+            }
+            .font(isCurrent ? RencanType.subheadline.weight(.semibold) : RencanType.subheadline)
+            .frame(maxWidth: .infinity, minHeight: RencanLayout.tapTarget)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(group.rawValue + "那一排，" + text)
+        .accessibilityHint("雷達切到這一排")
+        .accessibilityAddTraits(isCurrent ? .isSelected : [])
+        .accessibilityIdentifier("radar-group-" + group.rawValue)
+    }
+
+    /// 「4 門・最高 大成」；那排一門都還沒練寫「4 門・還沒練」。
+    private func summary(_ group: MoveGroup) -> String {
+        let groupCards = cards.filter { $0.move.group == group }
+        let total = "\(groupCards.count) 門"
+        guard let top = groupCards.filter(\.hasRecords).max(by: { $0.level < $1.level }) else {
+            return total + "・還沒練"
+        }
+        return total + "・最高 " + top.levelName
     }
 }

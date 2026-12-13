@@ -198,7 +198,7 @@ final class LogHomeUITests: RencanUITestCase {
     }
 
     /// 從只填了身高性別起手，記一筆伏地挺身：慶祝是引氣入體，清單那一列寫「6 下 × 3 組」，
-    /// 功法頁的雷達圖有十九根軸、伏虎式那張卡攤開。
+    /// 功法頁的雷達圖預設看剛練的居家那一排（伏虎式在上面）、伏虎式那張卡攤開。
     func test記一筆伏地挺身功法頁多一張伏虎式() {
         launch(["-rencanSeed", "profile"])
         seeText("還沒開始修煉", timeout: 30)
@@ -217,7 +217,9 @@ final class LogHomeUITests: RencanUITestCase {
         openTab("分析")
         tapVisibleButton("功法")
         seeText("功法雷達")
-        shot("功法頁雷達十九軸")
+        let radar = require(element(id: "gong-radar"), "功法雷達")
+        XCTAssertTrue(radar.label.contains("伏虎式"), "雷達沒有預設看居家那一排：\(radar.label)")
+        shot("功法頁雷達居家一排")
         scrollToSee(idQuery("move-card-pushUp"), "伏虎式的功法卡")
         shot("功法頁伏虎式卡")
     }
