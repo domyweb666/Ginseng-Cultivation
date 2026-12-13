@@ -4,17 +4,18 @@
 #   media  商品頁截圖（ios/ci/store/6.9）與送審錄影（ios/ci/store/review.mp4）
 #   submit 選建置、版本加進送審、送出審核（送出後要等 Apple 審，撤回要到後台按）
 #   prepare 被退件後重送：只換建置與送審備註，不送出
+#   iap-delete 刪掉後台全部內購商品（2026-12-13，付費造型拿掉後收尾）
 name: 上架資料
 
 on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "check 只查；fill 填文字；media 傳截圖與錄影；submit 送審；prepare 只換建置與備註"
+        description: "check 只查；fill 填文字；media 傳截圖與錄影；submit 送審；prepare 只換建置與備註；iap-delete 刪全部內購"
         required: true
         default: check
         type: choice
-        options: [check, fill, media, submit, prepare]
+        options: [check, fill, media, submit, prepare, iap-delete]
       build:
         description: "submit、prepare 用的建置號（submit 空白＝最新處理好的那個）"
         required: false

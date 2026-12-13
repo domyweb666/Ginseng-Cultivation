@@ -16,7 +16,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { ascClient, env } from "./asc_api.mjs";
 
-const MODES = ["fill", "media", "submit", "prepare"];
+const MODES = ["fill", "media", "submit", "prepare", "iap-delete"];
 const MAX = { subtitle: 30, keywords: 100, promotionalText: 170, description: 4000, notes: 4000 };
 
 const mode = env("MODE");
@@ -44,6 +44,7 @@ if (mode === "fill") await fill();
 if (mode === "media") await media();
 if (mode === "submit") await submit();
 if (mode === "prepare") await prepare();
+if (mode === "iap-delete") await deleteInAppPurchases();
 
 /// 從文稿裡找開頭是 start 的 ``` 區塊，回傳區塊內文。找不到就停，免得送出空的描述。
 function codeBlockStarting(text, start) {
@@ -98,6 +99,11 @@ async function fill() {
     if (!contact[key]) throw new Error(`REVIEW_CONTACT_JSON 少了 ${key}`);
   }
   await patch("apps", app.id, { contentRightsDeclaration: listing.contentRightsDeclaration });
+  // 1.0 被退後沒上架過，建置已經是 1.1：版本號要跟建置一樣，送審才選得到那個建置。
+  if (version.attributes.versionString !== listing.versionString) {
+    await patch("appStoreVersions", version.id, { versionString: listing.versionString });
+    console.log(`版本號 ${version.attributes.versionString} 改成 ${listing.versionString}`);
+  }
   console.log("內容版權聲明：沒有用第三方內容");
 
   const infos = await call("GET", `/v1/apps/${app.id}/appInfos`);
@@ -310,6 +316,30 @@ async function media() {
     video,
   );
   console.log("截圖與送審錄影傳好了，Apple 處理完才會顯示");
+}
+
+// ---------- iap-delete ----------
+
+/// 2026-12-13 多米要刪掉 1.0 時建的 12 個內購商品（付費造型 12-09 拿掉了）。
+/// 一個一個刪，刪不掉的印出狀態與 Apple 的錯誤，最後有刪不掉的就讓這次失敗，不默默跳過。
+async function deleteInAppPurchases() {
+  const list = await call("GET", `/v1/apps/${app.id}/inAppPurchasesV2?limit=200`);
+  if (list.data.length === 0) {
+    console.log("沒有內購，不用刪");
+    return;
+  }
+  const failed = [];
+  for (const item of list.data) {
+    const label = `${item.attributes.productId}（${item.attributes.state}）`;
+    try {
+      await call("DELETE", `/v2/inAppPurchases/${item.id}`);
+      console.log(`刪了 ${label}`);
+    } catch (error) {
+      failed.push(label);
+      console.log(`刪不掉 ${label}：${error.message}`);
+    }
+  }
+  if (failed.length) throw new Error(`有 ${failed.length} 個內購刪不掉，要到後台處理：${failed.join("、")}`);
 }
 
 // ---------- prepare ----------
