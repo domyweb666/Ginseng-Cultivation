@@ -1,0 +1,18 @@
+From this illustration, output 3 separate full-canvas registered layers with fully transparent backgrounds. Every layer must keep exactly the same canvas size, position, scale and watercolor storybook style as this image, pixel-aligned with it. The 3 layers are 3 animation keyframes of the SAME object and must be identical to each other everywhere except the mouth.
+
+The object: the big black iron cauldron on the left, turned into a hungry monster that is chasing the little ginseng character to eat him, like a treasure-chest mimic. Paint it complete and whole, including the full round bottom hidden behind the flames and stones and the right side hidden behind the character's green leaf. No fire, no stones, no steam, no character, no background.
+
+The cauldron body must stay EXACTLY as in the original: the same round black iron belly, the same thick rim at the same height, the same outline. It spans about 7% to 55% of the canvas width; the rim top is at about 30% to 33% of the canvas height and the bottom of the belly at about 59%. Exactly two small ring handles: the left one exactly as visible in the original (about 8% across, 36% down), and the right one on the far right side of the belly at the same height, hidden behind the leaf area. The red diamond paper with the character 煮 stays exactly where it is on the front of the belly, same size, fully visible, never covered by teeth, tongue or drool. Do not make the belly shorter, do not move the paper down.
+
+The monster parts are ADDED on top of the unchanged belly:
+- Upper jaw: a heavy dark iron jaw shaped like a thick cauldron lid, hinged at the back-left of the rim, with two big angry glaring eyes (white eyeballs, small fierce pupils looking right toward the character, thick angry brows) and a row of big sharp white fangs along its lower edge.
+- Lower jaw: the thick rim itself, with a row of sharp white fangs along it.
+- A dark red mouth inside, a long pink tongue, a little golden soup drool.
+
+Layer 1 (mouth wide open): the upper jaw lifted wide open above the rim toward the right, its top reaching about 15% from the top of the canvas, staying left of about 47% of the width. Dark red throat visible, the long pink tongue lolling out over the front of the rim toward the character, golden soup drooling over the rim.
+
+Layer 2 (mouth half closed): exactly the same cauldron, eyes, teeth and colors, but the upper jaw swung halfway down toward the rim, the mouth gap half as tall, the tongue pulled half back in.
+
+Layer 3 (mouth snapped shut, biting): exactly the same cauldron, but the upper jaw slammed down onto the rim, upper and lower fangs interlocking tightly, the tongue fully pulled inside (not visible), eyes squinting fiercely with the effort of the bite. The upper jaw now sits right on top of the rim.
+
+The eyes, brows, the iron texture, the handles, the paper and the belly must look identical in all 3 layers. No shake lines, no motion lines, no text other than 煮.

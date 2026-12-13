@@ -1,0 +1,9 @@
+From this image, keep ONLY two objects and put them on a perfectly flat, uniform pure green background (#00FF00), with no shadow, no gradient, no paper texture in the green:
+1. The black iron monster cauldron at the bottom-left (open mouth with the row of fangs along the rim, the pink tongue hanging over the left rim with its drip, the two ring handles, the red diamond paper with 煮, the three short feet).
+2. The flying black iron lid on the right (dizzy spiral eyes, thick eyebrows, fangs along its rim, arched handle).
+
+Both must stay at EXACTLY the same position, size, angle and shape as in this image, pixel-aligned. Do not move, enlarge or shrink anything.
+
+Remove everything else: the ginseng character and its leg and foot, the robe, the dust clouds, the flying rocks, the white speed lines and impact sparks, the petals, the stone floor, the sky and the landscape — all become flat pure green.
+Where the leg and foot were inside the cauldron mouth, paint what is behind them: the dark red-brown inside of the open mouth, the back inner wall of the rim and the fangs on the back of the rim, so the cauldron looks complete. Where dust or rocks covered the cauldron's edges or feet, paint the complete cauldron edge and feet.
+Keep the same watercolor storybook style and dark outlines. Nothing on the cauldron belly except the 煮 paper. No text other than 煮.

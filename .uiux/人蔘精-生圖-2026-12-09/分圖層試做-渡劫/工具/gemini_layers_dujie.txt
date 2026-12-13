@@ -1,0 +1,15 @@
+Decompose this image into 6 separate full-canvas registered layers, in this exact order from bottom to top. Every layer must keep the exact same canvas size, position, scale and watercolor style as the original, pixel-aligned with the original. Do not make anything bigger, smaller or move it. Layers 1 to 5 must have fully transparent backgrounds.
+
+IMPORTANT: there must be NO shake lines, NO motion lines and NO speed lines in ANY layer.
+
+Layer 0 (base background, opaque): the stormy purple sky with the swirling vortex, the distant mountains, the stone altar platform with its glowing pattern, the stone staircase and the clouds at the bottom. Remove the ginseng character, all the lightning bolts, the bright light beam, both halves of the broken cauldron, and all the floating rocks and debris. Repaint those areas so the scene continues naturally.
+
+Layer 1: all the lightning bolts only, both the purple ones and the bright yellow ones, in the sky and the ones crossing over the character, plus the bright vertical light beam above the altar. Complete, including the parts hidden behind the character.
+
+Layer 2: the left half of the broken iron cauldron only (bottom left), with its half of the torn red 煮 paper and its glowing broken edge, exactly as in the original.
+
+Layer 3: the right half of the broken iron cauldron only (bottom right), with its half of the torn red 煮 paper and its glowing broken edge, exactly as in the original.
+
+Layer 4: all the floating rocks and small flying debris pieces only.
+
+Layer 5: the ginseng character only, complete: round head with the grumpy face, the two green leaves and red berries on top, the body with the glowing golden cracks on its skin, and all the long flowing roots. Do NOT include the lightning bolts that cross over it: repaint the body and roots under them. Paint the roots complete where the lightning covered them.

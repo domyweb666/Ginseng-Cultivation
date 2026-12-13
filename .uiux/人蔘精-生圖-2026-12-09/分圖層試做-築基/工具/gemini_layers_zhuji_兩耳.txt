@@ -1,0 +1,15 @@
+Decompose this image into 6 separate full-canvas registered layers, in this exact order from bottom to top. Every layer must keep the exact same canvas size, position, scale and watercolor style as the original. Layers 1 to 5 must have fully transparent backgrounds.
+
+IMPORTANT: there must be NO shake lines, NO motion lines and NO small curved strokes around the ginseng character in ANY layer, including the background. Remove all of them everywhere. The dust clouds and small pebbles on the ground may stay in the background.
+
+Layer 0 (base background, opaque): the landscape only, with the ginseng character, the cauldron, the fire, the fire-pit stones, the steam clouds and the yellow exclamation marks all removed. Repaint the areas they covered so the scene continues naturally: dirt path, grass, flowers, thatched cottage, tree, hills, mountains, waterfall, sky. Keep the dust clouds on the ground. No shake lines or motion lines.
+
+Layer 1: the big black iron cauldron ONLY, complete and whole. Paint the full round bottom of the cauldron and its right side that were hidden behind the flames, the stones and the character's leaf, so the cauldron is a complete object. It has exactly two small ring handles and no other handle: the left handle exactly as visible in the original, and the right handle mirrored on the far right side of the round body, at the same height as the left one, in the area that is hidden behind the character's green leaf (paint it there even though it is hidden in the original). Do not put any handle at the right end of the rim. Include its thick rim, the red diamond paper with the character 煮, and the golden soup overflowing from the top. No fire, no steam, no stones.
+
+Layer 2: the orange flames under the cauldron only, as they appear in the original, no cauldron, no stones.
+
+Layer 3: the ring of grey fire-pit stones that sits in front of the bottom of the cauldron, only the stones, as they appear in the original. No fire, no cauldron.
+
+Layer 4: the white steam clouds rising from the cauldron only.
+
+Layer 5: the round ginseng character only, complete: body, arms, legs and root tail, face, sweat drop, the two green leaves and red berries on top, plus the three yellow exclamation marks next to it. Do NOT include any shake lines or motion lines around its body.

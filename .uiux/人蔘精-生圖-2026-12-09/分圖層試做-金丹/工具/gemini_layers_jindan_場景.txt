@@ -1,0 +1,15 @@
+Decompose this image into 6 separate full-canvas registered layers, in this exact order from bottom to top. Every layer must keep the exact same canvas size, position, scale and watercolor style as the original. Layers 1 to 5 must have fully transparent backgrounds.
+
+IMPORTANT: there must be NO shake lines, NO motion lines and NO speed lines in ANY layer.
+
+Layer 0 (base background, opaque): the forest landscape only, with the ginseng character, the golden swirling light trails, the iron cauldron, the wooden ladle, the stone stove, the fire, the tea cup and all steam removed. Repaint the areas they covered so the scene continues naturally: big mossy tree, mushrooms, rocks, stone path, grass, flowers, standing stones, blue crystal, waterfall, stream, stone lantern, light rays.
+
+Layer 1: the golden glowing swirling light trails that circle around the character ONLY, complete, including the parts hidden behind the character's body and arms. No character, no sparkle on the belt pendant.
+
+Layer 2: the black iron cauldron ONLY, complete and whole: round body, thick rim, exactly two small ring handles (one on the left side and one on the right side, as in the original), the red diamond paper with the character 煮 on the front, and the tea soup inside with the floating green tea leaves. Remove the wooden ladle and repaint the tea soup surface where the ladle was. Paint the full round bottom of the cauldron that is hidden behind the stone stove. No steam, no stove, no fire.
+
+Layer 3: the fire inside the arched opening of the stove only: the burning logs, the orange flames and the dark sooty interior of the opening behind them, as they appear in the original. No stones.
+
+Layer 4: the stacked grey and mossy stone stove under the cauldron only, with its arched opening left empty and transparent. No cauldron, no fire.
+
+Layer 5: all the white steam wisps only: the steam rising from the cauldron and the small steam rising from the tea cup.

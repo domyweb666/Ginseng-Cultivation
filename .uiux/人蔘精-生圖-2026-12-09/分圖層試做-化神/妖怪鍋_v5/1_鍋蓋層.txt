@@ -1,0 +1,18 @@
+Image 1 is a finished watercolor storybook illustration (portrait 4:5): a round ginseng character in a purple cape standing on palace stairs, wearing a brown cone hat with a ring knob, a sprout with red berries coming out of the ring knob.
+Image 2 is the approved model sheet of the monster iron pot LID (the cauldron's upper jaw). It is the design to copy exactly: black cast-iron dome lid, thick rim, an arched bridge handle on top, rust spots and highlights, two big white eyes with small black pupils and reddish rims, heavy half-closed eyelids, two thick bushy messy dark grey eyebrows with flicked tips, a red diamond paper with a thin gold border and the black brush character 煮 on the front above the brows, and one ring of small cream-white cone fangs hanging DOWN from under the rim, the two side fangs longest.
+
+Task: replace the brown cone hat in image 1 with this iron monster lid, worn as a hat. Output TWO images, both the same 4:5 canvas as image 1 and pixel-aligned with each other:
+
+Output image A (opaque): image 1 with ONLY the hat replaced by the iron lid. Everything else identical: the character's own face, its own small half-closed eyes and smirk, the sprout and red berries, the cape, the golden ribbons, the palace landscape.
+
+Output image B (transparent background): the iron lid ONLY, exactly as in image A, same position and size, everything else fully transparent. Paint the lid complete (no gaps where the sprout crosses it). No sprout, no leaves, no berries, no head, no background.
+
+Lid placement on the canvas (measure in percent of the canvas, do NOT enlarge the lid, do NOT move it):
+- Left end of the rim at 19% of the canvas width, right end at 72% of the canvas width. Tilted only slightly, right side a little higher, like the original hat.
+- Front bottom edge of the rim, in the middle, at 37% of the canvas height. The tips of the front fangs reach at most 39% of the canvas height, so they hang over the character's forehead but stay ABOVE the character's own eyes (the character's eyes start at 39.5% of the canvas height and must stay fully visible).
+- Top of the dome at 26% of the canvas height, centered at 45% of the canvas width. The arched handle sits on top of the dome, its top at 22% of the canvas height, directly behind the green sprout stem (in image A the sprout stem rises in front of the handle, out of a small hole in the top of the dome).
+- On the front of the lid: the red diamond 煮 paper in the middle just under the dome top, then the two bushy brows, then the two eyes just above the rim. The lid eyes are BIG: each eye about 18% of the lid width, half-closed, pupils rolled UP toward the sprout on top, a bitter, resentful, unwilling glare. The brows thick, angry, slanted down toward the middle, messy flicked tips.
+- Fangs: one ring of small sharp fangs pointing DOWN all around under the rim, as if trying to bite the head but unable to reach.
+
+Style: same watercolor storybook painting, same soft brush texture and dark brown-black outlines as image 1. Iron colors from image 2: iron #3D3532, highlight #887D78, rust #954932, outline #231B14, brows #4D4540, eye white #FDF4DA, fangs #F9F3E5, paper red #DE462E, paper gold border #F89F50.
+No motion lines, no shake lines, no text other than 煮.

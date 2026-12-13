@@ -1,0 +1,11 @@
+Edit this illustration. Change ONLY the two halves of the broken iron cauldron at the bottom left and bottom right. Keep everything else exactly the same and pixel-aligned: the ginseng character with its roots, the lightning, the floating rocks, the altar and the whole stormy landscape. Same canvas, same watercolor storybook style, same soft brush strokes and dark outlines as the original.
+
+The cauldron was a monster with ONE crying face, and the lightning split that one face exactly down the middle, through the bridge of the nose and the middle of the mouth. Paint it so that if you pushed the two halves back together, they would form one complete, symmetric wailing face:
+- The face is a big crying, wailing face: eyes squeezed shut as thick dark curved lines, big tears spraying out of the outer eye corners, a huge wide-open wailing mouth with pink inside, a pink tongue and white teeth on top and bottom.
+- Left half (bottom left): the LEFT eye of that face and the LEFT half of the open mouth, both placed right next to its torn broken edge (on the right side of the left half), the mouth cut cleanly by the broken edge.
+- Right half (bottom right): the RIGHT eye and the RIGHT half of the same open mouth, placed right next to its torn broken edge (on the left side of the right half), cut cleanly by the broken edge.
+- Both halves show exactly the same expression, mirrored: same eye shape, same mouth shape, same size, same height. Make them big and high contrast so they read in a tiny phone thumbnail.
+
+Keep both halves exactly the same size, shape, tilt and position as in the original, with the same rims and glowing broken edges; only paint the face onto their existing dark iron surface. The left half spans about 1% to 26% of the canvas width and 75% to 96% of the canvas height; the right half about 71% to 99% of the width and 74% to 97% of the height. Do not enlarge, raise or straighten them.
+The character 煮 on the left half's big red paper must stay fully visible; the face may overlap the edges of the red papers but never the character 煮.
+No shake lines, no motion lines, no text other than the existing 煮.

@@ -1,0 +1,11 @@
+Decompose this image into 4 separate full-canvas registered layers, in this exact order from bottom to top. Every layer must keep the exact same canvas size, position, scale, angle and watercolor style as the original, pixel-aligned with the original. Do not move, enlarge or shrink anything. Layers 1 to 3 must have fully transparent backgrounds.
+
+IMPORTANT: there must be NO shake lines, NO motion lines, NO speed lines, NO wind streaks and NO impact lines in ANY layer.
+
+Layer 0 (base, opaque): the landscape with the ginseng hero and the cauldron removed.
+
+Layer 1: the black iron monster cauldron ONLY, complete and whole, same place and size: the lid with its arched handle, the dent on top of the lid, the dizzy spiral eyes and the eyebrows on the lid, the fangs and the pink tongue with its drip in the gap between lid and pot, the round belly, the two ring handles, the red diamond paper with 煮, the three short feet. Where the hero's foot was pressing on the lid, paint the complete dented lid surface. No foot, no dust, no rocks.
+
+Layer 2: the round ginseng hero ONLY, complete: the head with the angry face, the two green leaves and red berries, the punching fist and the raised fist, the red robe with gold cloud trim, the white sash and its flying ends, the wooden sword and strap, the bent leg, and the stretched kicking leg all the way down to the complete foot (draw the sole of the foot complete as if the lid were not there). No cauldron, no golden thread, no glowing baby.
+
+Layer 3: the thin golden glowing light thread between the hero's forehead and the small glowing baby, only the thread.

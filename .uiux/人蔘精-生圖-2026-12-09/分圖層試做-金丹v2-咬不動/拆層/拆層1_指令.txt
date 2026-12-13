@@ -1,0 +1,15 @@
+Decompose this image into 6 separate full-canvas registered layers, in this exact order from bottom to top. Every layer must keep the exact same canvas size, position, scale and watercolor style as the original, pixel-aligned with it. Never move, resize, redraw bigger or straighten anything. Layers 1 to 5 must have fully transparent backgrounds.
+
+IMPORTANT: there must be NO shake lines, NO motion lines and NO speed lines in ANY layer.
+
+Layer 0 (base background, opaque): the forest landscape only, with the monster cauldron, the ginseng character, all golden light rays and sparkles, all flying tooth fragments and all tears removed. Repaint the areas they covered so the scene continues naturally: big mossy trees, standing stones, blue crystal, waterfall, stream, stone lantern, rocks, stone path, grass, flowers, sun rays.
+
+Layer 1 (inside of the mouth, back part): the dark red inside of the cauldron's mouth only: the dark red throat and gums that are visible behind the character, the inside back wall of the cauldron rim, and the back row of lower fangs on the far side of the rim. Paint it complete, including the parts hidden behind the character, so it is a continuous dark red cavity. No upper jaw, no character, no front rim, no belly.
+
+Layer 2 (upper jaw): the heavy dark iron upper jaw only, shaped like a thick cauldron lid, complete: its top handle, the two big squeezed crying eyes, the thick dark brows, the painted tears on it, the hinge on the left, its red gum underside and the whole row of upper fangs along its lower edge, including the fangs hidden behind the character's leaves and berries. No throat, no character.
+
+Layer 3 (character): the little ginseng spirit only, complete: round head with the calm half-closed eyes, small smile and blush, the two green leaves and red berries on top, the green robe with cream collar, the rope belt with the glowing golden pendant, both arms and hands holding the celadon teacup, the tea and the small steam above the cup, and the thin soft golden aura glow hugging his outline. Paint his lower body complete down to the waist and a bit below, including the robe hidden behind the front fangs and the front rim. Do NOT include the big radiating golden starburst rays beside him: repaint the background-free transparent area there. No fangs, no cauldron.
+
+Layer 4 (front of the cauldron): the front half of the cauldron only, complete: the front rim with its row of front lower fangs (including the cracked ones), the round black iron belly, the red diamond paper with 煮, both ring handles, the little feet. Nothing behind the front rim (no throat, no character, no upper jaw).
+
+Layer 5: the broken white tooth fragments flying through the air and their small curved motion arcs, the small falling tear drops in the air, and the big golden radiating starburst rays and sparkles beside the character. Exactly as in the original, nothing else.

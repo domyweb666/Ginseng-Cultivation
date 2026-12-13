@@ -1,0 +1,15 @@
+Decompose this image into 6 separate full-canvas registered layers, in this exact order from bottom to top. Every layer must keep the exact same canvas size, position, scale and watercolor style as the original, pixel-aligned with the original. Layers 1 to 5 must have fully transparent backgrounds.
+
+IMPORTANT: there must be NO shake lines, NO motion lines, NO speed lines, NO wind streaks, NO spinning lines and NO impact lines in ANY layer. Remove all of them everywhere, including the curved lines around the flying lid, the white wind streaks around the character, and the spiky impact lines around the foot and the cauldron.
+
+Layer 0 (base background, opaque): the landscape only: blue sky with small clouds, floating islands with pavilions and waterfalls, cherry blossom trees, the wooden bridge, the cracked round stone platform with its cracks and grass. Remove the ginseng character, the cauldron, the flying lid, the small glowing baby figure on the lotus with its halo and sparkles, the golden light thread, the dust clouds, the flying rock debris, and all the pink petals floating in the air (petals on the trees stay). Repaint those areas so the scene continues naturally.
+
+Layer 1: the beige dust clouds around the base of the cauldron only.
+
+Layer 2: the black iron cauldron ONLY, complete and whole: round body, thick rim with the dent and the crack where it was stomped, exactly two small ring handles (one on the left side, one on the right side, as in the original), and the red diamond paper with the character 煮. Paint the inside of the cauldron mouth as dark iron where the character's leg was. No leg, no dust, no debris.
+
+Layer 3: the flying cauldron lid only, complete, same position and angle as in the original.
+
+Layer 4: the small golden glowing baby ginseng sitting on the golden lotus on the right, with its halo ring and golden sparkles around it. No golden thread.
+
+Layer 5: the small flying grey rock chips and debris pieces only, around the foot, the cauldron and the ground.

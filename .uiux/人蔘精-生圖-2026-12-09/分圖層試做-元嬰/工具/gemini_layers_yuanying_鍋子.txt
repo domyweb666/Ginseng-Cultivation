@@ -1,0 +1,7 @@
+Decompose this image into 2 separate full-canvas registered layers, in this exact order from bottom to top. Every layer must keep the exact same canvas size, position, scale and watercolor style as the original, pixel-aligned with the original. Layer 1 must have a fully transparent background.
+
+IMPORTANT: copy the cauldron exactly as it appears in the original image. Do NOT make it bigger, taller or wider, do NOT move it up, and do NOT change the height of its rim. The rim and the bottom must stay at exactly the same place as in the original. No shake lines, no motion lines, no impact lines.
+
+Layer 0 (base background, opaque): the landscape with the character, the cauldron, the lid, the dust, the debris and the glowing baby figure removed.
+
+Layer 1: the black iron cauldron ONLY, exactly the same size and position as in the original: round body, thick rim with the dent and the crack where it was stomped, exactly two small ring handles (left side and right side), and the red diamond paper with the character 煮. Where the character's leg goes into the cauldron mouth, paint the dark inside of the cauldron mouth and the back of the rim instead of the leg. No leg, no dust, no debris, no lid.

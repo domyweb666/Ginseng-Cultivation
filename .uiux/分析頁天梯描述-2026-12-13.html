@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>分析頁境界段・天梯改描述（2026-12-13）</title>
+<style>
+  :root {
+    --canvas: #F7F4EC; --surface: #FFFFFF; --strong: #7A5916; --soft: #F1E6CC;
+    --text: #1D1D1F; --text2: #66666D; --sep: #E5E1D8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #D9D5CC; display: flex; justify-content: center; padding: 24px 12px;
+    font-family: -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  }
+  .phone {
+    width: 393px; background: var(--canvas); border-radius: 44px; overflow: hidden;
+    box-shadow: 0 10px 40px rgba(0,0,0,.18); position: relative; padding-bottom: 110px;
+  }
+  .status { height: 54px; display: flex; justify-content: space-between; align-items: center;
+    padding: 0 32px; font-weight: 600; font-size: 16px; }
+  .segment { margin: 4px 20px 16px; background: #E9E5DC; border-radius: 22px; display: flex; padding: 3px; }
+  .segment div { flex: 1; text-align: center; height: 38px; line-height: 38px; font-size: 18px;
+    font-weight: 600; border-radius: 19px; color: var(--text); }
+  .segment .on { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+  .content { padding: 0 20px; display: flex; flex-direction: column; gap: 20px; }
+  .title { font-family: "LXGW WenKai TC", "Kaiti TC", "STKaiti", "DFKai-SB", serif; font-size: 22px;
+    font-weight: 700; padding: 0 4px; margin-bottom: 8px; }
+  .term { font-family: "LXGW WenKai TC", "Kaiti TC", "STKaiti", "DFKai-SB", serif; }
+  .card { background: var(--surface); border-radius: 20px; }
+  .chart { height: 150px; padding: 16px; display: flex; align-items: flex-end; color: var(--text2); font-size: 13px; }
+  .chart svg { width: 100%; height: 100%; }
+  .bt { padding: 0 16px; }
+  .bt .row { display: flex; align-items: center; min-height: 60px; padding: 10px 0; border-top: 1px solid var(--sep); }
+  .bt .row:first-child { border-top: none; }
+  .bt .name { font-size: 17px; }
+  .bt .row:first-child .name { color: var(--strong); }
+  .bt .sub { font-size: 13px; color: var(--text2); margin-top: 2px; }
+  .bt .right { margin-left: auto; font-size: 15px; color: var(--text2); }
+  .ladder { padding: 6px 8px; }
+  .ladder .row { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 8px; }
+  .ladder .row .n { min-width: 44px; font-size: 17px; }
+  .ladder .row .d { font-size: 13px; color: var(--text2); }
+  .ladder .row.cur { background: var(--soft); border-radius: 12px; padding-top: 4px; padding-bottom: 4px; }
+  .ladder .row.cur .n, .ladder .row.cur .d { color: var(--strong); }
+  .ladder .row.cur .d b { display: block; font-weight: 600; }
+  .ladder .row.cur .d span { font-size: 12px; font-weight: 500; }
+  .links .row { display: flex; align-items: center; min-height: 56px; padding: 0 16px; font-size: 17px;
+    border-top: 1px solid var(--sep); }
+  .links .row:first-child { border-top: none; }
+  .links .row::after { content: "›"; margin-left: auto; color: #B9B5AD; font-size: 22px; }
+  .foot { font-size: 13px; color: var(--text2); padding: 0 4px; margin-top: -12px; line-height: 1.5; }
+  .tabbar { position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%); width: 300px; height: 66px;
+    background: rgba(250,248,243,.95); border-radius: 33px; box-shadow: 0 6px 20px rgba(0,0,0,.12);
+    display: flex; align-items: center; justify-content: space-around; font-size: 13px; font-weight: 600; }
+  .tabbar div { text-align: center; padding: 8px 18px; border-radius: 26px; }
+  .tabbar .on { background: #EFE9DC; color: var(--strong); }
+  .tabbar i { display: block; font-style: normal; font-size: 20px; }
+  .note { max-width: 300px; margin-left: 24px; font-size: 14px; color: #3B3A36; line-height: 1.7; }
+  .note h2 { font-size: 16px; margin-bottom: 8px; }
+  .note li { margin-left: 18px; }
+  @media (max-width: 760px) { body { flex-direction: column; align-items: center; } .note { margin: 20px 0 0; } }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="status"><span>9:41</span><span>􀙇 ▮</span></div>
+  <div class="segment"><div class="on">境界</div><div>功法</div></div>
+  <div class="content">
+
+    <section>
+      <div class="title">FFMI 走勢</div>
+      <div class="card chart">
+        <svg viewBox="0 0 320 110" preserveAspectRatio="none">
+          <line x1="0" y1="95" x2="320" y2="95" stroke="#E5E1D8" stroke-dasharray="4 4"/>
+          <polyline points="10,85 120,60 200,45 310,30" fill="none" stroke="#7A5916" stroke-width="2.5"/>
+          <circle cx="10" cy="85" r="4" fill="#7A5916"/><circle cx="120" cy="60" r="4" fill="#7A5916"/>
+          <circle cx="200" cy="45" r="4" fill="#7A5916"/><circle cx="310" cy="30" r="4" fill="#7A5916"/>
+        </svg>
+      </div>
+    </section>
+
+    <section>
+      <div class="title">突破紀錄</div>
+      <div class="card bt">
+        <div class="row"><div><div class="name term">金丹後期</div><div class="sub">12 月 6 日・距上次 12 天</div></div><div class="right">FFMI 20.6</div></div>
+        <div class="row"><div><div class="name term">金丹中期</div><div class="sub">11 月 24 日・距上次 12 天</div></div><div class="right">FFMI 20.2</div></div>
+        <div class="row"><div><div class="name term">金丹初期</div><div class="sub">11 月 12 日・距上次 40 天</div></div><div class="right">FFMI 20.2</div></div>
+        <div class="row"><div><div class="name term">築基後期</div><div class="sub">10 月 3 日・開始修煉</div></div><div class="right">FFMI 19.8</div></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="title">天梯</div>
+      <div class="card ladder">
+        <div class="row"><span class="n term">飛升</span><span class="d">練到天花板了</span></div>
+        <div class="row"><span class="n term">渡劫</span><span class="d">路人會回頭看</span></div>
+        <div class="row"><span class="n term">化神</span><span class="d">健身房的老面孔</span></div>
+        <div class="row"><span class="n term">元嬰</span><span class="d">朋友開始問你怎麼練</span></div>
+        <div class="row cur"><span class="n term">金丹</span><span class="d"><b>看得出有在練</b><span>你在這裡・後期</span></span></div>
+        <div class="row"><span class="n term">築基</span><span class="d">還是小菜雞</span></div>
+      </div>
+    </section>
+
+    <section class="card links">
+      <div class="row">境界怎麼算</div>
+      <div class="row">計算依據與出處</div>
+    </section>
+    <div class="foot">境界看修為：修煉天數、功法等級、體魄三樣加起來。體脂超過 20% 算根基不穩，那次量測不算進體魄。</div>
+  </div>
+
+  <div class="tabbar">
+    <div><i>⚙︎</i>設定</div>
+    <div><i>⛰</i>境界</div>
+    <div class="on"><i>📈</i>分析</div>
+  </div>
+</div>
+
+<div class="note">
+  <h2>這一版改了什麼</h2>
+  <ul>
+    <li>修為來源三格拿掉了，所以 FFMI 走勢接在宗門卡下面（宗門卡這張圖沒畫）。</li>
+    <li>突破紀錄右邊寫那天的 FFMI。</li>
+    <li>天梯不寫數字，改寫白話描述；你在的那一列底下多一行「你在這裡・後期」。</li>
+    <li>最底下那句「境界看修為…」沒動。</li>
+  </ul>
+  <p style="margin-top:10px;color:#66666D">數字用的是 CI 示範資料，只是示意；字型與真機會差一點，以真機截圖為準。</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,13 @@
+Decompose this image into 5 separate full-canvas registered layers, in this exact order from bottom to top. Every layer must keep the exact same canvas size, position, scale and watercolor style as the original, pixel-aligned with the original. Layers 1 to 4 must have fully transparent backgrounds.
+
+IMPORTANT: there must be NO shake lines, NO motion lines, NO speed lines, NO wind streaks and NO impact lines in ANY layer.
+
+Layer 0 (base background, opaque): the landscape only: blue sky with small clouds, floating islands with pavilions and waterfalls, cherry blossom trees, the wooden bridge, the round stone platform with its cracks and grass. Remove the ginseng hero, the black cauldron, the small glowing baby figure on the lotus with its halo and golden thread, the dust clouds, the flying and lying grey rock chips, and the pink petals floating in the air (flowers on the trees stay). Repaint those areas so the scene continues naturally; under the cauldron paint the cracked stone floor.
+
+Layer 1: the beige dust clouds around the base of the cauldron only, complete (also the parts that were hidden behind the cauldron).
+
+Layer 2: the small grey rock chips only (flying and on the floor).
+
+Layer 3: the small golden glowing baby ginseng sitting on the golden lotus at the upper left, with its halo ring and golden sparkles. No golden thread.
+
+Layer 4: the pink cherry blossom petals floating in the air only (not the flowers on the trees).

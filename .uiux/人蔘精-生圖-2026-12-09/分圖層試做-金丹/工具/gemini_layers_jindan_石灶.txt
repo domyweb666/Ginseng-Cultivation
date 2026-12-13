@@ -1,0 +1,9 @@
+Decompose this image into 3 separate full-canvas registered layers, in this exact order from bottom to top. Every layer must keep the exact same canvas size, position, scale and watercolor style as the original, pixel-aligned with the original. Layers 1 and 2 must have fully transparent backgrounds.
+
+IMPORTANT: copy the stove and the fire exactly as they appear in the original image. Do not make the stove taller, wider or higher, do not move or enlarge its arched opening, and do not make the fire bigger.
+
+Layer 0 (base background, opaque): the forest landscape only, with the character, the cauldron, the ladle, the stove, the fire and the steam removed.
+
+Layer 1: the fire inside the arched opening of the low stone stove only: the burning logs, the orange flames and the dark sooty interior of the opening behind them, exactly the same size and position as in the original. No stones, no cauldron.
+
+Layer 2: the low stacked stone stove under the cauldron only, exactly as visible in the original: the top row of stones that sits in front of the bottom of the cauldron, the stones around the arched opening and the base stones. Its arched opening is left empty and transparent. Do not paint anything above the top row of stones. No cauldron, no fire.

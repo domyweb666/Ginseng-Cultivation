@@ -1,0 +1,90 @@
+{
+ "gr3-ink": {
+  "bytes": 113199,
+  "colors": 32,
+  "bg_checked": 1555263,
+  "bg_never_touched": 8213,
+  "fx_px": 100262,
+  "frame0_vs_static": 0.0169
+ },
+ "gr3-gold": {
+  "bytes": 115758,
+  "colors": 28,
+  "bg_checked": 1555263,
+  "bg_never_touched": 8213,
+  "fx_px": 100262,
+  "frame0_vs_static": 0.0167
+ },
+ "gr3-moon": {
+  "bytes": 687717,
+  "colors": 970,
+  "bg_checked": 1555263,
+  "bg_never_touched": 8213,
+  "fx_px": 100262,
+  "frame0_vs_static": 0.0362
+ },
+ "gr3-puppet": {
+  "bytes": 130269,
+  "colors": 51,
+  "bg_checked": 1555263,
+  "bg_never_touched": 8213,
+  "fx_px": 100262,
+  "frame0_vs_static": 0.0062
+ },
+ "gr3-handheld": {
+  "bytes": 84187,
+  "colors": 4,
+  "bg_checked": 1324013,
+  "bg_never_touched": 6581,
+  "fx_px": 143349,
+  "frame0_vs_static": 0.0016
+ },
+ "gr3-sticker": {
+  "bytes": 699088,
+  "colors": 1059,
+  "bg_checked": 775578,
+  "bg_never_touched": 4955,
+  "fx_px": 100262,
+  "frame0_vs_static": 0.0222
+ },
+ "gr3-chunky": {
+  "bytes": 114424,
+  "colors": 19,
+  "bg_checked": 1087528,
+  "bg_never_touched": 4562,
+  "fx_px": 514575,
+  "frame0_vs_static": 0.4371
+ },
+ "gr3-celadon": {
+  "bytes": 121665,
+  "colors": 29,
+  "bg_checked": 1555263,
+  "bg_never_touched": 8213,
+  "fx_px": 100262,
+  "frame0_vs_static": 0.0181
+ },
+ "gr3-sunset": {
+  "bytes": 130798,
+  "colors": 77,
+  "bg_checked": 1555263,
+  "bg_never_touched": 8213,
+  "fx_px": 100262,
+  "frame0_vs_static": 0.0079
+ },
+ "gr3-neon": {
+  "bytes": 133246,
+  "colors": 50,
+  "bg_checked": 836882,
+  "bg_never_touched": 5198,
+  "fx_px": 100262,
+  "frame0_vs_static": 0.0083
+ },
+ "gr3-jade": {
+  "bytes": 114705,
+  "colors": 32,
+  "bg_checked": 1555263,
+  "bg_never_touched": 8213,
+  "fx_px": 100262,
+  "frame0_vs_static": 0.0167
+ }
+}

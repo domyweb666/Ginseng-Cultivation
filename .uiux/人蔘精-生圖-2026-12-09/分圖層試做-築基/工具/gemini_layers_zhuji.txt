@@ -1,0 +1,11 @@
+Decompose this image into 5 separate full-canvas registered layers, in this exact order from bottom to top. Every layer must keep the exact same canvas size, position, scale and watercolor style as the original. Layers 1 to 4 must have fully transparent backgrounds.
+
+Layer 0 (base background, opaque): the landscape only, with the ginseng character, the cauldron, the fire, the steam clouds and the yellow exclamation marks all removed. Repaint the areas they covered so the scene continues naturally: dirt path, grass, flowers, the low stone ring of the fire pit (no fire), thatched cottage, tree, hills, mountains, waterfall, sky. Keep the dust clouds and small motion lines on the ground.
+
+Layer 1: the big black iron cauldron ONLY, complete and whole. Paint the full round bottom of the cauldron and its right side that were hidden behind the flames and behind the character's leaf, so the cauldron is a complete object. Include its two ring handles, its thick rim, the red diamond paper with the character 煮, and the golden soup overflowing from the top. No fire, no steam, no rocks.
+
+Layer 2: the orange flames under the cauldron only, as they appear in the original, no cauldron, no rocks.
+
+Layer 3: the white steam clouds rising from the cauldron only.
+
+Layer 4: the round ginseng character only, complete: body, arms, legs and root tail, face, sweat drop, the two green leaves and red berries on top, plus the three yellow exclamation marks next to it and the small shake lines around its body.

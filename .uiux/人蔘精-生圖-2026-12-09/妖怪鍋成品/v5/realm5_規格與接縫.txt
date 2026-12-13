@@ -1,0 +1,13 @@
+codec: v5=hevc v4=hevc 同
+profile: v5=Main v4=Main 同
+tag: v5=hvc1 v4=hvc1 同
+size: v5=1008x1260 v4=1008x1260 同
+pix_fmt: v5=yuv420p v4=yuv420p 同
+fps: v5=24/1 v4=24/1 同
+frames: v5=72 v4=72 同
+sec: v5=3.0 v4=3.0 同
+audio: v5=0 v4=0 同
+faststart: v5=True v4=True 同
+大小: v5=1.53MB v4=1.54MB
+接縫（來源）: 相鄰差 0.98~1.86，第 71 格接第 72 格 1.77 OK；第 72 格跟第 0 格差 1.05（重播是同一格）
+成品: 相鄰差 0.92~1.82，末格接首格 2.48（關鍵格對預測格，壓縮雜訊多 0.5～1 屬正常）
