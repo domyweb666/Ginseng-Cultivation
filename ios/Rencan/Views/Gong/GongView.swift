@@ -88,7 +88,7 @@ struct GongView: View {
         Binding(get: { radarPage }, set: { pickedPage = $0 })
     }
 
-    /// 最晚那筆修煉在哪一張，一筆都沒有就看腿推拉。這裡只找最晚的日期，不算等級。
+    /// 最晚那筆修煉在哪一張，一筆都沒有就看健身房那張。這裡只找最晚的日期，不算等級。
     private var latestPage: RadarPage {
         guard let latest = digest.lifts.max(by: { $0.date < $1.date }) else { return .gym }
         guard let group = Tables.moves.first(where: { $0.key == latest.move })?.group else {
@@ -313,9 +313,9 @@ struct GongView: View {
 }
 
 /// 功法雷達分哪兩張（2026-12-15 多米）：要器材的腿、推、拉三排合一張，居家一張。
-/// rawValue 是分段按鈕與小表上寫的字。
+/// rawValue 是分段按鈕與小表上寫的字（原本寫「腿推拉」，多米說換個名稱，選了「健身房」）。
 enum RadarPage: String, CaseIterable {
-    case gym = "腿推拉"
+    case gym = "健身房"
     case home = "居家"
 
     /// 這一排的功法畫在這一張上嗎。哪三排要器材照 Tables 的 gymRows。
