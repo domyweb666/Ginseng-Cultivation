@@ -59,9 +59,9 @@ struct RecentLiftsList: View {
             .rencanCard()
     }
 
-    /// 一筆都沒有時的那句話。網頁版叫人去「錄入」頁，這裡的入口是境界頁底下那顆按鈕。
+    /// 一筆都沒有時的那句話。網頁版叫人去「錄入」頁，這裡的入口是分頁列中間的加號。
     private var emptyText: String {
-        let lead = "還沒有修煉紀錄。練完回境界頁按「記一筆修煉」，"
+        let lead = "還沒有修煉紀錄。練完按下面的加號，"
         return lead + "記最重那一組，功法就會開始累積。"
     }
 

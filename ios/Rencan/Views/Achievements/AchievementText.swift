@@ -5,7 +5,6 @@ import RencanCore
 /// 沒拿到的只寫走了幾成，不寫還差多少。
 enum AchievementText {
     static let title = "成就"
-    static let seeAll = "所有成就"
     static let newTag = "新"
     /// 秘密沒拿到時的名稱與條件。
     static let secretName = "？？？"
@@ -52,14 +51,6 @@ enum AchievementText {
             return "拿到 \(statuses.count) 張成就"
         }
         return "拿到成就：" + only.achievement.name
-    }
-
-    /// 入口卡小卡下面那一行：「12/9 拿到」「走了 40%」，秘密沒拿到的寫「還沒拿到」。
-    static func shortLine(_ status: AchievementStatus, today: String) -> String {
-        if let earnedOn = status.earnedOn {
-            return DayStamp.short(earnedOn, today: today) + " 拿到"
-        }
-        return hidesSecret(status) ? notYet : "走了 \(percent(status))%"
     }
 
     /// 詳情上面膠囊裡的字：拿到那天、走了幾成，秘密沒拿到的寫「還沒拿到」。

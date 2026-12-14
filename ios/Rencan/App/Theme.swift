@@ -181,12 +181,7 @@ enum RencanLayout {
     static let shadowRadius: CGFloat = 9
     static let shadowY: CGFloat = 4
     static let shadowOpacity: Double = 0.06
-    /// 境界頁的小提示與復原列離分頁列多遠（讓出「記一筆修煉」：膠囊 60、上面 8、下面 12）
-    static let bannerBottomInset: CGFloat = 80
-    /// 浮動膠囊按鈕（境界頁的「記一筆修煉」）：高度、左右內距與陰影。
-    /// 高度 2026-12-09 改版 A 由 52 加到 60（主要動作 60 的硬規則）；表單裡的主按鈕還是 buttonHeight。
-    static let floatingButtonHeight: CGFloat = 60
-    static let floatingButtonPadding: CGFloat = 28
+    /// 浮在內容上面的分頁列的陰影
     static let floatingShadowRadius: CGFloat = 12
     static let floatingShadowY: CGFloat = 6
     static let floatingShadowOpacity: Double = 0.22
@@ -258,7 +253,7 @@ enum RencanPortrait {
 // MARK: 成就（2026-12-10 加在檔尾）
 
 extension RencanPalette {
-    // 成就頁、入口卡、詳情、橫幅的深色底（2026-12-13 照豆鍵的成就畫面：深色底、奶油字、金色）。
+    // 成就頁、詳情、橫幅的深色底（2026-12-13 照豆鍵的成就畫面：深色底、奶油字、金色）。
     // 深淺色同一個值；豆鍵是深綠，這裡換成人蔘修煉的深棕。金色用慶祝畫面的亮金（bright／onBright）。
     /// 深棕漸層的上、下
     var achievementTop: Color { Color("AchievementTop") }

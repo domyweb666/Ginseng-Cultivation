@@ -2,12 +2,14 @@ import RencanCore
 import SwiftData
 import SwiftUI
 
-/// 三頁哪一頁。順序就是底部分頁列由左到右：設定、境界、分析（境界在中間，2026-11-17 多米定的）。
-/// 深連結（通知、小工具、Siri）只准帶這三個值（標準清單 I2）。
+/// 四頁哪一頁。順序就是底部分頁列由左到右：境界、分析、成就、設定，記一筆的加號夾在分析與成就中間
+/// （2026-12-15 多米定：左兩格、右兩格；原本三頁是設定、境界、分析，成就收在設定頁裡）。
+/// 深連結（通知、小工具、Siri）只准帶境界、分析、設定這三個值（標準清單 I2）。
 enum RencanPage: Int, CaseIterable {
-    case settings
     case realm
     case analysis
+    case achievements
+    case settings
 }
 
 /// 健康 app 這條線現在怎麼樣。境界頁的來源列與空狀態照這個決定顯示什麼（片 E2）。
@@ -38,9 +40,9 @@ struct AchievementCheckTrigger: Equatable {
     let isCelebrating: Bool
 }
 
-/// 最外層：讀資料、拿畫面摘要、決定顯示第一次打開那頁還是三頁。
+/// 最外層：讀資料、拿畫面摘要、決定顯示第一次打開那頁還是四頁。
 /// 量測、修煉、設定在這裡用 @Query 讀一次；Digest 從 StoreService 的快取拿（資料沒變不重算），
-/// 往下傳一份，三頁拿到的是同一份數字。
+/// 往下傳一份，四頁拿到的是同一份數字。
 struct RootTabView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(AppFlow.self) private var flow
@@ -186,11 +188,11 @@ struct RootTabView: View {
     }
 }
 
-/// 三頁可以左右滑，也可以點底部的分頁列，預設停在境界。
+/// 四頁可以左右滑，也可以點底部的分頁列，預設停在最左邊的境界。
 /// 2026-11-16 多米要原生分頁列，那時左右滑被拿掉；2026-11-18 他又要能滑。系統分頁列跟左右滑不能並存，
 /// 所以改回翻頁式的 TabView，分頁列自己畫（RencanTabBar），樣子照原生的浮動膠囊，
 /// 代價是沒有 iOS 26 的液態玻璃折射，改用系統的半透明材質。
-/// 表單、慶祝掛在這一層，三頁共用；小提示與復原掛在目前那一頁上，才不會蓋住分頁列。
+/// 表單、慶祝掛在這一層，四頁共用；小提示與復原掛在目前那一頁上，才不會蓋住分頁列。
 struct PagesView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(AppFlow.self) private var flow
@@ -220,7 +222,7 @@ struct PagesView: View {
             }
         }
         .animation(.easeOut(duration: RencanLayout.fadeSeconds), value: flow.celebration)
-        // 拿到新成就的橫幅掛在三頁上面、慶祝下面（慶祝開著時本來就不出）。
+        // 拿到新成就的橫幅掛在四頁上面、慶祝下面（慶祝開著時本來就不出）。
         .overlay(alignment: .top) {
             AchievementBanner()
         }
@@ -248,35 +250,41 @@ struct PagesView: View {
         }
     }
 
-    /// 三頁翻頁加浮在上面的分頁列。
+    /// 四頁翻頁加浮在上面的分頁列。分頁列中間的加號開記一筆修煉，哪一頁都按得到。
     private func pages(safeAreaBottom: CGFloat) -> some View {
         @Bindable var flow = flow
         let clearance = RencanTabBar.clearance(safeAreaBottom: safeAreaBottom)
         return TabView(selection: $flow.page) {
-            SettingsView(digest: digest)
-                .tabPage(.settings, current: flow.page, clearance: clearance)
-                .tag(RencanPage.settings)
             RealmView(digest: digest, latestSource: latestSource, healthStatus: healthStatus)
                 .tabPage(.realm, current: flow.page, clearance: clearance)
                 .tag(RencanPage.realm)
             AnalysisView(digest: digest)
                 .tabPage(.analysis, current: flow.page, clearance: clearance)
                 .tag(RencanPage.analysis)
+            AchievementsView(digest: digest)
+                .tabPage(.achievements, current: flow.page, clearance: clearance)
+                .tag(RencanPage.achievements)
+            SettingsView(digest: digest)
+                .tabPage(.settings, current: flow.page, clearance: clearance)
+                .tag(RencanPage.settings)
         }
         .tabViewStyle(.page(indexDisplayMode: .never))
         .overlay(alignment: .bottom) {
-            RencanTabBar(page: $flow.page, hasNewAchievement: hasNewAchievement)
-                .offset(y: RencanTabBar.sink(safeAreaBottom: safeAreaBottom))
+            RencanTabBar(
+                page: $flow.page, hasNewAchievement: hasNewAchievement,
+                onLog: { flow.sheet = .liftForm }
+            )
+            .offset(y: RencanTabBar.sink(safeAreaBottom: safeAreaBottom))
         }
     }
 
-    /// 有拿到還沒點開看過的成就：設定那格掛小紅點。
+    /// 有拿到還沒點開看過的成就：成就那格掛小紅點。
     private var hasNewAchievement: Bool {
         do {
             let report = try achievements.report(for: digest, revision: store.revision)
             return achievements.hasNew(in: report)
         } catch {
-            // 算不出來的錯誤由設定頁的入口卡照實顯示，這裡只是不掛紅點。
+            // 算不出來的錯誤由成就頁照實顯示，這裡只是不掛紅點。
             return false
         }
     }
@@ -294,8 +302,6 @@ struct PagesView: View {
             MoveDetailView(key: key, digest: digest)
         case .shareCard:
             ShareCardSheet(digest: digest)
-        case .achievements:
-            AchievementsView(digest: digest)
         case .achievement(let code):
             AchievementDetailView(code: code, digest: digest)
         }
@@ -305,17 +311,12 @@ struct PagesView: View {
 extension View {
     /// 翻頁裡的一頁：自己鋪暖米白底，底部讓出分頁列的高度（內容還是捲得到分頁列後面）。
     /// 小提示與復原列只掛在目前那一頁，同一時間只有一份（兩份會各自倒數）。
-    /// 境界頁底下有「記一筆修煉」，要再往上讓出那顆按鈕。
     func tabPage(_ page: RencanPage, current: RencanPage, clearance: CGFloat) -> some View {
         background(Color.rencan.canvas.ignoresSafeArea())
             .overlay(alignment: .bottom) {
                 if page == current {
                     FlowBanners()
-                        .padding(
-                            .bottom,
-                            page == .realm
-                                ? RencanLayout.bannerBottomInset : RencanLayout.itemSpacing
-                        )
+                        .padding(.bottom, RencanLayout.itemSpacing)
                 }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {

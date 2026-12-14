@@ -28,7 +28,7 @@ struct AnalysisRealmSection: View {
 
     /// 一張卡裡只有那句話，置中。
     private var emptyState: some View {
-        Text("還沒有紀錄。回境界頁記一筆修煉或量一次體組成，這裡就會有突破紀錄和天梯。")
+        Text("還沒有紀錄。按下面的加號記一筆修煉，或回境界頁量一次體組成，這裡就會有突破紀錄和天梯。")
             .font(RencanType.subheadline)
             .foregroundStyle(Color.rencan.textSecondary)
             .multilineTextAlignment(.center)

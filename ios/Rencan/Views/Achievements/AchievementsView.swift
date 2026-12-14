@@ -16,11 +16,18 @@ private enum Metrics {
     static let scoreSize: CGFloat = 64
     /// 格子裡的貼紙
     static let stickerSize: CGFloat = 116
+    /// 深棕底上面兩個角的圓角
+    static let panelCornerRadius: CGFloat = 28
+    /// 深棕底往下多畫多高，蓋到分頁列後面一路到螢幕底（超出螢幕的部分會被裁掉）
+    static let panelOverflow: CGFloat = 240
 }
 
-/// 所有成就（從設定頁入口卡彈出來，2026-12-13 照豆鍵的成就頁）：深棕底、奶油字，
+/// 所有成就（分頁列的「成就」那一頁，2026-12-15 多米定；原本從設定頁入口卡彈出來。
+/// 樣子 2026-12-13 照豆鍵的成就頁）：深棕底、奶油字，
 /// 最上面大大的「拿到幾張／總共幾張」，下面一類一區、兩欄貼紙格子；字放到很大時改一欄。
-/// 沒拿到的是剪影加進度環，秘密的是問號。點一格看那張的詳情。
+/// 沒拿到的是剪影加進度環，秘密的是問號。點一格看那張的詳情（彈出表單，掛在 PagesView）。
+/// 深棕底從狀態列下面開始、上面兩個角是圓的，跟原本彈出來時一樣：狀態列的字是深色的，
+/// 後面要留淺底才看得到。內容捲到深棕底的上緣就裁掉，不會跑到狀態列後面。
 struct AchievementsView: View {
     @Environment(AppFlow.self) private var flow
     @Environment(StoreService.self) private var store
@@ -29,38 +36,27 @@ struct AchievementsView: View {
     @ScaledMetric(relativeTo: .largeTitle) private var scoreSize = Metrics.scoreSize
     @ScaledMetric(relativeTo: .body) private var stickerSize = Metrics.stickerSize
     let digest: Digest
-    /// 點開詳情的那一張
-    @State private var picked: AchievementStatus?
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
-            ScrollView {
-                content
-                    .padding(.horizontal, RencanLayout.screenMargin)
-                    .padding(.bottom, RencanLayout.sectionSpacing)
-            }
+        ScrollView {
+            content
+                .padding(.horizontal, RencanLayout.screenMargin)
+                .padding(.vertical, RencanLayout.sectionSpacing)
         }
-        .background(Color.rencan.achievementBackground.ignoresSafeArea())
-        .presentationDetents([.large])
-        .sheet(item: $picked) { status in
-            AchievementDetailView(code: status.achievement.code, digest: digest)
-        }
+        .mask { panel }
+        .background { panel }
     }
 
-    /// 左上「關閉」，深色底上用奶油色（其他表單的 SheetHeader 是淺底金棕字）。
-    private var header: some View {
-        HStack {
-            Button(AchievementText.close) {
-                flow.sheet = nil
-            }
-            .font(RencanType.body)
-            .foregroundStyle(Color.rencan.achievementCream)
-            .frame(minHeight: RencanLayout.tapTarget)
-            Spacer()
-        }
-        .padding(.horizontal, RencanLayout.screenMargin)
-        .padding(.top, RencanLayout.sectionSpacing)
+    /// 深棕底那一塊，也拿來當裁切內容的形狀：上緣貼著狀態列下面、上面兩個角是圓的，
+    /// 下面多畫一截到螢幕底。翻頁的 TabView 裡 ignoresSafeArea 不生效（見 RencanTabBar.sink），
+    /// 所以用負的邊距往下畫。
+    private var panel: some View {
+        UnevenRoundedRectangle(
+            topLeadingRadius: Metrics.panelCornerRadius,
+            topTrailingRadius: Metrics.panelCornerRadius
+        )
+        .fill(Color.rencan.achievementBackground)
+        .padding(.bottom, -Metrics.panelOverflow)
     }
 
     private var reportResult: Result<AchievementReport, Error> {
@@ -140,7 +136,7 @@ struct AchievementsView: View {
         let isNew = achievements.isNew(status)
         let shape = RoundedRectangle(cornerRadius: Metrics.cellCornerRadius)
         return Button {
-            picked = status
+            flow.sheet = .achievement(status.achievement.code)
         } label: {
             VStack(spacing: Metrics.cellSpacing) {
                 AchievementSeal(status: status, size: stickerSize)

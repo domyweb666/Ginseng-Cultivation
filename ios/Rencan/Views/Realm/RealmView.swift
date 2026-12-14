@@ -10,10 +10,11 @@ private enum Metrics {
     static let headerTopInset: CGFloat = 16
 }
 
-/// 境界頁（中頁，照畫布 Main 與 RealmEmpty；第一屏 2026-12-09 改成改版 A）：頂列（宗門身分與分享）、
+/// 境界頁（分頁列最左那格，照畫布 Main 與 RealmEmpty；第一屏 2026-12-09 改成改版 A）：頂列（宗門身分與分享）、
 /// 境界碑、體組成來源列、兩格天數、今天的修煉，
 /// 有任何一筆紀錄就有境界碑（2026-12-09 境界改看修為）；還沒量過體組成時來源列換成手動輸入的入口。
-/// 底部浮著一顆「記一筆修煉」。記一筆與手動輸入都是彈出表單，掛在 PagesView。
+/// 「記一筆修煉」是分頁列中間的加號（2026-12-15 多米定；原本是這一頁底下浮著的一顆膠囊）。
+/// 記一筆與手動輸入都是彈出表單，掛在 PagesView。
 struct RealmView: View {
     @Environment(AppFlow.self) private var flow
     /// 今天記的修煉，照記的先後排。資料庫只撈今天的，不在畫面裡篩全部（2026-11-26 性能審查）。
@@ -58,7 +59,6 @@ struct RealmView: View {
             .padding(.horizontal, RencanLayout.screenMargin)
             .padding(.bottom, RencanLayout.sectionSpacing)
         }
-        .safeAreaInset(edge: .bottom) { logButton }
     }
 
     /// 頂列（2026-12-09 多米選改版 A）：頁首置中的「境界」兩字拿掉，宗門身分升到這一行，
@@ -195,19 +195,5 @@ struct RealmView: View {
             }
             StatCell(value: String(digest.trainDays), unit: "天", caption: "累計修煉")
         }
-    }
-
-    /// 核心動作的入口：一顆膠囊浮在分頁列上方，跟分頁列隔開，兩邊看得到後面的內容。
-    /// 2026-11-17 多米選的；原本是整條寬的按鈕墊一塊底色，看起來黏在分頁列上。
-    /// 2026-12-09 加高到 60（改版 A），上面 8、下面 12 不變，離分頁列還是 12。
-    private var logButton: some View {
-        Button {
-            flow.sheet = .liftForm
-        } label: {
-            Label("記一筆修煉", systemImage: "plus")
-        }
-        .buttonStyle(RencanFloatingButtonStyle())
-        .padding(.top, RencanLayout.itemSpacing)
-        .padding(.bottom, RencanLayout.groupSpacing)
     }
 }

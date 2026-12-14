@@ -1,6 +1,7 @@
 import XCTest
 
-/// 三頁外框：打開停在境界頁；底部分頁列三格（設定、境界、分析）都換得了頁，左右滑也換得了。
+/// 四頁外框：打開停在境界頁；底部分頁列四格（境界、分析、成就、設定）都換得了頁，左右滑也換得了；
+/// 中間的加號在別頁也開得了記一筆修煉。
 /// 帶 `-rencanSeed profile`（已填身高與性別），不然會停在第一次打開那頁。
 final class ShellUITests: RencanUITestCase {
     func test分頁列換頁() {
@@ -8,8 +9,8 @@ final class ShellUITests: RencanUITestCase {
         seeText("還沒開始修煉", timeout: 30)
         let tabs = tabButtons
         XCTAssertEqual(
-            tabs.allElementsBoundByIndex.map(\.label), ["設定", "境界", "分析"],
-            "分頁列由左到右應該是設定、境界、分析"
+            tabs.allElementsBoundByIndex.map(\.label), ["境界", "分析", "成就", "設定"],
+            "分頁列由左到右應該是境界、分析、成就、設定"
         )
         XCTAssertTrue(tabs.matching(named("境界")).firstMatch.isSelected, "打開時選中的不是境界")
         shot("境界頁")
@@ -25,6 +26,18 @@ final class ShellUITests: RencanUITestCase {
         shot("分析頁功法段")
         XCTAssertTrue(gong.firstMatch.isSelected, "點了「功法」，它沒有變成選中")
         requireVisible(realm, "分析頁分段的「境界」").tap()
+
+        // 分頁列中間的加號：不在境界頁也開得了記一筆修煉
+        tapVisibleButton("記一筆修煉")
+        require(app.buttons["記下"], "按加號開的記一筆表單")
+        shot("分析頁按加號開記一筆")
+        tapButton("取消")
+        requireVisible(gong, "關掉表單後的分析頁")
+
+        // 成就頁
+        openTab("成就")
+        requireVisible(idQuery("achievements-score"), "成就頁的「已拿到幾張」")
+        shot("成就頁")
 
         // 設定頁
         openTab("設定")
@@ -43,12 +56,15 @@ final class ShellUITests: RencanUITestCase {
         app.swipeLeft()
         XCTAssertTrue(waitUntil(timeout: 5) { self.tabSelected("分析") }, "從境界往左滑沒到分析")
         shot("往左滑到分析")
-        app.swipeRight()
-        XCTAssertTrue(waitUntil(timeout: 5) { self.tabSelected("境界") }, "從分析往右滑沒回境界")
-        app.swipeRight()
-        XCTAssertTrue(waitUntil(timeout: 5) { self.tabSelected("設定") }, "從境界往右滑沒到設定")
+        app.swipeLeft()
+        XCTAssertTrue(waitUntil(timeout: 5) { self.tabSelected("成就") }, "從分析往左滑沒到成就")
+        shot("往左滑到成就")
+        app.swipeLeft()
+        XCTAssertTrue(waitUntil(timeout: 5) { self.tabSelected("設定") }, "從成就往左滑沒到設定")
         seeText("身體")
-        shot("往右滑到設定")
+        shot("往左滑到設定")
+        app.swipeRight()
+        XCTAssertTrue(waitUntil(timeout: 5) { self.tabSelected("成就") }, "從設定往右滑沒回成就")
     }
 
     private func tabSelected(_ label: String) -> Bool {

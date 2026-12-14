@@ -17,24 +17,6 @@ struct RencanPrimaryButtonStyle: ButtonStyle {
     }
 }
 
-/// 浮動的主按鈕：膠囊形、寬度跟著字走、底下有陰影。境界頁的「記一筆修煉」用（只有它用）。
-struct RencanFloatingButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(RencanType.headline)
-            .foregroundStyle(Color.rencan.onAccent)
-            .padding(.horizontal, RencanLayout.floatingButtonPadding)
-            .frame(minHeight: RencanLayout.floatingButtonHeight)
-            .background(Color.rencan.accent, in: Capsule())
-            .shadow(
-                color: Color.rencan.shadow.opacity(RencanLayout.floatingShadowOpacity),
-                radius: RencanLayout.floatingShadowRadius,
-                y: RencanLayout.floatingShadowY
-            )
-            .opacity(configuration.isPressed ? 0.8 : 1)
-    }
-}
-
 /// 次要按鈕：淺灰底，一個畫面可以有幾顆。
 struct RencanSecondaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
@@ -50,16 +32,20 @@ struct RencanSecondaryButtonStyle: ButtonStyle {
     }
 }
 
-/// 底部分頁列：浮在底部的半透明膠囊，三格由左到右是設定、境界、分析，選中那格墊一塊淺灰、字變產品色。
+/// 底部分頁列：浮在底部的半透明膠囊，由左到右是境界、分析、加號、成就、設定
+/// （2026-12-15 多米定：左兩格、右兩格，中間的加號就是記一筆修煉；原本三格設定、境界、分析，
+/// 記一筆是境界頁底下浮著的一顆膠囊）。選中那格墊一塊淺灰、字變產品色。
 /// 樣子照 iOS 26 原生的浮動分頁列（2026-11-18 為了能左右滑改成自己畫，見 PagesView）。
 struct RencanTabBar: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Binding var page: RencanPage
-    /// 有拿到還沒看過的成就：設定那格的圖示右上角掛一個小紅點（2026-12-10 加）。
+    /// 有拿到還沒看過的成就：成就那格的圖示右上角掛一個小紅點（2026-12-10 加，原本掛在設定那格）。
     var hasNewAchievement = false
+    /// 點了中間的加號
+    let onLog: () -> Void
 
-    /// 一格的寬高、膠囊的內距
-    private static let itemWidth: CGFloat = 88
+    /// 一格的寬高、膠囊的內距。四格加中間的加號共 336 寬，最窄的手機（375）左右還各剩 19。
+    private static let itemWidth: CGFloat = 64
     private static let itemHeight: CGFloat = 54
     private static let barPadding: CGFloat = 4
     /// 圖示與字之間
@@ -74,6 +60,15 @@ struct RencanTabBar: View {
     /// 成就小紅點的直徑，與它往圖示右上角挪多少
     private static let badgeSize: CGFloat = 8
     private static let badgeOffset = CGSize(width: 4, height: -2)
+    /// 加號前面有幾頁（左邊兩格）、中間留給加號多寬
+    private static let pagesBeforePlus = 2
+    private static let plusSlotWidth: CGFloat = 72
+    /// 加號那顆圓的直徑（主要動作 60）、外面那圈白邊多粗、圓的下緣離分頁列的下緣多遠
+    private static let plusSize: CGFloat = 60
+    private static let plusRing: CGFloat = 4
+    private static let plusBottomInset: CGFloat = 14
+    /// 加號連白邊比分頁列的上緣高出多少
+    private static let plusRise = plusSize + plusRing + plusBottomInset - barHeight
 
     /// 分頁列從底部留白的上緣往下移多少（負的是往上）。翻頁的 TabView 裡 ignoresSafeArea 不生效
     /// （2026-11-18 檢查線截圖：分頁列停在留白上面，蓋到「記一筆修煉」），所以用位移。
@@ -81,16 +76,21 @@ struct RencanTabBar: View {
         min(sinkIntoSafeArea, safeAreaBottom - minimumBottomGap)
     }
 
-    /// 每一頁的底部要讓出多高（從底部留白的上緣算起）。
+    /// 每一頁的底部要讓出多高（從底部留白的上緣算起）。加號高出分頁列的那一截也算進去，
+    /// 小提示才不會壓在加號上。
     static func clearance(safeAreaBottom: CGFloat) -> CGFloat {
-        barHeight + topGap - sink(safeAreaBottom: safeAreaBottom)
+        barHeight + plusRise + topGap - sink(safeAreaBottom: safeAreaBottom)
     }
 
     var body: some View {
         HStack(spacing: 0) {
-            item(.settings, title: "設定", symbol: "gearshape")
             item(.realm, title: "境界", symbol: "mountain.2")
             item(.analysis, title: "分析", symbol: "chart.xyaxis.line")
+            Color.clear
+                .frame(width: Self.plusSlotWidth, height: Self.itemHeight)
+                .accessibilityHidden(true)
+            item(.achievements, title: "成就", symbol: "trophy")
+            item(.settings, title: "設定", symbol: "gearshape")
         }
         .background(alignment: .leading) { thumb }
         .animation(slide, value: page)
@@ -102,19 +102,44 @@ struct RencanTabBar: View {
             radius: RencanLayout.floatingShadowRadius,
             y: RencanLayout.floatingShadowY
         )
+        .overlay(alignment: .bottom) {
+            plusButton
+                .padding(.bottom, Self.plusBottomInset - Self.plusRing)
+        }
     }
 
-    /// 選中那格的淺灰底。三格共用一塊、墊在字的後面，點的和左右滑的都會滑過去。
+    /// 選中那格的淺灰底。四格共用一塊、墊在字的後面，點的和左右滑的都會滑過去；
+    /// 右邊兩格要多跳過中間加號那一段。
     private var thumb: some View {
-        Capsule()
+        let index = page.rawValue
+        let skipped = index >= Self.pagesBeforePlus ? Self.plusSlotWidth : 0
+        return Capsule()
             .fill(Color.rencan.surfaceMuted)
             .frame(width: Self.itemWidth, height: Self.itemHeight)
-            .offset(x: Self.itemWidth * CGFloat(page.rawValue))
+            .offset(x: Self.itemWidth * CGFloat(index) + skipped)
     }
 
     /// 開了減少動態效果就直接換。
     private var slide: Animation? {
         reduceMotion ? nil : .easeInOut(duration: RencanLayout.fadeSeconds)
+    }
+
+    /// 中間的加號：產品色實心圓，比分頁列高出一截，外面一圈白邊把它跟分頁列分開。
+    /// 點了開記一筆修煉（整個 app 的核心動作，哪一頁都按得到）。
+    private var plusButton: some View {
+        Button(action: onLog) {
+            Image(systemName: "plus")
+                .font(RencanType.title2)
+                .foregroundStyle(Color.rencan.onAccent)
+                .frame(width: Self.plusSize, height: Self.plusSize)
+                .background(Color.rencan.accent, in: Circle())
+                .padding(Self.plusRing)
+                .background(Color.rencan.surface, in: Circle())
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("記一筆修煉")
+        .accessibilityIdentifier("log-plus")
     }
 
     private func item(_ target: RencanPage, title: String, symbol: String) -> some View {
@@ -138,6 +163,8 @@ struct RencanTabBar: View {
                     }
                 Text(title)
                     .font(RencanType.caption)
+                    .lineLimit(1)
+                    .minimumScaleFactor(RencanLayout.minimumTextScale)
             }
             .foregroundStyle(isSelected ? Color.rencan.accent : Color.rencan.textPrimary)
             .frame(width: Self.itemWidth, height: Self.itemHeight)
@@ -151,7 +178,7 @@ struct RencanTabBar: View {
     }
 
     private func showsBadge(on target: RencanPage) -> Bool {
-        hasNewAchievement && target == .settings
+        hasNewAchievement && target == .achievements
     }
 }
 
