@@ -8,8 +8,10 @@ private enum Metrics {
     static let budgetWidth: CGFloat = 313
     /// 功法名字離最外圈多遠
     static let labelGap: CGFloat = 6
-    /// 橫寫的一個字佔多寬、一行多高，都是字級的倍數（文楷的字身比字級略寬，行高再留上下的空）
+    /// 一個字佔多寬、直寫時上下兩個字的中心距、橫寫時一行多高，都是字級的倍數
+    /// （文楷的字身比字級略寬，橫寫的行高再留上下的空）
     static let charWidthRatio: CGFloat = 1.15
+    static let charPitchRatio: CGFloat = 1.02
     static let lineHeightRatio: CGFloat = 1.3
     /// 字很大時最外圈至少留這麼大，再小就看不出形狀
     static let minimumRadius: CGFloat = 60
@@ -28,14 +30,16 @@ private enum Metrics {
 
 /// 功法雷達圖（2026-11-18 多米要的，參考足球球員的能力雷達圖）：每門功法一根軸，
 /// 由內到外五圈是入門、小成、大成、圓滿、化境，點的位置是 MoveCard.score（等級加往下一階走了幾成）。
-/// 軸的數量跟著傳進來的功法走（功法段一次給一排），之後加功法不用改這裡。數字全部來自 Digest，這裡只畫圖。
+/// 軸的數量跟著傳進來的功法走（功法段一次給一張），之後加功法不用改這裡。數字全部來自 Digest，這裡只畫圖。
 ///
-/// 功法名橫寫（2026-12-13 多米選方向 A：雷達一次只畫一排，最多七根軸，名字橫著放得下；
-/// 原本十九根軸時直寫像碑文，2026-11-19 丙版）。每個名字照自己的方向往外推，推到字框剛好不碰外圈：
-/// 字框在那個方向上有多長就推多遠，所以永遠不碰線。最外圈多大、整張圖多高，都由字級算出來，
-/// 系統字調大時圖自己縮。
+/// 功法名有直寫、橫寫兩種（2026-12-15 多米：雷達分兩張，腿推拉十二門一張、居家七門一張）。
+/// 十二根軸時直寫像碑文（2026-11-19 丙版），橫寫左右兩側的字會壓到外圈；七根軸橫寫放得下（2026-12-13）。
+/// 每個名字照自己的方向往外推，推到字框剛好不碰外圈：字框在那個方向上有多長就推多遠，所以永遠不碰線。
+/// 最外圈多大、整張圖多高，都由字級算出來，系統字調大時圖自己縮。
 struct MoveRadar: View {
     let cards: [MoveCard]
+    /// 功法名直寫還是橫寫
+    let writesNamesVertically: Bool
 
     /// 跟 RencanType.radarLabel 同一個字級、同一個縮放基準，排版才算得準。
     @ScaledMetric(relativeTo: .footnote) private var labelSize = RencanType.radarLabelSize
@@ -46,7 +50,7 @@ struct MoveRadar: View {
     var body: some View {
         let layout = RadarLayout(
             axisCount: cards.count,
-            labelSize: labelSize,
+            nameBox: NameBox(labelSize: labelSize, isVertical: writesNamesVertically),
             longestName: cards.map { $0.move.artName.count }.max() ?? 0
         )
         GeometryReader { proxy in
@@ -74,7 +78,7 @@ struct MoveRadar: View {
                         .position(point(index, radius: dotRadii[index], center: center))
                     let nameLength = cards[index].move.artName.count
                     let distance = layout.labelDistance(index, nameLength: nameLength)
-                    label(cards[index])
+                    label(cards[index], box: layout.nameBox)
                         .position(point(index, radius: distance, center: center))
                 }
             }
@@ -101,13 +105,28 @@ struct MoveRadar: View {
         }
     }
 
-    /// 軸端只寫功法名（文楷、橫寫）：練過的深金色、還沒入門的灰色。等級看點落在第幾圈。
+    /// 軸端只寫功法名（文楷）：練過的深金色、還沒入門的灰色。等級看點落在第幾圈。
     /// 灰色用 textSecondary：textTertiary 只准畫裝飾，寫字對比不夠（2026-12-09 改版 A）。
-    private func label(_ card: MoveCard) -> some View {
-        Text(card.move.artName)
-            .font(RencanType.radarLabel)
-            .fixedSize()
-            .foregroundStyle(card.level > 0 ? Color.rencan.strong : Color.rencan.textSecondary)
+    /// 直寫時一個字一格往下排。
+    @ViewBuilder
+    private func label(_ card: MoveCard, box: NameBox) -> some View {
+        let color = card.level > 0 ? Color.rencan.strong : Color.rencan.textSecondary
+        if box.isVertical {
+            VStack(spacing: 0) {
+                ForEach(Array(card.move.artName.enumerated()), id: \.offset) { _, character in
+                    Text(String(character))
+                        .font(RencanType.radarLabel)
+                        .fixedSize()
+                        .frame(width: box.charWidth, height: box.charPitch)
+                }
+            }
+            .foregroundStyle(color)
+        } else {
+            Text(card.move.artName)
+                .font(RencanType.radarLabel)
+                .fixedSize()
+                .foregroundStyle(color)
+        }
     }
 
     /// 「大成」那圈和最外圈是粗深線，其他三圈是細淡線。
@@ -159,47 +178,67 @@ struct MoveRadar: View {
     }
 }
 
+/// 一個功法名的字框。直寫：寬一個字、高 n 個字；橫寫：寬 n 個字、高一行。
+private struct NameBox {
+    let isVertical: Bool
+    let charWidth: CGFloat
+    let charPitch: CGFloat
+    let lineHeight: CGFloat
+
+    init(labelSize: CGFloat, isVertical: Bool) {
+        self.isVertical = isVertical
+        charWidth = labelSize * Metrics.charWidthRatio
+        charPitch = labelSize * Metrics.charPitchRatio
+        lineHeight = labelSize * Metrics.lineHeightRatio
+    }
+
+    func size(nameLength: Int) -> CGSize {
+        if isVertical {
+            return CGSize(width: charWidth, height: charPitch * CGFloat(nameLength))
+        }
+        return CGSize(width: charWidth * CGFloat(nameLength), height: lineHeight)
+    }
+}
+
 /// 雷達圖的尺寸：由字級與軸數算出最外圈半徑、整張圖的高、每個名字推多遠。
-/// 名字是橫寫的字框（寬 n 個字、高一行），沿著軸往外推到字框剛好不碰外圈：
+/// 名字的字框沿著軸往外推到剛好不碰外圈：
 /// 推的距離 = 外圈半徑 + 間隔 + 字框在這個方向上的半長（|橫向| × 半寬 + |縱向| × 半高）。
 private struct RadarLayout {
     let axisCount: Int
-    let charWidth: CGFloat
-    let lineHeight: CGFloat
+    let nameBox: NameBox
     let radius: CGFloat
     let height: CGFloat
 
-    init(axisCount: Int, labelSize: CGFloat, longestName: Int) {
+    init(axisCount: Int, nameBox: NameBox, longestName: Int) {
         self.axisCount = axisCount
-        charWidth = labelSize * Metrics.charWidthRatio
-        lineHeight = labelSize * Metrics.lineHeightRatio
-        let nameWidth = charWidth * CGFloat(longestName)
+        self.nameBox = nameBox
+        let longest = nameBox.size(nameLength: longestName)
         let half = Metrics.budgetWidth / 2
-        // 每根有左右分量的軸都要塞得進卡片寬：推出去的距離 × |橫向| + 半個名字寬 ≤ 半寬，取最緊的那根
+        // 每根有左右分量的軸都要塞得進卡片寬：推出去的距離 × |橫向| + 半個字框寬 ≤ 半寬，取最緊的那根
         var fitted = CGFloat.greatestFiniteMagnitude
         for index in 0..<axisCount {
             let direction = Self.direction(index, count: axisCount)
             let across = abs(direction.dx)
             guard across > 0.001 else { continue }
-            let reach = (half - nameWidth / 2) / across
-            let room = reach - Metrics.labelGap - Self.extent(direction, nameWidth, lineHeight)
+            let reach = (half - longest.width / 2) / across
+            let room = reach - Metrics.labelGap - Self.extent(direction, longest)
             fitted = min(fitted, room)
         }
         radius = max(Metrics.minimumRadius, fitted == .greatestFiniteMagnitude ? half : fitted)
         var tallest: CGFloat = 0
         for index in 0..<axisCount {
             let direction = Self.direction(index, count: axisCount)
-            let distance = radius + Metrics.labelGap + Self.extent(direction, nameWidth, lineHeight)
-            tallest = max(tallest, abs(direction.dy) * distance + lineHeight / 2)
+            let distance = radius + Metrics.labelGap + Self.extent(direction, longest)
+            tallest = max(tallest, abs(direction.dy) * distance + longest.height / 2)
         }
         height = (tallest * 2).rounded(.up)
     }
 
-    /// 第 index 根軸上，名字的中心離圓心多遠。名字比最長的短時字框比較窄，推得少一點。
+    /// 第 index 根軸上，名字的中心離圓心多遠。名字比最長的短時字框比較小，推得少一點。
     func labelDistance(_ index: Int, nameLength: Int) -> CGFloat {
         let direction = Self.direction(index, count: axisCount)
-        let width = charWidth * CGFloat(nameLength)
-        return radius + Metrics.labelGap + Self.extent(direction, width, lineHeight)
+        let box = nameBox.size(nameLength: nameLength)
+        return radius + Metrics.labelGap + Self.extent(direction, box)
     }
 
     /// 第一根朝正上方，順時針排。
@@ -209,9 +248,7 @@ private struct RadarLayout {
     }
 
     /// 字框在這個方向上的半長
-    private static func extent(
-        _ direction: CGVector, _ width: CGFloat, _ height: CGFloat
-    ) -> CGFloat {
-        abs(direction.dx) * width / 2 + abs(direction.dy) * height / 2
+    private static func extent(_ direction: CGVector, _ box: CGSize) -> CGFloat {
+        abs(direction.dx) * box.width / 2 + abs(direction.dy) * box.height / 2
     }
 }

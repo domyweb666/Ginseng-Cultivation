@@ -33,8 +33,8 @@ struct GongView: View {
     let digest: Digest
     /// 「還沒練過的幾門」那張卡展開了沒
     @State private var showsUntrained = false
-    /// 雷達看哪一排；nil 是還沒點過，看最近練過的那一排（2026-12-13 方向 A）
-    @State private var pickedGroup: MoveGroup?
+    /// 雷達看哪一張；nil 是還沒點過，看最近練過的那一張
+    @State private var pickedPage: RadarPage?
 
     var body: some View {
         VStack(alignment: .leading, spacing: RencanLayout.sectionSpacing) {
@@ -48,8 +48,9 @@ struct GongView: View {
 
     /// 雷達圖排第一塊、三格統計移到它下面：打開功法段第一屏就看得到整張雷達連刻度條
     /// （2026-12-09 改版 A；原本排在三格下面，刻度條被分頁列蓋住）。
-    /// 2026-12-13 多米選方向 A：十九根軸擠成一團，改成上面一排「腿／推／拉／居家」，一次只畫一排；
-    /// 四排的概況放在雷達卡下面另一張小卡，雷達才不會被推出第一屏。
+    /// 2026-12-13 多米選方向 A：十九根軸擠成一團，改成上面一排按鈕，一次只畫一部分；
+    /// 2026-12-15 多米看過真機：不要分四排，分兩張就好，腿推拉十二門一張（直寫，跟加居家之前一樣）、
+    /// 居家七門一張。兩張的概況放在雷達卡下面另一張小卡，雷達才不會被推出第一屏。
     private var radar: some View {
         VStack(alignment: .leading, spacing: RencanLayout.itemSpacing) {
             SectionTitle(text: "功法雷達")
@@ -60,34 +61,40 @@ struct GongView: View {
                 VStack(spacing: Metrics.scaleRadarGap) {
                     VStack(spacing: RencanLayout.groupSpacing) {
                         RencanSegmentedControl(
-                            title: "雷達看哪一排", options: MoveGroup.allCases,
-                            selection: radarGroupBinding
+                            title: "雷達看哪一張", options: RadarPage.allCases,
+                            selection: radarPageBinding
                         )
-                        MoveRadar(cards: digest.moveCards.filter { $0.move.group == radarGroup })
+                        MoveRadar(
+                            cards: digest.moveCards.filter { radarPage.holds($0.move.group) },
+                            writesNamesVertically: radarPage == .gym
+                        )
                     }
                     levelScale
                 }
                 .rencanCard()
-                RadarGroupTable(
-                    cards: digest.moveCards, current: radarGroup, onPick: { pickedGroup = $0 }
+                RadarPageTable(
+                    cards: digest.moveCards, current: radarPage, onPick: { pickedPage = $0 }
                 )
             }
         }
     }
 
-    /// 雷達現在看的那一排：點過就照點的，沒點過看最近練過的那一排。
-    private var radarGroup: MoveGroup {
-        pickedGroup ?? latestGroup
+    /// 雷達現在看的那一張：點過就照點的，沒點過看最近練過的那一張。
+    private var radarPage: RadarPage {
+        pickedPage ?? latestPage
     }
 
-    private var radarGroupBinding: Binding<MoveGroup> {
-        Binding(get: { radarGroup }, set: { pickedGroup = $0 })
+    private var radarPageBinding: Binding<RadarPage> {
+        Binding(get: { radarPage }, set: { pickedPage = $0 })
     }
 
-    /// 最晚那筆修煉是哪一排，一筆都沒有就看腿。這裡只找最晚的日期，不算等級。
-    private var latestGroup: MoveGroup {
-        guard let latest = digest.lifts.max(by: { $0.date < $1.date }) else { return .legs }
-        return Tables.moves.first { $0.key == latest.move }?.group ?? .legs
+    /// 最晚那筆修煉在哪一張，一筆都沒有就看腿推拉。這裡只找最晚的日期，不算等級。
+    private var latestPage: RadarPage {
+        guard let latest = digest.lifts.max(by: { $0.date < $1.date }) else { return .gym }
+        guard let group = Tables.moves.first(where: { $0.key == latest.move })?.group else {
+            return .gym
+        }
+        return RadarPage.allCases.first { $0.holds(group) } ?? .gym
     }
 
     /// 雷達圖下面講一次五圈是哪五階（軸端不寫等級，2026-11-18 丙版）。
@@ -305,30 +312,43 @@ struct GongView: View {
     }
 }
 
-/// 雷達卡下面的四排小表（2026-12-13 多米選方向 A）：每排幾門、練過的最高到哪一階，
-/// 雷達現在看的那一排用深金色標出來，點一列切到那一排。等級都是 Digest 給的，這裡只挑最高的那個字。
-private struct RadarGroupTable: View {
+/// 功法雷達分哪兩張（2026-12-15 多米）：要器材的腿、推、拉三排合一張，居家一張。
+/// rawValue 是分段按鈕與小表上寫的字。
+enum RadarPage: String, CaseIterable {
+    case gym = "腿推拉"
+    case home = "居家"
+
+    /// 這一排的功法畫在這一張上嗎。哪三排要器材照 Tables 的 gymRows。
+    func holds(_ group: MoveGroup) -> Bool {
+        MoveGroup.gymRows.contains(group) == (self == .gym)
+    }
+}
+
+/// 雷達卡下面的兩張小表（2026-12-13 方向 A 原本列四排，2026-12-15 跟著雷達改成兩張）：
+/// 每張幾門、練過的最高到哪一階，雷達現在看的那一張用深金色標出來，點一列切到那一張。
+/// 等級都是 Digest 給的，這裡只挑最高的那個字。
+private struct RadarPageTable: View {
     let cards: [MoveCard]
-    let current: MoveGroup
-    let onPick: (MoveGroup) -> Void
+    let current: RadarPage
+    let onPick: (RadarPage) -> Void
 
     var body: some View {
         VStack(spacing: 0) {
-            ForEach(MoveGroup.allCases, id: \.self) { group in
-                row(group)
+            ForEach(RadarPage.allCases, id: \.self) { page in
+                row(page)
             }
         }
         .rencanCard(verticalPadding: RencanLayout.itemSpacing)
     }
 
-    private func row(_ group: MoveGroup) -> some View {
-        let isCurrent = group == current
-        let text = summary(group)
+    private func row(_ page: RadarPage) -> some View {
+        let isCurrent = page == current
+        let text = summary(page)
         return Button {
-            onPick(group)
+            onPick(page)
         } label: {
             HStack(spacing: RencanLayout.itemSpacing) {
-                Text(group.rawValue)
+                Text(page.rawValue)
                     .foregroundStyle(isCurrent ? Color.rencan.strong : Color.rencan.textPrimary)
                 Spacer(minLength: 0)
                 Text(text)
@@ -339,17 +359,17 @@ private struct RadarGroupTable: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(group.rawValue + "那一排，" + text)
-        .accessibilityHint("雷達切到這一排")
+        .accessibilityLabel(page.rawValue + "，" + text)
+        .accessibilityHint("雷達切到這一張")
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
-        .accessibilityIdentifier("radar-group-" + group.rawValue)
+        .accessibilityIdentifier("radar-page-" + page.rawValue)
     }
 
-    /// 「4 門・最高 大成」；那排一門都還沒練寫「4 門・還沒練」。
-    private func summary(_ group: MoveGroup) -> String {
-        let groupCards = cards.filter { $0.move.group == group }
-        let total = "\(groupCards.count) 門"
-        guard let top = groupCards.filter(\.hasRecords).max(by: { $0.level < $1.level }) else {
+    /// 「12 門・最高 大成」；那張一門都還沒練寫「7 門・還沒練」。
+    private func summary(_ page: RadarPage) -> String {
+        let pageCards = cards.filter { page.holds($0.move.group) }
+        let total = "\(pageCards.count) 門"
+        guard let top = pageCards.filter(\.hasRecords).max(by: { $0.level < $1.level }) else {
             return total + "・還沒練"
         }
         return total + "・最高 " + top.levelName
