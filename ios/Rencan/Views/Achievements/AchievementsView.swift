@@ -16,18 +16,18 @@ private enum Metrics {
     static let scoreSize: CGFloat = 64
     /// 格子裡的貼紙
     static let stickerSize: CGFloat = 116
-    /// 深棕底上面兩個角的圓角
+    /// 深棕底四個角的圓角
     static let panelCornerRadius: CGFloat = 28
-    /// 深棕底往下多畫多高，蓋到分頁列後面一路到螢幕底（超出螢幕的部分會被裁掉）
-    static let panelOverflow: CGFloat = 240
 }
 
 /// 所有成就（分頁列的「成就」那一頁，2026-12-15 多米定；原本從設定頁入口卡彈出來。
 /// 樣子 2026-12-13 照豆鍵的成就頁）：深棕底、奶油字，
 /// 最上面大大的「拿到幾張／總共幾張」，下面一類一區、兩欄貼紙格子；字放到很大時改一欄。
 /// 沒拿到的是剪影加進度環，秘密的是問號。點一格看那張的詳情（彈出表單，掛在 PagesView）。
-/// 深棕底從狀態列下面開始、上面兩個角是圓的，跟原本彈出來時一樣：狀態列的字是深色的，
-/// 後面要留淺底才看得到。內容捲到深棕底的上緣就裁掉，不會跑到狀態列後面。
+/// 深棕底是四個角都圓的一整塊：上緣在狀態列下面（狀態列的字是深色的，後面要留淺底才看得到），
+/// 下緣在底部留白上面。翻頁的 TabView 會把每一頁裁在底部留白的上緣，深棕畫不到螢幕最底
+/// （2026-12-15 檢查線截圖：分頁列下面露出一條米白），所以乾脆讓下面也是圓角，上下各露一點米白。
+/// 內容捲到深棕底的邊緣就裁掉。
 struct AchievementsView: View {
     @Environment(AppFlow.self) private var flow
     @Environment(StoreService.self) private var store
@@ -47,16 +47,10 @@ struct AchievementsView: View {
         .background { panel }
     }
 
-    /// 深棕底那一塊，也拿來當裁切內容的形狀：上緣貼著狀態列下面、上面兩個角是圓的，
-    /// 下面多畫一截到螢幕底。翻頁的 TabView 裡 ignoresSafeArea 不生效（見 RencanTabBar.sink），
-    /// 所以用負的邊距往下畫。
+    /// 深棕底那一塊，也拿來當裁切內容的形狀。
     private var panel: some View {
-        UnevenRoundedRectangle(
-            topLeadingRadius: Metrics.panelCornerRadius,
-            topTrailingRadius: Metrics.panelCornerRadius
-        )
-        .fill(Color.rencan.achievementBackground)
-        .padding(.bottom, -Metrics.panelOverflow)
+        RoundedRectangle(cornerRadius: Metrics.panelCornerRadius)
+            .fill(Color.rencan.achievementBackground)
     }
 
     private var reportResult: Result<AchievementReport, Error> {
