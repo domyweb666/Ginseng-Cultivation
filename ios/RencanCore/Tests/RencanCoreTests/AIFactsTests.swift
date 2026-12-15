@@ -96,7 +96,7 @@ private func move(_ key: MoveKey) throws -> Move {
     try XCTUnwrap(Tables.moves.first { $0.key == key })
 }
 
-final class AIFactsWhitelistTests: XCTestCase {
+final class AIFactsAllowedKeysTests: XCTestCase {
     func test整份JSON的鍵名就是白名單() throws {
         var seen = Set<String>()
         for lifts in scenarios {
@@ -121,10 +121,10 @@ final class AIFactsWhitelistTests: XCTestCase {
     func test體重體脂去脂與體重快照的數字不會出現() throws {
         var texts: [String] = []
         for lifts in scenarios {
-            try texts.append(String(decoding: facts(lifts).encoded(), as: UTF8.self))
+            try texts.append(XCTUnwrap(String(bytes: facts(lifts).encoded(), encoding: .utf8)))
         }
         let history = try AIFacts.moveHistory(move(.pull), lifts: pullWeek)
-        try texts.append(String(decoding: history.encoded(), as: UTF8.self))
+        try texts.append(XCTUnwrap(String(bytes: history.encoded(), encoding: .utf8)))
         for text in texts {
             for secret in ["73.4", "17.9", "60.3", "81.7"] {
                 XCTAssertFalse(text.contains(secret), secret + " 出現在 " + text)
