@@ -27,7 +27,7 @@ env:
   # 小工具 extension 自己的 App ID 與描述檔（組塊 G）
   WIDGET_BUNDLE_ID: org.domyweb.rencan.widget
   WIDGET_PROFILE_NAME: Rencan Widget CI App Store
-  TESTFLIGHT_NOTES: "這一版改的：功法雷達分成腿、推、拉、居家四排，上面按鈕切換，一次看一排，下面小表列四排最高等級。上一版（48）的圖示、妖怪鍋立繪、居家七門、成就頁、分析頁也都在。這一版是準備送審的版本，請幫忙看：雷達切換順不順、四排小表看不看得懂。"
+  TESTFLIGHT_NOTES: "這一版改的：底下分頁列換成 境界、分析、加號、成就、設定，中間的加號就是記一筆修煉，在哪一頁都按得到；境界頁底下那顆記一筆拿掉了。成就從設定頁拉出來自己一頁。功法雷達改成兩張：健身房十二門一張、居家七門一張。請幫忙看：加號好不好按、成就頁順不順、兩張雷達切換看不看得懂。"
 
 jobs:
   core-tests:
