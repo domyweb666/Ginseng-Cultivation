@@ -30,7 +30,7 @@ private enum Metrics {
 
 /// 一張成就的貼紙（2026-12-13 改照豆鍵）：拿到的是原圖加影子；沒拿到的是同一張圖壓成淡淡的奶油色剪影，
 /// 中間一圈金色進度環和百分比；秘密沒拿到的剪影更淡、中間一個問號，不畫進度（不透露）。
-/// 只在深色底（成就頁、詳情、橫幅）上用。Assets 裡沒有那張圖時退回刻字的方形印章。
+/// 只在深色底（成就頁、入口卡、詳情、橫幅）上用。Assets 裡沒有那張圖時退回刻字的方形印章。
 /// 純裝飾，旁白唸外面那層的字。
 struct AchievementSeal: View {
     let status: AchievementStatus
@@ -136,7 +136,7 @@ struct AchievementNewTag: View {
     }
 }
 
-/// 貼紙格子、橫幅：按下去縮一點。
+/// 貼紙格子、入口卡小卡：按下去縮一點。
 struct AchievementPressStyle: ButtonStyle {
     private static let pressedScale: CGFloat = 0.96
     private static let pressSeconds: Double = 0.12

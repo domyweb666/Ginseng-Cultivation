@@ -20,8 +20,9 @@ final class AppFlow {
         case moveDetail(MoveKey)
         /// 修煉卡：分享出去的那張圖（2026-11-19 加，從境界頁、分析頁右上角打開）
         case shareCard
-        /// 一張成就的詳情（2026-12-10 加，從成就頁與拿到時的橫幅打開）。
-        /// 所有成就 2026-12-15 起是分頁列的一頁，不是表單了。
+        /// 所有成就、一張成就的詳情（2026-12-10 加，從設定頁入口卡與拿到時的橫幅打開）。
+        /// 2026-12-15 早上成就曾經自己一頁，同一天多米改成分頁列那格換週報、成就回到設定頁的入口卡。
+        case achievements
         case achievement(String)
 
         var id: String {
@@ -36,6 +37,8 @@ final class AppFlow {
                 return "move-" + key.rawValue
             case .shareCard:
                 return "shareCard"
+            case .achievements:
+                return "achievements"
             case .achievement(let code):
                 return "achievement-" + code
             }

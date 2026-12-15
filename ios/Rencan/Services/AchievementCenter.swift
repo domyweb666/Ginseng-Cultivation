@@ -10,7 +10,7 @@ struct AchievementBannerContent: Equatable, Identifiable {
 
 /// 成就這邊 app 自己要記的事（2026-12-10）：哪幾張點開看過、哪幾張出過橫幅、現在有沒有橫幅。
 /// 拿到沒拿到、哪天拿到不存，每次從紀錄算（RencanCore 的 AchievementJudge），匯入匯出自動一致。
-/// 成就頁、詳情、橫幅、分頁列的小紅點看同一份，所以是從 environment 注入的服務。
+/// 設定頁入口卡、成就頁、詳情、橫幅、分頁列的小紅點看同一份，所以是從 environment 注入的服務。
 /// 只在 UserDefaults 存兩串代號，不動 SwiftData 模型，資料庫不用遷移。
 @MainActor
 @Observable
@@ -37,7 +37,7 @@ final class AchievementCenter {
     }
 
     /// 全部成就現在的樣子。資料沒變（存檔次數、今天、身高、性別都一樣）就回上次算好的，
-    /// 成就頁、橫幅、分頁列一起看時不會各算一次。
+    /// 入口卡、成就頁、橫幅一起看時不會各算一次。
     func report(for digest: Digest, revision: Int) throws -> AchievementReport {
         let key = AchievementReportKey(
             revision: revision, today: digest.today, heightCm: digest.heightCm, sex: digest.sex
@@ -52,7 +52,7 @@ final class AchievementCenter {
 
     /// 比對這次拿到的與出過橫幅的，新的才出橫幅，好幾張合成一條。
     /// 還沒記過底時只記底、不出橫幅：以前的紀錄早就拿到的，不該一打開就跳一條，
-    /// 讓成就頁上的「新」與分頁列的小紅點自己被發現。
+    /// 讓入口卡上的「新」與分頁列的小紅點自己被發現。
     func announce(_ report: AchievementReport) {
         let earned = report.earnedCodes
         guard let announced = announcedCodes else {

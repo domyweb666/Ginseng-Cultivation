@@ -41,7 +41,8 @@ private enum Motion {
 /// 大貼紙可以用手指拖著轉（有上限角度，放開彈回），一條斜的反光跟著角度走、只落在貼紙上。
 /// 新拿到的（還沒看過）打開時貼紙「啪」貼上來。減少動態效果開著：不轉、不貼。
 /// 拿到的點開就算看過，「新」與分頁列的小紅點跟著消掉。
-/// 從成就頁、橫幅打開，都是掛在四頁那層的表單（PagesView），關閉用 dismiss。
+/// 從入口卡、橫幅打開時掛在三頁那層的表單；從成就頁打開時疊在成就頁上面，所以關閉用 dismiss，
+/// 不動 flow.sheet（動了會連成就頁一起關掉）。
 struct AchievementDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

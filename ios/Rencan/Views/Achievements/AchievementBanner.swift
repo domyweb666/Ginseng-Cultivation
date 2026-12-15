@@ -72,7 +72,7 @@ struct AchievementBanner: View {
     private func open(_ content: AchievementBannerContent) {
         achievements.banner = nil
         guard content.statuses.count == 1, let only = content.statuses.first else {
-            withAnimation { flow.page = .achievements }
+            flow.sheet = .achievements
             return
         }
         flow.sheet = .achievement(only.achievement.code)

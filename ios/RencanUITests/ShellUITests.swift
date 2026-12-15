@@ -1,6 +1,6 @@
 import XCTest
 
-/// 四頁外框：打開停在境界頁；底部分頁列四格（境界、分析、成就、設定）都換得了頁，左右滑也換得了；
+/// 四頁外框：打開停在境界頁；底部分頁列四格（境界、分析、週報、設定）都換得了頁，左右滑也換得了；
 /// 中間的加號在別頁也開得了記一筆修煉。
 /// 帶 `-rencanSeed profile`（已填身高與性別），不然會停在第一次打開那頁。
 final class ShellUITests: RencanUITestCase {
@@ -9,8 +9,8 @@ final class ShellUITests: RencanUITestCase {
         seeText("還沒開始修煉", timeout: 30)
         let tabs = tabButtons
         XCTAssertEqual(
-            tabs.allElementsBoundByIndex.map(\.label), ["境界", "分析", "成就", "設定"],
-            "分頁列由左到右應該是境界、分析、成就、設定"
+            tabs.allElementsBoundByIndex.map(\.label), ["境界", "分析", "週報", "設定"],
+            "分頁列由左到右應該是境界、分析、週報、設定"
         )
         XCTAssertTrue(tabs.matching(named("境界")).firstMatch.isSelected, "打開時選中的不是境界")
         shot("境界頁")
@@ -34,10 +34,10 @@ final class ShellUITests: RencanUITestCase {
         tapButton("取消")
         requireVisible(gong, "關掉表單後的分析頁")
 
-        // 成就頁
-        openTab("成就")
-        requireVisible(idQuery("achievements-score"), "成就頁的「已拿到幾張」")
-        shot("成就頁")
+        // 週報頁（還沒有任何修煉，是空狀態）
+        openTab("週報")
+        requireVisible(idQuery("weekly-report"), "週報頁")
+        shot("週報頁-空狀態")
 
         // 設定頁
         openTab("設定")
@@ -57,14 +57,26 @@ final class ShellUITests: RencanUITestCase {
         XCTAssertTrue(waitUntil(timeout: 5) { self.tabSelected("分析") }, "從境界往左滑沒到分析")
         shot("往左滑到分析")
         app.swipeLeft()
-        XCTAssertTrue(waitUntil(timeout: 5) { self.tabSelected("成就") }, "從分析往左滑沒到成就")
-        shot("往左滑到成就")
+        XCTAssertTrue(waitUntil(timeout: 5) { self.tabSelected("週報") }, "從分析往左滑沒到週報")
+        shot("往左滑到週報")
         app.swipeLeft()
-        XCTAssertTrue(waitUntil(timeout: 5) { self.tabSelected("設定") }, "從成就往左滑沒到設定")
+        XCTAssertTrue(waitUntil(timeout: 5) { self.tabSelected("設定") }, "從週報往左滑沒到設定")
         seeText("身體")
         shot("往左滑到設定")
         app.swipeRight()
-        XCTAssertTrue(waitUntil(timeout: 5) { self.tabSelected("成就") }, "從設定往右滑沒回成就")
+        XCTAssertTrue(waitUntil(timeout: 5) { self.tabSelected("週報") }, "從設定往右滑沒回週報")
+    }
+
+    /// 週報（2026-12-15 加）：示範資料有修煉，上一週練幾天看今天星期幾，長的、短的、回來卡都可能，
+    /// 這裡只確認看得到那一頁，長相看截圖。
+    func test週報頁() {
+        launch(["-rencanSeed", "demo"])
+        seeStele(timeout: 30)
+        openTab("週報")
+        requireVisible(idQuery("weekly-report"), "週報頁")
+        shot("週報頁")
+        scrollDown()
+        shot("週報頁-往下捲")
     }
 
     private func tabSelected(_ label: String) -> Bool {

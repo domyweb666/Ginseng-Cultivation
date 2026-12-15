@@ -32,15 +32,17 @@ struct RencanSecondaryButtonStyle: ButtonStyle {
     }
 }
 
-/// 底部分頁列：浮在底部的半透明膠囊，由左到右是境界、分析、加號、成就、設定
+/// 底部分頁列：浮在底部的半透明膠囊，由左到右是境界、分析、加號、週報、設定
 /// （2026-12-15 多米定：左兩格、右兩格，中間的加號就是記一筆修煉；原本三格設定、境界、分析，
-/// 記一筆是境界頁底下浮著的一顆膠囊）。選中那格墊一塊淺灰、字變產品色。
+/// 記一筆是境界頁底下浮著的一顆膠囊。同一天成就那格換成週報）。選中那格墊一塊淺灰、字變產品色。
 /// 樣子照 iOS 26 原生的浮動分頁列（2026-11-18 為了能左右滑改成自己畫，見 PagesView）。
 struct RencanTabBar: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Binding var page: RencanPage
-    /// 有拿到還沒看過的成就：成就那格的圖示右上角掛一個小紅點（2026-12-10 加，原本掛在設定那格）。
+    /// 有拿到還沒看過的成就：設定那格的圖示右上角掛一個小紅點（2026-12-10 加；成就入口卡在設定頁）。
     var hasNewAchievement = false
+    /// 有還沒看過的週報：週報那格掛同樣的小紅點（2026-12-15 加）。
+    var hasNewWeekly = false
     /// 點了中間的加號
     let onLog: () -> Void
 
@@ -89,7 +91,7 @@ struct RencanTabBar: View {
             Color.clear
                 .frame(width: Self.plusSlotWidth, height: Self.itemHeight)
                 .accessibilityHidden(true)
-            item(.achievements, title: "成就", symbol: "trophy")
+            item(.weekly, title: "週報", symbol: "doc.text")
             item(.settings, title: "設定", symbol: "gearshape")
         }
         .background(alignment: .leading) { thumb }
@@ -178,7 +180,7 @@ struct RencanTabBar: View {
     }
 
     private func showsBadge(on target: RencanPage) -> Bool {
-        hasNewAchievement && target == .achievements
+        (hasNewAchievement && target == .settings) || (hasNewWeekly && target == .weekly)
     }
 }
 

@@ -2,13 +2,13 @@ import RencanCore
 import SwiftData
 import SwiftUI
 
-/// 四頁哪一頁。順序就是底部分頁列由左到右：境界、分析、成就、設定，記一筆的加號夾在分析與成就中間
-/// （2026-12-15 多米定：左兩格、右兩格；原本三頁是設定、境界、分析，成就收在設定頁裡）。
+/// 四頁哪一頁。順序就是底部分頁列由左到右：境界、分析、週報、設定，記一筆的加號夾在分析與週報中間
+/// （2026-12-15 多米定：左兩格、右兩格；同一天成就那格換成週報，成就回到設定頁最上面的入口卡）。
 /// 深連結（通知、小工具、Siri）只准帶境界、分析、設定這三個值（標準清單 I2）。
 enum RencanPage: Int, CaseIterable {
     case realm
     case analysis
-    case achievements
+    case weekly
     case settings
 }
 
@@ -188,6 +188,11 @@ struct RootTabView: View {
     }
 }
 
+/// 看過的最新週報存在 UserDefaults 的哪個鍵。
+private enum WeeklySeen {
+    static let key = "weeklyReportSeenWeekStart"
+}
+
 /// 四頁可以左右滑，也可以點底部的分頁列，預設停在最左邊的境界。
 /// 2026-11-16 多米要原生分頁列，那時左右滑被拿掉；2026-11-18 他又要能滑。系統分頁列跟左右滑不能並存，
 /// 所以改回翻頁式的 TabView，分頁列自己畫（RencanTabBar），樣子照原生的浮動膠囊，
@@ -198,6 +203,9 @@ struct PagesView: View {
     @Environment(AppFlow.self) private var flow
     @Environment(StoreService.self) private var store
     @Environment(AchievementCenter.self) private var achievements
+    /// 看過的最新一份週報是哪一週（那週週一）。新的一週出來、還沒點進週報那頁，週報那格掛小紅點。
+    /// 只存一個日期字串，不動 SwiftData 模型（跟 AchievementCenter 存看過的成就同一個做法）。
+    @AppStorage(WeeklySeen.key) private var weeklySeenStart = ""
     let digest: Digest
     let lifts: [LiftRecord]
     let latestSource: RecordSource?
@@ -254,6 +262,7 @@ struct PagesView: View {
     private func pages(safeAreaBottom: CGFloat) -> some View {
         @Bindable var flow = flow
         let clearance = RencanTabBar.clearance(safeAreaBottom: safeAreaBottom)
+        let weeklyStart = latestWeeklyStart
         return TabView(selection: $flow.page) {
             RealmView(digest: digest, latestSource: latestSource, healthStatus: healthStatus)
                 .tabPage(.realm, current: flow.page, clearance: clearance)
@@ -261,9 +270,9 @@ struct PagesView: View {
             AnalysisView(digest: digest)
                 .tabPage(.analysis, current: flow.page, clearance: clearance)
                 .tag(RencanPage.analysis)
-            AchievementsView(digest: digest)
-                .tabPage(.achievements, current: flow.page, clearance: clearance)
-                .tag(RencanPage.achievements)
+            WeeklyReportView(digest: digest)
+                .tabPage(.weekly, current: flow.page, clearance: clearance)
+                .tag(RencanPage.weekly)
             SettingsView(digest: digest)
                 .tabPage(.settings, current: flow.page, clearance: clearance)
                 .tag(RencanPage.settings)
@@ -272,21 +281,53 @@ struct PagesView: View {
         .overlay(alignment: .bottom) {
             RencanTabBar(
                 page: $flow.page, hasNewAchievement: hasNewAchievement,
+                hasNewWeekly: hasNewWeekly(weeklyStart),
                 onLog: { flow.sheet = .liftForm }
             )
             .offset(y: RencanTabBar.sink(safeAreaBottom: safeAreaBottom))
         }
+        .onChange(of: flow.page) { _, page in
+            markWeeklySeen(on: page, weekStart: weeklyStart)
+        }
+        .onChange(of: weeklyStart) { _, start in
+            markWeeklySeen(on: flow.page, weekStart: start)
+        }
     }
 
-    /// 有拿到還沒點開看過的成就：成就那格掛小紅點。
+    /// 有拿到還沒點開看過的成就：設定那格掛小紅點（成就的入口卡在設定頁最上面）。
     private var hasNewAchievement: Bool {
         do {
             let report = try achievements.report(for: digest, revision: store.revision)
             return achievements.hasNew(in: report)
         } catch {
-            // 算不出來的錯誤由成就頁照實顯示，這裡只是不掛紅點。
+            // 算不出來的錯誤由設定頁的入口卡照實顯示，這裡只是不掛紅點。
             return false
         }
+    }
+
+    /// 最新一份週報是哪一週（週一）；新手還沒有週報是 nil。
+    private var latestWeeklyStart: String? {
+        do {
+            let report = try WeeklyReporter.report(
+                lifts: digest.lifts, measurements: digest.measurements, today: digest.today
+            )
+            return report?.weekStart
+        } catch {
+            // 算不出來的錯誤由週報那頁照實顯示，這裡只是不掛紅點。
+            return nil
+        }
+    }
+
+    /// 有一份還沒看過的週報，而且現在不在週報那頁。
+    private func hasNewWeekly(_ weekStart: String?) -> Bool {
+        guard let weekStart, flow.page != .weekly else { return false }
+        return weekStart != weeklySeenStart
+    }
+
+    /// 停在週報那頁就算看過這一週的。
+    private func markWeeklySeen(on page: RencanPage, weekStart: String?) {
+        guard page == .weekly, let weekStart else { return }
+        weeklySeenStart = weekStart
     }
 
     @ViewBuilder
@@ -302,6 +343,8 @@ struct PagesView: View {
             MoveDetailView(key: key, digest: digest)
         case .shareCard:
             ShareCardSheet(digest: digest)
+        case .achievements:
+            AchievementsView(digest: digest)
         case .achievement(let code):
             AchievementDetailView(code: code, digest: digest)
         }

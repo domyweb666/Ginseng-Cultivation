@@ -194,12 +194,12 @@ extension RencanUITestCase {
 
     /// 底部分頁列的四格（中間的加號不算，它的識別碼是 log-plus）。
     /// 2026-11-18 起分頁列是 app 自己畫的（RencanTabBar），
-    /// 不在 tabBars 裡，靠識別碼 tab-境界、tab-分析、tab-成就、tab-設定 找。
+    /// 不在 tabBars 裡，靠識別碼 tab-境界、tab-分析、tab-週報、tab-設定 找。
     var tabButtons: XCUIElementQuery {
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "tab-"))
     }
 
-    /// 點底部分頁列的那一格（境界、分析、成就、設定），等它變成選中。
+    /// 點底部分頁列的那一格（境界、分析、週報、設定），等它變成選中。
     /// 不用 tapVisibleButton：分析頁的分段也有一顆「境界」，同名會點錯。
     func openTab(
         _ label: String, timeout: TimeInterval = 15, file: StaticString = #filePath,

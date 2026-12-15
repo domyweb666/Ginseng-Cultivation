@@ -359,4 +359,20 @@ public enum Tables {
         name: "太上長老", requiredDays: 300, requiredRealmIndex: 3,
         note: "化神有成，宗門底蘊"
     )
+
+    // MARK: 週報（2026-12-15 加）
+
+    /// 那週練了幾天（含）以上是完整版週報；1、2 天是短版，0 天是回來版。
+    public static let weeklyFullMinDays = 3
+    /// 「好久沒碰」只提醒總共記過幾筆以上的功法，練一兩次就放掉的不算。
+    public static let weeklyUntouchedMinLifts = 3
+    /// 推拉失衡：多的一邊是少的一邊的幾倍以上，而且多的一邊至少幾筆（2 比 1、2 比 0 算，1 比 0 不算）。
+    public static let weeklyUnbalancedRatio = 2
+    public static let weeklyUnbalancedMinLifts = 2
+    /// 回來版列幾門。
+    public static let weeklyComebackMoveCount = 3
+    /// 回來版從上次打九折開始：槓鈴功法的重量、居家的次數、棒式的秒數都乘這個。
+    public static let weeklyComebackFactor = 0.9
+    /// 打折後的重量往下取到幾公斤的倍數：最小一對槓片是 1.25 公斤，兩邊加起來 2.5。
+    public static let weeklyComebackKgStep = 2.5
 }
