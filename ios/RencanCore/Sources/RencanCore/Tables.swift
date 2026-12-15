@@ -375,4 +375,9 @@ public enum Tables {
     public static let weeklyComebackFactor = 0.9
     /// 打折後的重量往下取到幾公斤的倍數：最小一對槓片是 1.25 公斤，兩邊加起來 2.5。
     public static let weeklyComebackKgStep = 2.5
+
+    // MARK: 送給 AI 的資料（2026-12-15 加，AI 訂閱版規劃第二節）
+
+    /// 追問某一門時帶那門最近幾筆。
+    public static let aiRecentLiftCount = 8
 }
