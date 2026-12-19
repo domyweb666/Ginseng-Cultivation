@@ -65,6 +65,13 @@
 			);
 			target = 1A0000000000000000000070 /* RencanWidgetExtension */;
 		};
+		1A00000000000000000000A1 /* Exceptions for "SupportChat" folder in "Rencan" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				README.md,
+			);
+			target = 1A0000000000000000000010 /* Rencan */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -87,6 +94,14 @@
 				1A000000000000000000007B /* Exceptions for "RencanWidget" folder in "RencanWidgetExtension" target */,
 			);
 			path = RencanWidget;
+			sourceTree = "<group>";
+		};
+		1A00000000000000000000A0 /* SupportChat */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				1A00000000000000000000A1 /* Exceptions for "SupportChat" folder in "Rencan" target */,
+			);
+			path = SupportChat;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -125,6 +140,7 @@
 				1A0000000000000000000040 /* Rencan */,
 				1A000000000000000000006A /* RencanUITests */,
 				1A000000000000000000007A /* RencanWidget */,
+				1A00000000000000000000A0 /* SupportChat */,
 				1A0000000000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -158,6 +174,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				1A0000000000000000000040 /* Rencan */,
+				1A00000000000000000000A0 /* SupportChat */,
 			);
 			name = Rencan;
 			packageProductDependencies = (

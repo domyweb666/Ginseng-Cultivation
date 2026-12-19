@@ -81,8 +81,10 @@ struct RencanApp: App {
                 // 打開 app 就寫一次快照：剛裝好、剛更新、跨了一天，小工具都拿得到最新的。
                 // 以前在 init 裡同步算，第一個畫面要等它；改成畫面出來才寫，這時畫面已經算好摘要，
                 // 快取裡就有，不用再算一次。
+                // 支援對話有沒有新回覆也在這時問一次（還沒送過訊息就不連網）；回到前景時 RootTabView 再問。
                 .task {
                     services.store.afterSave?()
+                    await SupportChatSetup.refreshUnread()
                 }
         } else {
             StartupErrorView()

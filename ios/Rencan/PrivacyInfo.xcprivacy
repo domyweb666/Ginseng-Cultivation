@@ -3,15 +3,73 @@
 <plist version="1.0">
 <dict>
 	<!-- 片 J1（2026-11-16）逐項判斷過，四個值都是查完才留空的，不是還沒填。依據寫在 docs/上架隱私填寫清單.md。 -->
-	<!-- 追蹤：沒有。app 不連網、沒有廣告、沒有第三方 SDK。 -->
+	<!-- 追蹤：沒有。沒有廣告、沒有分析或第三方 SDK；唯一連網的是下面的支援對話，只連 domyweb.org。 -->
 	<key>NSPrivacyTracking</key>
 	<false/>
 	<key>NSPrivacyTrackingDomains</key>
 	<array/>
-	<!-- 蒐集的資料：沒有。Apple 的「蒐集」指資料傳出裝置；健康資料只在手機上讀、算、存，沒有任何網路請求。
-	     之後只要加了會把資料送出手機的東西（分析、當機回報、雲端同步、帳號），這裡和 App Store 隱私標籤要一起改。 -->
+	<!-- 蒐集的資料：Apple 的「蒐集」指資料傳出裝置。健康資料只在手機上讀、算、存，從不送出。
+	     2026-12-20 加支援對話（設定 → 支援 → 支援對話），照豆鍵那份補四項：使用者自己按傳送時，
+	     把寫的字、附的截圖、app 版本／build／iOS 版本／機型代號／語言送到 domyweb.org，給多米看和回覆。
+	     對話靠 app 自己產生的隨機代碼辨認（存在 Keychain），不要名字、信箱、帳號；但同一支手機的訊息
+	     都掛在同一串代碼底下，照 Apple 的定義不算去識別，所以四項都填連結身分（不用於追蹤）。
+	     沒用過支援對話的人，app 不會送出任何東西。App Store 隱私標籤要跟著改。
+	     小工具（RencanWidget/PrivacyInfo.xcprivacy）不連網，那份不用改。 -->
 	<key>NSPrivacyCollectedDataTypes</key>
-	<array/>
+	<array>
+		<dict>
+			<!-- 使用者寫給多米的訊息 -->
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeCustomerSupport</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<!-- 使用者自己選的截圖 -->
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypePhotosorVideos</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<!-- 訊息文字本身（跟客戶支援是同一份內容，分開申報較保守） -->
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeOtherUserContent</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<!-- app 版本、build、iOS 版本、機型代號、語言 -->
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeOtherDiagnosticData</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+	</array>
 	<!-- 需要申報理由的 API：2026-11-16 搜過 ios/Rencan 與 ios/RencanCore，@AppStorage、檔案時間戳、
 	     開機時間、磁碟空間、鍵盤清單都沒用到。
 	     UserDefaults 有兩種用法：
@@ -20,7 +78,8 @@
 	        小工具的 target 有自己的一份（RencanWidget/PrivacyInfo.xcprivacy），兩邊要一起改。
 	     2. 設定頁「一般」區的外觀、觸覺回饋（2026-11-19 加，VeggieKit 的 @AppStorage）。
 	        理由代碼 CA92.1：只存 app 自己用的偏好，不給別的 app 看。
-	        成就看過了沒、出過橫幅了沒的代號（2026-12-10，Services/AchievementCenter.swift）也是這一條。 -->
+	        成就看過了沒、出過橫幅了沒的代號（2026-12-10，Services/AchievementCenter.swift）也是這一條；
+	        支援對話的未讀數（2026-12-20，存在 UserDefaults.standard）也是。 -->
 	<key>NSPrivacyAccessedAPITypes</key>
 	<array>
 		<dict>

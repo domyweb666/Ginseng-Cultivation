@@ -14,7 +14,9 @@ private enum Metrics {
 
 /// 設定頁「支援」區（蔬菜家族共用規格，2026-11-19 加）。
 /// 原本上面還有「購買」區放恢復購買，2026-12-09 付費造型拿掉、app 沒有東西可買，跟著拿掉。
-/// 支援：意見回饋（系統寫信畫面，信末只帶版本、iOS、機型、語言，不帶任何體重體脂）、
+/// 支援：支援對話（2026-12-20 加，寫給多米、多米在官網回覆；app 唯一會連網的地方，
+/// 只送使用者自己寫的字、附的截圖、版本、iOS、機型、語言，不帶任何體重體脂）、
+/// 意見回饋（系統寫信畫面，信末只帶版本、iOS、機型、語言，不帶任何體重體脂）、
 /// 在 App Store 評分（有 Apple ID 才出現）、分享給朋友（有境界就開修煉卡，還沒有紀錄送一句介紹）。
 struct SettingsSupportSection: View {
     @Environment(AppFlow.self) private var flow
@@ -22,12 +24,19 @@ struct SettingsSupportSection: View {
     let digest: Digest
 
     @State private var isWritingMail = false
+    @State private var isChatting = false
+    /// 多米回了幾則還沒讀，所有回報加起來（App 回到前景時問官網、清單頁撈到時加總，SupportChatUnread 存的）
+    @AppStorage(SupportChatSetup.unreadKey) private var supportUnread = 0
 
     private let config = VeggieConfig.rencan
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.sectionGap) {
             group(VeggieText.support) {
+                if let chat = SupportChatSetup.config {
+                    chatRow(chat)
+                    RowDivider()
+                }
                 feedbackRow
                 if let url = config.writeReviewURL {
                     RowDivider()
@@ -55,6 +64,26 @@ struct SettingsSupportSection: View {
                 Color.rencan.surface,
                 in: RoundedRectangle(cornerRadius: RencanLayout.cardCornerRadius)
             )
+        }
+    }
+
+    /// 支援對話：點了用表單彈出「我的回報」清單，表單裡再推進對話頁。
+    /// 設定頁沒有導覽層（四頁是翻頁），所以照「關於」那幾頁的做法用表單，表單蓋住分頁列，不用另外藏。
+    /// 有新回覆時右邊寫「2 則新回覆」。原本寄信的「意見回饋」留在下面。
+    private func chatRow(_ chat: SupportChatConfig) -> some View {
+        Button {
+            isChatting = true
+        } label: {
+            VeggieRow(
+                icon: "bubble.left", title: SupportChatText.title,
+                value: supportUnread > 0 ? SupportChatText.unreadBadge(supportUnread) : nil,
+                accessory: .push
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("settings-support-chat")
+        .sheet(isPresented: $isChatting) {
+            SupportChatSheet(config: chat)
         }
     }
 
@@ -114,6 +143,28 @@ struct SettingsSupportSection: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("settings-share")
         }
+    }
+}
+
+/// 支援對話的表單：包一層導覽（清單頁還要推進對話頁），左上角「關閉」。
+private struct SupportChatSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let config: SupportChatConfig
+
+    var body: some View {
+        NavigationStack {
+            SupportChatListView(config: config, style: SupportChatSetup.style)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(SupportChatText.close) {
+                            dismiss()
+                        }
+                        .foregroundStyle(Color.rencan.strong)
+                    }
+                }
+        }
+        .tint(Color.rencan.strong)
+        .presentationDragIndicator(.visible)
     }
 }
 

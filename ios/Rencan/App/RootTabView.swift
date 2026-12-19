@@ -75,9 +75,11 @@ struct RootTabView: View {
         .background(Color.rencan.canvas.ignoresSafeArea())
         .foregroundStyle(Color.rencan.textPrimary)
         .tint(Color.rencan.accent)
+        // 回到前景：問一次支援對話有沒有新回覆（還沒送過訊息就不連網，失敗就算了）
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 today = DayStamp.today
+                Task { await SupportChatSetup.refreshUnread() }
             }
         }
         // 深連結（小工具）與點通知進來：只換頁，不帶任何資料（安全標準類別 5）。
