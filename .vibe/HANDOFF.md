@@ -1,3 +1,33 @@
+# 支援對話（分支 support-chat）：TestFlight 1.2（53）已上傳，等多米真機
+
+> 2026-12-20。分支從 work/weekly-1215 開，沒併 main。下面從「Handoff：TestFlight 1.1（50）」開始是舊的交接，原樣留著。
+
+- 做了什麼：設定頁「支援」第一列多了「支援對話」，寫意見、附一張截圖給多米，回覆出現在同一頁。程式在 `ios/SupportChat/`（幾款 app 共用，跟豆鍵同一份，不要單獨改），接線在 `ios/Rencan/App/SupportChatSetup.swift`。
+- 版號 1.2，建置 53，run 50554427206，Apple 處理狀態 VALID。1.1 在 2026-12-13 送審，之後的結果沒有紀錄，所以避開那個版號。
+- 機器驗過：ios-check run 50549205279 全綠（送 TestFlight 前的程式，之後只改版號和測試說明）；淺色、深色、最大字級的截圖看過。
+
+## 真機要測
+
+- [ ] 送一則文字，看到「已送出」，多米的後台收得到，app 顯示人蔘修煉
+- [ ] 附一張截圖送出，點縮圖能放大
+- [ ] 多米在後台回覆後，對話頁開著時自己出現；關掉 app 再打開，設定頁那一列寫「1 則新回覆」
+- [ ] 讀完回到設定頁，新回覆的字消失
+- [ ] 開飛航模式送一則，出現「沒送出去，點一下重試」；關掉飛航再點，只送出一則
+- [ ] 同時回報兩個問題，清單分成兩列，各自的對話沒有混在一起
+- [ ] 打字時輸入框和傳送鈕在鍵盤上面，中文選字時也是
+
+## 送審 1.2 之前要改（現在都還沒改）
+
+app 現在會連 domyweb.org，下面這些「不連網」「不蒐集資料」的說法已經不對：
+
+- [ ] `docs/上架文稿.md`：英文審核備註的「The app makes no network requests」（254 行）、中文對照（278 行）、隱私結論「選不蒐集資料」（365 行）、勾選清單（389、394 行）；審核備註要寫支援對話在哪裡、送出什麼
+- [ ] `docs/上架隱私填寫清單.md`：結論、問卷答案、審核備註草稿
+- [ ] App Store Connect 的 App 隱私權問卷，照 `ios/Rencan/PrivacyInfo.xcprivacy` 已經申報的四項填
+- [ ] `docs/隱私政策.md` 和 domyweb.org 上的隱私政策、支援頁、產品頁
+- [ ] `ios/ci/asc_listing.json` 的 versionString 還是 1.1，送 1.2 時要改
+
+---
+
 # Handoff：TestFlight 1.1（50）已上傳（功法雷達分四排＋成就＋天梯描述），等多米真機
 
 > 產出時間：2026-12-13 晚。這個資料夾在 main（已推到 0864b5c，跟 origin 同步）。程式改在暫存 clone：`C:\Users\fcharlie\AppData\Local\Temp\claude\s\783232638808\scratchpad\home-clone`（分支 work/home-1212）。上一份備份在 `handoff/archive/HANDOFF-2026-12-13-成就與天梯前.md`。
