@@ -5,8 +5,7 @@ import RencanCore
 /// 這裡只把判定結果寫成畫面上的字，文案照網頁版 index.html 的 celebrate 呼叫與設計畫布 Celebrate。
 struct Celebration: Identifiable, Equatable {
     let id = UUID()
-    /// 最上面那行小字：踏入仙途、境界突破、大境界突破、宗門晉升、第一筆修煉、功法突破、
-    /// 功法精進、回來修煉。
+    /// 最上面那行小字：踏入仙途、境界突破、大境界突破、宗門晉升、第一筆修煉、功法突破、回來修煉。
     let heading: String
     /// 立繪的資源名；記修煉的慶祝只有宗門晉升與境界突破有圖。
     /// 宗門晉升放使用者現在境界那張（2026-12-10 換成人蔘精，沒有長老圖了）。
@@ -26,8 +25,10 @@ struct Celebration: Identifiable, Equatable {
 }
 
 extension Celebration {
-    /// 記一筆修煉之後要不要放煙火。開練與修煉 +1 回 nil，改用小提示。
+    /// 記一筆修煉之後要不要放煙火。功法精進、開練與修煉 +1 回 nil，改用小提示。
     /// 2026-12-09 境界改看修為，記修煉也會突破。
+    /// 2026-12-20 手感層：平常的破紀錄（功法精進）不再放全螢幕，表單上槓鈴先彎、記下時小提示加重震；
+    /// 隔了 21 天回來又破紀錄的那一筆照樣放「出關」，多寫一句破了紀錄。
     static func make(for judgement: LiftJudgement, move: Move) -> Celebration? {
         let moveText = "\(move.artName)・\(move.name)"
         let daysText = "累計修煉 \(judgement.trainDaysAfter) 天"
@@ -57,10 +58,10 @@ extension Celebration {
                 lines: [moveText, strength, returnText], particleCount: 130
             )
         case .personalBest:
-            let record = recordText(judgement, move: move)
+            guard judgement.isReturn else { return nil }
             return Celebration(
-                heading: "功法精進", portrait: nil, title: "精進", stage: nil,
-                lines: [moveText, record, returnText], particleCount: 90
+                heading: "回來修煉", portrait: nil, title: "出關", stage: nil,
+                lines: [daysText, moveText, "\(move.artName)也破了紀錄"], particleCount: 120
             )
         case .returned:
             return Celebration(
@@ -90,8 +91,11 @@ extension Celebration {
         )
     }
 
-    /// 記一筆修煉之後的小提示（開練、修煉 +1）。
+    /// 記一筆修煉之後的小提示（功法精進、開練、修煉 +1）。
     static func toast(for judgement: LiftJudgement, move: Move) -> String {
+        if judgement.outcome == .personalBest {
+            return recordToast(judgement, move: move)
+        }
         if judgement.outcome == .firstRecord, let level = judgement.level {
             return "\(move.artName)開練，目前\(Tables.levelNames[level])"
         }
@@ -162,15 +166,14 @@ extension Celebration {
         return "目前\(Tables.levelNames[level])"
     }
 
-    /// 功法精進破了多少。從沒量過體重的人沒有比值可寫，只寫多幾公斤。
-    private static func recordText(_ judgement: LiftJudgement, move: Move) -> String {
-        var gainText = ""
-        if !move.usesBodyweight, let gainKg = judgement.gainKg {
-            gainText = "比歷來最高多 \(Formulas.fmt(gainKg, digits: 1)) 公斤"
+    /// 功法精進的小提示：哪一門破了紀錄、比歷來最高多幾公斤。
+    /// 自重與居家功法的「多幾公斤」是換算出來的數字，講了沒人看得懂，只寫新紀錄。
+    private static func recordToast(_ judgement: LiftJudgement, move: Move) -> String {
+        let title = "\(move.artName)新紀錄"
+        guard move.unit == .load, !move.usesBodyweight, let gainKg = judgement.gainKg else {
+            return title
         }
-        guard let calc = judgement.calc else { return "估計 1RM " + gainText }
-        let record = "新紀錄：" + strengthText(calc, move: move)
-        return gainText.isEmpty ? record : record + "，" + gainText
+        return title + "，估計 1RM 比歷來最高多 \(Formulas.fmt(gainKg, digits: 1)) 公斤"
     }
 
     /// 居家功法（2026-12-12）沒有公斤可講，講這一組做了幾下、撐了幾秒。

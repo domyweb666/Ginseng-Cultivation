@@ -317,4 +317,14 @@ extension RencanUITestCase {
         let isClosed = waitUntil(timeout: 8) { !celebration.exists }
         XCTAssertTrue(isClosed, "點了一下，慶祝畫面沒有關掉")
     }
+
+    /// 記下一筆平常的破紀錄之後：出小提示「某某新紀錄」，不放全螢幕慶祝（2026-12-20 手感層）。
+    func passRecordToast(shotName: String, sheetButton: XCUIElement) {
+        let toast = require(element(id: "toast"), "破紀錄的小提示", timeout: 8)
+        let label = toast.label
+        XCTAssertTrue(label.contains("新紀錄"), "小提示沒有寫新紀錄，上面寫的是：\(label)")
+        XCTAssertFalse(element(id: "celebration").exists, "平常的破紀錄不該放全螢幕慶祝")
+        waitUntil(timeout: 2) { !sheetButton.exists }
+        shot(shotName)
+    }
 }

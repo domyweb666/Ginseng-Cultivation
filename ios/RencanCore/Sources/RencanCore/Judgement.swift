@@ -26,7 +26,8 @@ public enum LiftOutcome: Equatable {
     case breakthrough
     /// 功法突破：比值跨過下一階門檻。全螢幕煙火。
     case levelUp
-    /// 功法精進：估計 1RM 比這門功法歷來最高的還高。全螢幕煙火。
+    /// 功法精進：估計 1RM 比這門功法歷來最高的還高。
+    /// 2026-12-20 手感層起不放全螢幕煙火，改成小提示加重震一下（表單上槓鈴先彎給你看）。
     case personalBest
     /// 出關：比歷來最晚那筆晚 21 天以上（含）。全螢幕煙火。
     case returned
@@ -87,8 +88,8 @@ public struct MeasurementJudgement: Equatable {
 }
 
 public enum Judgement {
-    /// 比大小時的容許誤差，跟網頁版 onLift 的 1e-6 一樣。
-    private static let epsilon = 1e-6
+    /// 比大小時的容許誤差，跟網頁版 onLift 的 1e-6 一樣。表單預覽「會不會破紀錄」也用它（MoveCard.isRecord）。
+    static let epsilon = 1e-6
 
     /// 這筆修煉跟同一門功法以前的紀錄比起來怎麼樣。
     private struct MoveProgress {

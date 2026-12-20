@@ -47,7 +47,8 @@ final class LogUITests: RencanUITestCase {
 }
 
 /// 有體重時（示範資料）記一筆：預覽跟著功法與重量即時變，「上次」那行只跟著功法變；
-/// 這一筆破了坐馬樁的紀錄，會跳「功法精進」的全螢幕慶祝，點一下關掉後清單多一行。
+/// 這一筆破了坐馬樁的紀錄：表單上重量卡右上角先出現「新紀錄」（槓鈴跟著彎），記下之後是小提示，
+/// 不放全螢幕慶祝（2026-12-20 手感層，原本是「功法精進」的全螢幕），清單多一行。
 final class LogPreviewUITests: RencanUITestCase {
     func test有體重時預覽跟著數字變() {
         launch(["-rencanSeed", "demo"])
@@ -64,15 +65,17 @@ final class LogPreviewUITests: RencanUITestCase {
         tapButton("坐馬樁・深蹲")
         expectPreview("預估 1RM 117 公斤・1.66 倍體重")
         expectLast("上次 今天・100 公斤 × 5 下 × 3 組")
+        XCTAssertFalse(element(id: "lift-record").exists, "跟上次一樣重，不該寫「新紀錄」")
         shot("換成坐馬樁100公斤")
 
         tapButton("重量加 2.5 公斤")
         expectPreview("預估 1RM 120 公斤・1.70 倍體重")
         expectLast("上次 今天・100 公斤 × 5 下 × 3 組")
+        require(element(id: "lift-record"), "破紀錄時重量卡右上角的「新紀錄」")
         shot("加到102點5公斤預覽跟著變")
 
         submit.tap()
-        passCelebration(heading: "功法精進", shotName: "功法精進慶祝", sheetButton: submit)
+        passRecordToast(shotName: "破紀錄的小提示", sheetButton: submit)
         let rows = anyElements(containing: "102.5 公斤 × 5 下 × 3 組")
         scrollToSee(rows, "今天的修煉裡剛記的 102.5 公斤那一筆")
         shot("今天的修煉三筆")
@@ -148,7 +151,7 @@ final class LogHoldUITests: RencanUITestCase {
     }
 }
 
-/// 連點兩下「記下」：只存一筆，第二下也不會把剛出現的慶祝點掉（2026-11-25 手感審查）。
+/// 連點兩下「記下」：只存一筆（2026-11-25 手感審查）。這一筆破紀錄，2026-12-20 起是小提示不是全螢幕慶祝。
 final class LogDoubleTapUITests: RencanUITestCase {
     func test連點記下只存一筆() {
         launch(["-rencanSeed", "demo"])
@@ -160,7 +163,7 @@ final class LogDoubleTapUITests: RencanUITestCase {
         tapButton("重量加 2.5 公斤")
 
         submit.doubleTap()
-        passCelebration(heading: "功法精進", shotName: "連點記下的慶祝", sheetButton: submit)
+        passRecordToast(shotName: "連點記下的小提示", sheetButton: submit)
         let detail = "102.5 公斤 × 5 下 × 3 組"
         scrollToSee(anyElements(containing: detail), "今天的修煉裡剛記的那一筆")
         shot("連點記下之後")
