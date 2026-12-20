@@ -43,7 +43,10 @@ struct TowerView: View {
                 VStack(alignment: .leading, spacing: RencanLayout.groupSpacing) {
                     zoneHeader(scene)
                     floorBar(scene)
-                    TowerSceneView(scene: scene, realmIndex: realmIndex, tick: tick)
+                    TowerSceneView(
+                        scene: scene, realmIndex: realmIndex, tick: tick,
+                        ownedDecor: towers.progress.ownedDecor
+                    )
                     stats(power)
                     statusCard(scene, power: power)
                     shopRow

@@ -13,6 +13,8 @@ private enum Metrics {
     /// 血條跟著結算一秒走一次
     static let healthSeconds: Double = 1
     static let fullPercent: Double = 100
+    /// 換來的擺設排成一列：十件都換齊，最窄的手機也排得下
+    static let decorSize: CGFloat = 24
 }
 
 /// 爬塔主畫面的戰鬥場景（2026-12-20）：左邊人蔘精立繪，右邊眼前的妖怪，上面是牠的名字、在第幾層、
@@ -25,6 +27,8 @@ struct TowerSceneView: View {
     let realmIndex: Int?
     /// 主畫面每結算一次加一，傷害數字跟著跳一下。
     let tick: Int
+    /// 用靈石換來的擺設代號，照換的先後。
+    let ownedDecor: [String]
 
     var body: some View {
         VStack(alignment: .leading, spacing: RencanLayout.groupSpacing) {
@@ -39,6 +43,9 @@ struct TowerSceneView: View {
                 value: scene.healthFraction
             )
             .accessibilityHidden(true)
+            if !ownedDecor.isEmpty {
+                decorShelf
+            }
         }
         .padding(RencanLayout.cardPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -71,6 +78,15 @@ struct TowerSceneView: View {
             TowerArt(code: scene.targetCode, name: scene.targetName, size: targetSize)
         }
         .frame(maxWidth: .infinity)
+    }
+
+    /// 換來的擺設擺在場景最底下一列。名字洞府裡有寫，旁白不唸。
+    private var decorShelf: some View {
+        HStack(spacing: RencanLayout.barGap) {
+            ForEach(TowerTables.decor.filter { ownedDecor.contains($0.code) }, id: \.code) { item in
+                TowerArt(code: item.code, name: item.name, size: Metrics.decorSize)
+            }
+        }
     }
 
     private var targetSize: CGFloat {

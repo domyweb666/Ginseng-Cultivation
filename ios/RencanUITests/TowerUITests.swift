@@ -11,7 +11,7 @@ final class TowerUITests: RencanUITestCase {
     func test入口卡進爬塔看閉關歸來配招式洞府再關掉遊戲層() {
         launch(["-rencanSeed", "demo", "-rencanTower", "waiting"])
         seeStele(timeout: 30)
-        let card = scrollToSee(idQuery("realm-tower-card"), "境界頁的妖怪廚房入口卡")
+        let card = scrollToPlace(idQuery("realm-tower-card"), "境界頁的妖怪廚房入口卡")
         XCTAssertTrue(card.label.contains("妖怪廚房"), "入口卡唸的是：\(card.label)")
         let hasReturn = waitUntil(timeout: 10) { card.label.contains("閉關回來") }
         XCTAssertTrue(hasReturn, "入口卡沒寫閉關成果：\(card.label)")
@@ -107,7 +107,7 @@ final class TowerUITests: RencanUITestCase {
         seeStele()
         let isGone = waitUntil(timeout: 5) { !self.element(id: "realm-tower-card").exists }
         XCTAssertTrue(isGone, "遊戲層關掉了，境界頁還有入口卡")
-        requireVisible(anyElements(containing: "累計修煉"), "關掉之後還在的「累計修煉」")
+        scrollToPlace(anyElements(containing: "累計修煉"), "關掉之後還在的「累計修煉」")
         shot("關掉後境界頁")
     }
 }

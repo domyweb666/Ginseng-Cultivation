@@ -95,37 +95,37 @@ public enum TowerTables {
     }
 
     private static let zone0 = zone(
-        0, "柴房", boss: "破掃帚精",
+        0, place: ("柴房", "破掃帚精"),
         first: ("一窩飯粒精", .legs),
         second: ("硬殼核桃怪", .push),
         third: ("滾來滾去的豆子精", .pull)
     )
     private static let zone1 = zone(
-        1, "洗菜池", boss: "水缸大王",
+        1, place: ("洗菜池", "水缸大王"),
         first: ("厚皮冬瓜怪", .push),
         second: ("滑溜溜的泥鰍精", .pull),
         third: ("帶刺的小黃瓜妖", .home)
     )
     private static let zone2 = zone(
-        2, "砧板台", boss: "菜刀將軍",
+        2, place: ("砧板台", "菜刀將軍"),
         first: ("亂跳的蝦兵", .pull),
         second: ("嗆人的洋蔥妖", .home),
         third: ("一排蒜頭小兵", .legs)
     )
     private static let zone3 = zone(
-        3, "灶台", boss: "鐵鍋大王",
+        3, place: ("灶台", "鐵鍋大王"),
         first: ("噴火的辣椒妖", .home),
         second: ("一鍋爆米花精", .legs),
         third: ("鐵板牛排怪", .push)
     )
     private static let zone4 = zone(
-        4, "蒸籠間", boss: "蒸籠塔主",
+        4, place: ("蒸籠間", "蒸籠塔主"),
         first: ("一籠小籠包精", .legs),
         second: ("滑溜溜的湯圓", .pull),
         third: ("燙嘴的饅頭妖", .home)
     )
     private static let zone5 = zone(
-        5, "醬缸窖", boss: "醬缸老祖",
+        5, place: ("醬缸窖", "醬缸老祖"),
         first: ("老甕醬菜怪", .push),
         second: ("帶刺的榴槤妖", .home),
         third: ("一串花椒精", .legs)
@@ -142,7 +142,8 @@ public enum TowerTables {
     private typealias Entry = (name: String, weakness: MoveGroup)
 
     private static func zone(
-        _ index: Int, _ name: String, boss: String, first: Entry, second: Entry, third: Entry
+        _ index: Int, place: (name: String, boss: String), first: Entry, second: Entry,
+        third: Entry
     ) -> TowerZone {
         let entries = [first, second, third]
         let monsters = entries.enumerated().map { slot, entry in
@@ -152,8 +153,8 @@ public enum TowerTables {
             )
         }
         return TowerZone(
-            index: index, name: name, monsters: monsters, bossCode: "b" + String(index + 1),
-            bossName: boss
+            index: index, name: place.name, monsters: monsters, bossCode: "b" + String(index + 1),
+            bossName: place.boss
         )
     }
 

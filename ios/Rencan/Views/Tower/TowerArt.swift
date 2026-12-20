@@ -73,9 +73,10 @@ struct TowerArt: View {
         Color.rencan.cardBase.opacity(Metrics.outlineOpacity)
     }
 
+    @ViewBuilder
     private var creature: some View {
         let shape = RoundedRectangle(cornerRadius: size * Metrics.bodyCornerRatio)
-        return shape
+        shape
             .fill(tone)
             .overlay(alignment: .top) {
                 if code.hasPrefix(Metrics.bossPrefix) {
@@ -108,10 +109,11 @@ struct TowerArt: View {
             }
     }
 
+    @ViewBuilder
     private var decor: some View {
         let side = size * Metrics.decorSideRatio
         let shape = RoundedRectangle(cornerRadius: size * Metrics.decorCornerRatio)
-        return shape
+        shape
             .fill(tone)
             .overlay {
                 Text(String(name.prefix(1)))
