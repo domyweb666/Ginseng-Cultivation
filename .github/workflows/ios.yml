@@ -38,6 +38,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: swift test
         run: swift test --package-path ios/RencanCore
+      - name: swift test（更新提示）
+        run: swift test --package-path ios
 
   ios-build:
     name: 建置並上傳 TestFlight（macOS）

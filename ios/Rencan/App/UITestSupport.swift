@@ -16,11 +16,22 @@ import SwiftData
 ///   -rencanSeed heavy      三年 3000 筆修煉、200 筆量測，量時間用（UITestHeavySeed）
 ///   -rencanPlayPortrait    境界碑的立繪照播動畫（測試模式預設不播）
 ///   -rencanHoldCelebration 全螢幕慶祝不自己關，等測試點掉（XCUITest 用；Limrun 走流程不帶）
+///   -rencanUpdateNoticeTools 設定頁最下面放更新提示的測試開關（測試模式預設不放）
 @MainActor
 enum UITestSupport {
     static var isUITest: Bool {
         #if DEBUG
             return ProcessInfo.processInfo.arguments.contains("-rencanUITest")
+        #else
+            return false
+        #endif
+    }
+
+    /// 設定頁最下面要不要放更新提示的測試開關（App/UpdateNoticeSetup.swift）。
+    static var showsUpdateNoticeTools: Bool {
+        #if DEBUG
+            let arguments = ProcessInfo.processInfo.arguments
+            return isUITest && arguments.contains("-rencanUpdateNoticeTools")
         #else
             return false
         #endif

@@ -27,11 +27,13 @@ private enum Metrics {
 /// 設定頁（分頁列最右那格，照畫布 Settings）：文楷大標題，下面一區一張卡。
 /// 順序照蔬菜家族共用規格（2026-11-19）：app 自己的設定（身體、健康 app、提醒）→
 /// 一般 → 資料 → 支援 → 關於與頁尾（立繪造型、購買兩區 2026-12-09 隨付費造型拿掉）。
+/// 最下面的更新提示測試開關只有 Debug 版與 TestFlight 版有（2026-12-20 加）。
 /// 後面幾區的列用 VeggieKit 的共用元件，顏色字體照人蔘修煉。
 /// 每一區自己一個檔（Settings*Section.swift），這裡只管「身體」區與排順序。
 struct SettingsView: View {
     @Environment(AppFlow.self) private var flow
     @Environment(StoreService.self) private var store
+    @Environment(UpdateNoticeCenter.self) private var updateNotice
     let digest: Digest
     /// 身高加減到一半、還沒存的數字；nil 是沒在改，畫面照 digest 顯示。
     @State private var draftHeightCm: Double?
@@ -56,11 +58,21 @@ struct SettingsView: View {
                 SettingsDataSection(digest: digest)
                 SettingsSupportSection(digest: digest)
                 SettingsAboutSection()
+                updateNoticeTools
             }
             .padding(.horizontal, RencanLayout.screenMargin)
             .padding(.bottom, RencanLayout.sectionSpacing)
         }
         .veggieStyle(.rencan)
+    }
+
+    /// 更新提示的測試開關：模擬有新版本、模擬剛更新完、清除紀錄。正式版沒有這一區。
+    @ViewBuilder private var updateNoticeTools: some View {
+        if UpdateNoticeSetup.showsDebugTools, let storeURL = UpdateNoticeSetup.simulatedStoreURL {
+            UpdateNoticeDebugSection(
+                center: updateNotice, style: UpdateNoticeSetup.style, storeURL: storeURL
+            )
+        }
     }
 
     private var header: some View {

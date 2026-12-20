@@ -18,7 +18,8 @@ enum SettingsSystemLink {
     }
 }
 
-/// 設定頁「一般」區（蔬菜家族共用規格，2026-11-19 照規格重排）：外觀、通知、觸覺回饋。
+/// 設定頁「一般」區（蔬菜家族共用規格，2026-11-19 照規格重排）：外觀、通知、觸覺回饋、產品更新。
+/// 產品更新（2026-12-20 加）：App Store 有新版本時要不要提示；關掉就不查、不連網。
 /// 通知原本在「權限」區，那一區拿掉了；點這列直接跳系統設定改。
 struct SettingsGeneralSection: View {
     @Environment(NotificationService.self) private var notifications
@@ -26,6 +27,7 @@ struct SettingsGeneralSection: View {
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(Appearance.storageKey) private var appearanceCode = Appearance.system.rawValue
     @AppStorage(VeggieHaptics.storageKey) private var isHapticsOn = true
+    @AppStorage(UpdateNoticeSetup.enabledKey) private var isUpdateNoticeOn = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: RencanLayout.itemSpacing) {
@@ -41,6 +43,12 @@ struct SettingsGeneralSection: View {
                     isOn: $isHapticsOn
                 )
                 .accessibilityIdentifier("settings-haptics")
+                RowDivider()
+                VeggieToggleRow(
+                    icon: "bell.badge", title: UpdateNoticeText.settingsTitle,
+                    isOn: $isUpdateNoticeOn
+                )
+                .accessibilityIdentifier("settings-update-notice")
             }
             .padding(.horizontal, Metrics.cardInset)
             .background(

@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<!-- 片 J1（2026-11-16）逐項判斷過，四個值都是查完才留空的，不是還沒填。依據寫在 docs/上架隱私填寫清單.md。 -->
-	<!-- 追蹤：沒有。沒有廣告、沒有分析或第三方 SDK；唯一連網的是下面的支援對話，只連 domyweb.org。 -->
+	<!-- 追蹤：沒有。沒有廣告、沒有分析或第三方 SDK；連網的只有下面的支援對話（domyweb.org），和更新提示每天問一次 App Store 最新版本號（itunes.apple.com，只帶 bundle id 與國家，不帶使用者資料，不算蒐集）。 -->
 	<key>NSPrivacyTracking</key>
 	<false/>
 	<key>NSPrivacyTrackingDomains</key>

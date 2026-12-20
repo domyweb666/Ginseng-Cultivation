@@ -28,6 +28,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: swift test
         run: swift test --package-path ios/RencanCore
+      # 更新提示（ios/UpdateNotice/）裡不碰畫面、不連網的三個檔：版本號比較、判斷、回應怎麼讀
+      - name: swift test（更新提示）
+        run: swift test --package-path ios
 
   ui-check:
     name: 編譯、lint、模擬器截圖（macOS）
