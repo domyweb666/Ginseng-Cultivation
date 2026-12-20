@@ -239,6 +239,7 @@ struct PagesView: View {
         .task(id: achievementCheck) {
             checkAchievements()
         }
+        .modifier(TowerSettling(digest: digest))
     }
 
     private var achievementCheck: AchievementCheckTrigger {
@@ -349,6 +350,8 @@ struct PagesView: View {
             AchievementsView(digest: digest)
         case .achievement(let code):
             AchievementDetailView(code: code, digest: digest)
+        case .tower:
+            TowerView(digest: digest)
         }
     }
 }

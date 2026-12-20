@@ -117,6 +117,19 @@ public enum TowerReporter {
         )
     }
 
+    /// 照現在的速度，這一層還要打幾秒：眼前這一隻剩的血，加上這一層後面還沒出來的幾隻。
+    /// 同一層出的是同一種小怪，所以速度不變。不在清層（打關主、歷練）時是 0。
+    public static func floorSecondsLeft(_ progress: TowerProgress, power: TowerPower) -> Double {
+        let clean = progress.sanitized()
+        guard TowerEngine.phase(of: clean, points: power.points) == .clearing else { return 0 }
+        let speed = TowerEngine.damagePerSecond(clean, power: power)
+        guard speed > 0 else { return 0 }
+        let health = TowerEngine.health(isBoss: false, zone: clean.zone)
+        let damage = clean.isFightingBoss ? 0 : min(clean.damage, health)
+        let queued = TowerTables.monstersPerFloor - clean.killsInFloor - 1
+        return (health - damage + Double(queued) * health) / speed
+    }
+
     /// 卡在關主前才有；在清層、在打關主、全部打完都是 nil。
     public static func gateHint(_ progress: TowerProgress, digest: Digest) -> TowerGateHint? {
         let clean = progress.sanitized()

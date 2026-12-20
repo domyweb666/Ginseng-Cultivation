@@ -17,6 +17,8 @@ import SwiftData
 ///   -rencanPlayPortrait    境界碑的立繪照播動畫（測試模式預設不播）
 ///   -rencanHoldCelebration 全螢幕慶祝不自己關，等測試點掉（XCUITest 用；Limrun 走流程不帶）
 ///   -rencanUpdateNoticeTools 設定頁最下面放更新提示的測試開關（測試模式預設不放）
+///   -rencanTower waiting   妖怪廚房：塞一份十層清完、停在關主前、九小時沒結算的進度（配 -rencanSeed demo）
+///   -rencanTower off       妖怪廚房：遊戲層的開關先關掉
 @MainActor
 enum UITestSupport {
     static var isUITest: Bool {
@@ -181,6 +183,84 @@ enum UITestSupport {
             add(.squat, 100, daysAgo: 0)
             add(.bench, 62.5, daysAgo: 0)
             return records
+        }
+    #endif
+}
+
+// MARK: 妖怪廚房（2026-12-20 加在檔尾）
+
+extension UITestSupport {
+    /// 爬塔進度存在哪。UI 測試用另一份存檔，不碰平常那一份；每次開 app 先清空（prepareTower），
+    /// 所以每支測試都從全新的進度開始。存檔還是真的寫、真的讀，測試才走得到讀檔那條路。
+    static var towerDefaults: UserDefaults? {
+        #if DEBUG
+            if isUITest {
+                return UserDefaults(suiteName: towerSuiteName)
+            }
+        #endif
+        return .standard
+    }
+
+    /// UI 測試每次開 app：清掉上一支測試留下的爬塔進度，遊戲層的開關回到預設（開）；
+    /// 帶 -rencanTower off 就先關掉。不是 UI 測試什麼都不做。
+    static func prepareTower() {
+        #if DEBUG
+            guard isUITest else { return }
+            let standard = UserDefaults.standard
+            standard.removePersistentDomain(forName: towerSuiteName)
+            if towerArgument == "off" {
+                standard.set(false, forKey: TowerCenter.enabledKey)
+            } else {
+                standard.removeObject(forKey: TowerCenter.enabledKey)
+            }
+        #endif
+    }
+
+    /// 帶 -rencanTower waiting 時把一份進度寫進測試用的存檔，TowerCenter 建起來就讀到它。
+    /// 要在示範資料塞完之後叫：停在哪一區是照那份資料的修為算的。
+    static func seedTowerIfAsked(_ services: AppServices) throws {
+        #if DEBUG
+            guard isUITest, towerArgument == "waiting", let defaults = towerDefaults else { return }
+            let digest = try services.store.digest(today: DayStamp.today)
+            let progress = waitingProgress(points: digest.realm?.cultivation.total ?? 0)
+            let data = try JSONEncoder().encode(progress)
+            defaults.set(data, forKey: TowerCenter.progressKey)
+        #endif
+    }
+
+    #if DEBUG
+        private static let towerSuiteName = "rencan.uitest.tower"
+        private static let towerSeedStones = 2600
+        /// 九小時沒結算：比閉關上限（八小時起）久，閉關歸來會多一句「超過上限的不算」。
+        private static let towerSeedAwaySeconds: Double = 32_400
+
+        /// -rencanTower 後面那個字；沒帶是 nil。
+        private static var towerArgument: String? {
+            let arguments = ProcessInfo.processInfo.arguments
+            guard let index = arguments.firstIndex(of: "-rencanTower") else { return nil }
+            return arguments.indices.contains(index + 1) ? arguments[index + 1] : nil
+        }
+
+        /// 停在「修為還不夠的第一個關主」前面：那一區十層清完、前面幾區的關主都打過，
+        /// 這一區的第三種小怪還沒進圖鑑（歷練時會遇到，閉關歸來才有新圖鑑可以寫）。
+        /// 修為已經過了最後一個關主的門檻，就停在最後一區，一打開是關主戰。
+        private static func waitingProgress(points: Int) -> TowerProgress {
+            let zones = TowerTables.zones
+            let blocked = zones.first { TowerTables.gatePoints(zone: $0.index) > points }
+            let zone = blocked ?? zones[zones.count - 1]
+            let earlier = zones.prefix(zone.index)
+            let seen = earlier.flatMap { $0.monsters.map(\.code) + [$0.bossCode] }
+            var progress = TowerProgress()
+            progress.zone = zone.index
+            progress.floor = TowerTables.floorsPerZone
+            progress.defeatedBosses = zone.index
+            progress.stones = towerSeedStones
+            progress.ownedDecor = [TowerTables.decor[0].code]
+            progress.seenCodes = seen + zone.monsters.dropLast().map(\.code)
+            let killsPerZone = TowerTables.floorsPerZone * TowerTables.monstersPerFloor
+            progress.totalKills = zone.number * killsPerZone
+            progress.lastSettledAt = Date().timeIntervalSince1970 - towerSeedAwaySeconds
+            return progress
         }
     #endif
 }

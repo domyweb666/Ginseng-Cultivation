@@ -211,3 +211,26 @@ final class TowerShopTests: XCTestCase {
         XCTAssertEqual(TowerReporter.buy("sword", progress: progress), .unknown)
     }
 }
+
+final class TowerFloorTimeTests: XCTestCase {
+    private let beginner = TowerPower(points: 0, sectRank: 0, trainDays: 0, levelByGroup: [:])
+
+    func test剛開始一層要四十五分鐘() {
+        // 第 1 區一隻 5400 血，最少攻擊 10：一隻 540 秒，一層五隻 2700 秒
+        let seconds = TowerReporter.floorSecondsLeft(TowerProgress(), power: beginner)
+        XCTAssertEqual(seconds, 2700, accuracy: 0.001)
+    }
+
+    func test打到一半只算剩下的() {
+        var progress = TowerProgress()
+        progress.killsInFloor = 2
+        progress.damage = 2700
+        // 眼前這隻剩一半 270 秒，後面還有兩隻 1080 秒
+        let seconds = TowerReporter.floorSecondsLeft(progress, power: beginner)
+        XCTAssertEqual(seconds, 1350, accuracy: 0.001)
+    }
+
+    func test不在清層就是零() {
+        XCTAssertEqual(TowerReporter.floorSecondsLeft(atGate(zone: 0), power: beginner), 0)
+    }
+}

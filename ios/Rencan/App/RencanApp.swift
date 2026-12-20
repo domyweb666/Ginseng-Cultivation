@@ -42,9 +42,12 @@ struct RencanApp: App {
     )
     /// 更新提示：App Store 有新版本的提示、更新後第一次打開的「新功能」（App/UpdateNoticeSetup.swift）
     @State private var updateNotice = UpdateNoticeSetup.makeCenter()
+    /// 妖怪廚房的爬塔進度（Services/TowerCenter.swift）。UI 測試用另一份存檔，每次開 app 先清空。
+    @State private var towers: TowerCenter
 
     init() {
         var made: AppServices?
+        UITestSupport.prepareTower()
         do {
             made = try AppServices.shared()
             if let made {
@@ -52,6 +55,7 @@ struct RencanApp: App {
                 // UI 測試的示範資料有一部分直接存進資料庫、沒走 save()，記一下資料變了，
                 // 第一個畫面拿到的才是塞完的那份摘要。不是 UI 測試時只是多加一，沒有影響。
                 made.store.noteSavedOutsideStore()
+                try UITestSupport.seedTowerIfAsked(made)
                 // 在這裡就開始聽：點通知把 app 叫起來那一下，畫面還沒出現也收得到。
                 made.notifications.startListening()
             }
@@ -59,6 +63,7 @@ struct RencanApp: App {
             made = nil
         }
         services = made
+        _towers = State(initialValue: TowerCenter(defaults: UITestSupport.towerDefaults))
     }
 
     var body: some Scene {
@@ -76,6 +81,7 @@ struct RencanApp: App {
                 .environment(services.notifications)
                 .environment(flow)
                 .environment(achievements)
+                .environment(towers)
                 .environment(updateNotice)
                 // 蓋在整個畫面最上面的兩張卡：新功能、有新版本。平常什麼都不畫
                 .modifier(UpdateNoticeOverlay(center: updateNotice, style: UpdateNoticeSetup.style))

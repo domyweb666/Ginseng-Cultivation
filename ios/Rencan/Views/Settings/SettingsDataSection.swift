@@ -22,6 +22,7 @@ struct SettingsDataSection: View {
     @Environment(StoreService.self) private var store
     @Environment(NotificationService.self) private var notifications
     @Environment(AchievementCenter.self) private var achievements
+    @Environment(TowerCenter.self) private var towers
     let digest: Digest
 
     @State private var exportFile: SettingsDataExportFile?
@@ -204,6 +205,8 @@ struct SettingsDataSection: View {
         Appearance.system.apply()
         // 成就跟著紀錄歸零：看過了沒、出過橫幅了沒也一起清。
         achievements.reset()
+        // 爬塔的進度、帶的招、還沒看的閉關成果也跟著歸零（遊戲層的開關是偏好，不動）。
+        towers.reset()
         // 剛刪掉、還能復原的那筆修煉也不留，不然按「復原」會在清除之後又冒出一筆。
         flow.undo = nil
         flow.page = .realm

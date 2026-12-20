@@ -52,7 +52,9 @@ struct LiftFormView: View {
                         move: move, bodyweightKg: bodyweightKg, kg: $kg, reps: $reps, sets: $sets,
                         date: $date, isRecord: isRecord
                     )
-                    LiftPreviewPanel(move: move, reps: reps, result: previewResult)
+                    LiftPreviewPanel(
+                        move: move, reps: reps, ownedLevel: ownedLevel, result: previewResult
+                    )
                     if let errorMessage {
                         Text(errorMessage)
                             .font(RencanType.subheadline)
@@ -146,6 +148,11 @@ struct LiftFormView: View {
     private var previewResult: LiftPreview? {
         guard let sex = digest.sex, let bodyweightKg else { return nil }
         return Digest.preview(move: move, kg: kg, reps: reps, bodyweightKg: bodyweightKg, sex: sex)
+    }
+
+    /// 這門功法現在的等級；還沒練過是 0。
+    private var ownedLevel: Int {
+        digest.moveCards.first { $0.move.key == moveKey }?.level ?? 0
     }
 
     /// 這一組記下去會不會破這門的紀錄。判法在 RencanCore（MoveCard.isRecord），跟存檔時判功法精進同一個數字。
