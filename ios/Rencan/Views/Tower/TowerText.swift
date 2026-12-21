@@ -105,10 +105,9 @@ extension TowerText {
         "\(level) 級"
     }
 
-    /// 圓鈕上的一個字：功法名的最後一個字（坐馬樁是「樁」）；還沒練的寫那一排的第一個字。
-    static func glyph(_ skill: TowerSkill) -> String {
-        guard let move = skill.move else { return String(skill.group.rawValue.prefix(1)) }
-        return String(move.artName.suffix(1))
+    /// 圓鈕上的一個字，一門功法一個；還沒練的寫那一排的第一個字。
+    static func glyph(_ group: MoveGroup, move: Move?) -> String {
+        move.map { TowerMoves.glyph($0.key) } ?? String(group.rawValue.prefix(1))
     }
 
     // MARK: 旁白唸的
@@ -131,9 +130,9 @@ extension TowerText {
 
     static let tapHint = "點兩下多打一下"
 
-    static func skillSpoken(_ skill: TowerSkill) -> String {
-        guard let move = skill.move else { return skill.group.rawValue + "，" + untrained }
-        return move.artName + " " + level(skill.level) + "，看升級"
+    static func skillSpoken(_ skill: TowerSkill, current: Move?) -> String {
+        guard let current else { return skill.group.rawValue + "，" + untrained }
+        return "接下來放" + current.artName + "，" + level(skill.level) + "，看升級"
     }
 
     /// 剩下幾成血，不到 1% 也寫 1%。
@@ -169,6 +168,13 @@ extension TowerText {
             return "練一次" + skill.group.rawValue + "的功法就學會"
         }
         return stageName + "，最高 \(skill.levelCap) 級"
+    }
+
+    /// 「輪流放坐馬樁、抱鼎樁」；只練一門寫「會放坐馬樁」，沒練過沒有這一行。
+    static func rotation(_ skill: TowerSkill) -> String? {
+        guard !skill.moves.isEmpty else { return nil }
+        let names = skill.moves.map(\.artName).joined(separator: "、")
+        return (skill.moves.count > 1 ? "輪流放" : "會放") + names
     }
 
     /// 升級鈕的兩行字。

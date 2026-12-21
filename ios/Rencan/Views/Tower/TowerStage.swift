@@ -13,40 +13,6 @@ private enum Metrics {
     static let shortLeaveSeconds: Double = 60
     /// 打贏的卡幾秒自己收
     static let wonCardSeconds: Double = 3
-    /// 特效的位置散開用：黃金比例的小數部分，連續的編號不會落在一起，也不用亂數
-    static let scatter = 0.618_034
-}
-
-/// 戰場上一個會自己消失的東西：傷害數字、招式特效、飛走的靈石。
-struct TowerEffect: Identifiable, Equatable {
-    enum Kind: Equatable {
-        case number(Double, isSkill: Bool)
-        case skill(MoveGroup)
-        case stones(isBoss: Bool)
-    }
-
-    let id: Int
-    let kind: Kind
-    /// 什麼時候開始（timeIntervalSinceReferenceDate），可以是稍後：等劍打中的那一格
-    let start: Double
-    let seconds: Double
-
-    var isSkill: Bool {
-        if case .skill = kind { return true }
-        return false
-    }
-
-    /// 0 到 1，每一個編號固定一個值，位置散開用。
-    func spread(_ salt: Int = 0) -> Double {
-        (Double(id * (salt + 1)) * Metrics.scatter).truncatingRemainder(dividingBy: 1)
-    }
-}
-
-/// 疊在戰場上的卡。卡開著的時候後面照樣在打。
-enum TowerCard: Equatable {
-    case won(cleared: TowerProgress, stones: Int)
-    case lost(TowerTarget, healthLeft: Double, hint: TowerBossHint)
-    case returned(TowerRun)
 }
 
 /// 開著的戰場（2026-12-22）：每 0.1 秒叫 RencanCore 的 TowerBattle 走一拍，把這一拍發生的事換成
@@ -63,8 +29,9 @@ final class TowerStage {
     private(set) var swungAt: Double?
     /// 目前境界的逐格圖；沒有圖就是 nil，用靜態圖。
     private(set) var clips: TowerHeroClips?
-    /// 招式的逐格圖；讀不到圖的不在裡面。
-    private(set) var skillSheets: [MoveGroup: TowerSheet] = [:]
+    /// 練過的那幾門的逐格圖；讀不到圖的不在裡面。
+    private(set) var skillSheets: [MoveKey: TowerSheet] = [:]
+    private var heroRealm: Int?
     /// UI 測試把畫面停在這一刻（打中的那一格）；平常是 nil。
     private(set) var frozenAt: Double?
     private(set) var isRunning = false
@@ -79,6 +46,8 @@ final class TowerStage {
     private let towers: TowerCenter
     private var leftAt: Double?
     private var nextId = 0
+    /// UI 測試停在哪一門的特效；平常是 nil。
+    private(set) var shownSkill: MoveKey?
     /// 只給 UI 測試的 jump(to:) 用
     private var hasJumped = false
 
@@ -133,21 +102,31 @@ final class TowerStage {
         refreshForce()
     }
 
-    /// 讀目前境界那一套與招式的圖。讀到一半離開或換了境界，就不留。
+    /// 讀目前境界那一套與練過的招式的圖，讀過的不重讀。讀到一半離開或換了境界，就不留。
     func loadArt() async {
         let realmIndex = digest.realm?.standing.realmIndex ?? RencanPortrait.firstRealm
-        let latest = await TowerHeroClips.load(realmIndex: realmIndex, swing: swing)
-        guard !Task.isCancelled else { return }
-        clips = latest
-        guard skillSheets.isEmpty else { return }
-        let sheets = await TowerSkillArt.loadAll()
-        guard !Task.isCancelled else { return }
-        skillSheets = sheets
+        if heroRealm != realmIndex {
+            let latest = await TowerHeroClips.load(realmIndex: realmIndex, swing: swing)
+            guard !Task.isCancelled else { return }
+            clips = latest
+            heroRealm = realmIndex
+        }
+        let trained = MoveGroup.allCases.flatMap { moves(of: $0) }.map(\.key)
+        await loadSkills(trained)
+    }
+
+    private func loadSkills(_ keys: [MoveKey]) async {
+        for key in keys where skillSheets[key] == nil {
+            let sheet = await TowerSkillArt.sheet(key)
+            guard !Task.isCancelled else { return }
+            skillSheets[key] = sheet
+        }
     }
 
     /// 離開戰場：圖全部放掉。
     func releaseArt() {
         clips = nil
+        heroRealm = nil
         skillSheets = [:]
     }
 
@@ -233,10 +212,7 @@ final class TowerStage {
                 show(.number(damage, isSkill: false), at: time)
                 react(at: time, weight: Metrics.strikeWeight)
             case .skill(let group, let damage):
-                landedAt = time + skillDelay(group)
-                show(.skill(group), at: time)
-                show(.number(damage, isSkill: true), at: landedAt)
-                react(to: group, at: landedAt)
+                landedAt = cast(castMove(group), damage: damage, at: time)
             case .defeated:
                 fall(at: landedAt, isBoss: false)
             case .bossDefeated(let cleared, let stones):
@@ -259,9 +235,21 @@ final class TowerStage {
         show(.stones(isBoss: isBoss), at: time)
     }
 
+    /// 播一招，回報幾時打中。
+    private func cast(_ key: MoveKey?, damage: Double, at time: Double) -> Double {
+        let landedAt = time + skillDelay(key)
+        if let key {
+            show(.skill(key), at: time)
+        }
+        show(.number(damage, isSkill: true), at: landedAt)
+        react(to: key, at: landedAt)
+        return landedAt
+    }
+
     /// 招式放出來之後幾秒才打中。沒有圖、不放特效時就是現在。
-    private func skillDelay(_ group: MoveGroup) -> Double {
-        !isStill && skillSheets[group] != nil ? TowerSkillArt.timing.hitSeconds : 0
+    private func skillDelay(_ key: MoveKey?) -> Double {
+        guard !isStill, let key, skillSheets[key] != nil else { return 0 }
+        return TowerSkillArt.timing.hitSeconds
     }
 
     /// 傷害在放招那一拍就算好了，血條等到打中那一格才扣；同一拍普通攻擊扣的先扣。
@@ -271,7 +259,7 @@ final class TowerStage {
         for event in events {
             switch event {
             case .skill(let group, _):
-                delay = max(delay, skillDelay(group))
+                delay = max(delay, skillDelay(castMove(group)))
             case .strike(let damage, _):
                 struck += damage
             case .appeared:
@@ -288,13 +276,13 @@ final class TowerStage {
         }
     }
 
-    private func react(to group: MoveGroup, at time: Double) {
-        guard skillDelay(group) > 0 else {
+    private func react(to key: MoveKey?, at time: Double) {
+        guard let key, skillDelay(key) > 0, let art = TowerSkillArt.entry(key) else {
             react(at: time, weight: Metrics.skillWeight)
             return
         }
         moments.reactedAt = time
-        moments.reaction = TowerSkillArt.table[group]?.reaction
+        moments.reaction = art.reaction
     }
 
     private func react(at time: Double, weight: Double) {
@@ -326,6 +314,25 @@ final class TowerStage {
     }
 }
 
+// MARK: 同一排輪流放
+
+extension TowerStage {
+    /// 這一排練過的功法，照順序輪流放。
+    private func moves(of group: MoveGroup) -> [Move] {
+        TowerMoves.trained(group, in: digest.moveCards)
+    }
+
+    /// 這一排現在輪到哪一門；沒練過是 nil。
+    func currentMove(_ group: MoveGroup) -> Move? {
+        TowerMoves.next(in: moves(of: group), after: battle.casts(group))
+    }
+
+    /// 剛放出來的是哪一門：放完這一次之前輪到的那一門。
+    private func castMove(_ group: MoveGroup) -> MoveKey? {
+        TowerMoves.next(in: moves(of: group), after: battle.casts(group) - 1)?.key
+    }
+}
+
 #if DEBUG
     extension TowerStage {
         /// UI 測試用：不等時間，一口氣走到想截圖的那一刻（UITestSupport 的 -rencanTower）。
@@ -353,14 +360,17 @@ final class TowerStage {
             }
         }
 
-        /// 放一招，畫面停在打中那一格的後半（妖怪的反應已經到位）。圖要先讀好。
-        func freezeAtSkill(_ group: MoveGroup) {
+        /// 放一招，畫面停在打中那一格的後半（妖怪的反應已經到位）。點妖怪換下一門，十九門看完為止。
+        func freezeAtSkill(_ key: MoveKey) async {
+            await loadSkills([key])
             isStill = false
             card = nil
-            let start = now
-            let damage = force.skillDamage(group, against: battle.target.weakness)
+            effects = []
             moments = TowerMoments()
-            play([.skill(group, damage: damage)], at: start)
+            shownSkill = key
+            let start = now
+            let damage = Double(force.attack)
+            _ = cast(key, damage: damage, at: start)
             let timing = TowerSkillArt.timing
             let hitFrame = Double(timing.frameMilliseconds[timing.hitFrame]) / 1000
             frozenAt = start + timing.hitSeconds + hitFrame * 0.9

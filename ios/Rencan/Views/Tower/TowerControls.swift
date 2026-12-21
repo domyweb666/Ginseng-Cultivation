@@ -23,6 +23,8 @@ struct TowerControls: View {
     let battle: TowerBattle
     let force: TowerForce
     let skills: [TowerSkill]
+    /// 那一排現在輪到哪一門
+    let currentMove: (MoveGroup) -> Move?
     let isPlaying: Bool
     let onList: () -> Void
     let onLog: () -> Void
@@ -63,11 +65,15 @@ struct TowerControls: View {
     }
 
     private func skillButton(_ skill: TowerSkill) -> some View {
-        let isTrained = skill.move != nil
+        let current = currentMove(skill.group)
+        let isTrained = current != nil
         let isHot = isTrained && battle.target.weakness == skill.group
         return Button(action: onList) {
             VStack(spacing: Metrics.captionGap) {
-                TowerSkillBadge(skill: skill, size: Metrics.coreSize, glyph: Metrics.glyphSize)
+                TowerSkillBadge(
+                    group: skill.group, move: current, size: Metrics.coreSize,
+                    glyphSize: Metrics.glyphSize
+                )
                     .frame(width: Metrics.ringSize, height: Metrics.ringSize)
                     .background {
                         if isTrained {
@@ -90,7 +96,7 @@ struct TowerControls: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(TowerText.skillSpoken(skill))
+        .accessibilityLabel(TowerText.skillSpoken(skill, current: current))
         .accessibilityIdentifier("tower-skill-" + skill.group.rawValue)
     }
 
@@ -116,20 +122,21 @@ struct TowerControls: View {
 
 /// 一招的圓形標記：底色照哪一排，上面一個楷體字；還沒練的是灰的。
 struct TowerSkillBadge: View {
-    let skill: TowerSkill
+    let group: MoveGroup
+    /// 沒練過是 nil
+    let move: Move?
     let size: CGFloat
-    let glyph: CGFloat
+    let glyphSize: CGFloat
 
     var body: some View {
         Circle()
             .fill(
-                skill.move == nil
-                    ? Color.rencan.towerSkillLocked : Color.rencan.towerSkill(skill.group)
+                move == nil ? Color.rencan.towerSkillLocked : Color.rencan.towerSkill(group)
             )
             .frame(width: size, height: size)
             .overlay {
-                Text(TowerText.glyph(skill))
-                    .font(RencanType.towerGlyph(glyph))
+                Text(TowerText.glyph(group, move: move))
+                    .font(RencanType.towerGlyph(glyphSize))
                     .foregroundStyle(Color.rencan.towerInk)
             }
             .accessibilityHidden(true)

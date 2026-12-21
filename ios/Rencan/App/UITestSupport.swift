@@ -22,7 +22,7 @@ import SwiftData
 ///   -rencanTower lost      妖怪廚房：關主剛跑掉，打不過的卡
 ///   -rencanTower won       妖怪廚房：剛打贏關主的卡
 ///   -rencanTower hit       妖怪廚房：停在第一劍打中的那一格，看六境的動畫
-///   -rencanTower skill -rencanTowerSkill 推   妖怪廚房：停在那一招打中的那一格（腿、推、拉、居家）
+///   -rencanTower skill     妖怪廚房：停在坐馬樁打中的那一格，點妖怪換下一門，十九門輪著看
 ///   -rencanTowerSmall      妖怪廚房：整頁框成 375×667，看小螢幕的排法
 ///   -rencanTower off       妖怪廚房：遊戲層的開關先關掉
 @MainActor
@@ -238,16 +238,6 @@ extension UITestSupport {
         #if DEBUG
             guard isUITest else { return nil }
             return argument(after: "-rencanTower").flatMap(TowerScene.init(rawValue:))
-        #else
-            return nil
-        #endif
-    }
-
-    /// 要停在哪一招打中的那一格；沒帶是 nil。
-    static var towerSkill: MoveGroup? {
-        #if DEBUG
-            guard towerScene == .skill else { return nil }
-            return argument(after: "-rencanTowerSkill").flatMap(MoveGroup.init(rawValue:))
         #else
             return nil
         #endif

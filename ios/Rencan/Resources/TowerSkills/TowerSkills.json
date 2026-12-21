@@ -1,0 +1,21 @@
+{
+ "squat": {"width": 1.02, "drop": 0.07, "reaction": {"scaleX": 0.92, "scaleY": 0.92, "shift": 0.0, "rise": 0.29, "degrees": 5.0}},
+ "frontSquat": {"width": 0.96, "drop": -0.24, "reaction": {"scaleX": 1.2, "scaleY": 0.55, "shift": 0.0, "rise": 0.0, "degrees": 0.0}},
+ "romanianDeadlift": {"width": 1.18, "drop": 0.08, "reaction": {"scaleX": 1.0, "scaleY": 1.0, "shift": 0.12, "rise": 0.0, "degrees": 9.0}},
+ "hipThrust": {"width": 1.1, "drop": 0.17, "reaction": {"scaleX": 0.92, "scaleY": 0.92, "shift": 0.0, "rise": 0.3, "degrees": -4.0}},
+ "bench": {"width": 0.86, "drop": -0.08, "reaction": {"scaleX": 0.84, "scaleY": 0.84, "shift": 0.0, "rise": 0.02, "degrees": -4.0}},
+ "ohp": {"width": 0.92, "drop": 0.06, "reaction": {"scaleX": 0.92, "scaleY": 0.92, "shift": 0.0, "rise": 0.34, "degrees": 0.0}},
+ "inclineBench": {"width": 0.92, "drop": -0.05, "reaction": {"scaleX": 0.84, "scaleY": 0.84, "shift": 0.04, "rise": 0.04, "degrees": 5.0}},
+ "dip": {"width": 1.08, "drop": 0.02, "reaction": {"scaleX": 0.7, "scaleY": 1.12, "shift": 0.0, "rise": 0.0, "degrees": 0.0}},
+ "dead": {"width": 0.94, "drop": -0.24, "reaction": {"scaleX": 1.2, "scaleY": 0.55, "shift": 0.0, "rise": 0.0, "degrees": 0.0}},
+ "row": {"width": 1.02, "drop": -0.06, "reaction": {"scaleX": 0.92, "scaleY": 0.92, "shift": 0.07, "rise": 0.04, "degrees": 9.0}},
+ "pull": {"width": 1.02, "drop": -0.22, "reaction": {"scaleX": 1.2, "scaleY": 0.58, "shift": 0.0, "rise": 0.0, "degrees": 0.0}},
+ "curl": {"width": 0.98, "drop": -0.03, "reaction": {"scaleX": 0.82, "scaleY": 0.82, "shift": 0.0, "rise": 0.0, "degrees": -6.0}},
+ "pushUp": {"width": 0.84, "drop": -0.22, "reaction": {"scaleX": 1.2, "scaleY": 0.58, "shift": 0.0, "rise": 0.0, "degrees": 0.0}},
+ "sitUp": {"width": 1.02, "drop": 0.08, "reaction": {"scaleX": 0.94, "scaleY": 0.94, "shift": 0.11, "rise": 0.0, "degrees": 10.0}},
+ "airSquat": {"width": 1.12, "drop": 0.15, "reaction": {"scaleX": 0.92, "scaleY": 0.92, "shift": 0.0, "rise": 0.28, "degrees": 4.0}},
+ "lunge": {"width": 0.94, "drop": -0.22, "reaction": {"scaleX": 1.22, "scaleY": 0.56, "shift": 0.0, "rise": 0.0, "degrees": 0.0}},
+ "gluteBridge": {"width": 1.0, "drop": -0.02, "reaction": {"scaleX": 0.92, "scaleY": 0.92, "shift": 0.0, "rise": 0.13, "degrees": 9.0}},
+ "superman": {"width": 1.08, "drop": -0.2, "reaction": {"scaleX": 1.18, "scaleY": 0.6, "shift": 0.0, "rise": 0.0, "degrees": 0.0}},
+ "plank": {"width": 1.02, "drop": -0.24, "reaction": {"scaleX": 1.26, "scaleY": 0.5, "shift": 0.0, "rise": 0.0, "degrees": 0.0}}
+}

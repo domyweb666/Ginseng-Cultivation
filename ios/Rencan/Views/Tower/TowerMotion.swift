@@ -34,16 +34,18 @@ private enum Metrics {
 struct TowerPose: Equatable {
     var scaleX: CGFloat = 1
     var scaleY: CGFloat = 1
+    var offsetX: CGFloat = 0
     var offsetY: CGFloat = 0
     var degrees: Double = 0
     var opacity: Double = 1
 }
 
 /// 被某一招打中時妖怪變成的樣子，以底部中央為準。
-struct TowerReaction: Equatable {
+struct TowerReaction: Equatable, Decodable {
     let scaleX: CGFloat
     let scaleY: CGFloat
-    /// 往上多少（妖怪邊長的倍數）
+    /// 往右、往上多少（妖怪邊長的倍數）
+    let shift: CGFloat
     let rise: CGFloat
     let degrees: Double
 }
@@ -137,7 +139,8 @@ enum TowerMotion {
         }
         return TowerPose(
             scaleX: 1 + (reaction.scaleX - 1) * part, scaleY: 1 + (reaction.scaleY - 1) * part,
-            offsetY: -side * reaction.rise * part, degrees: reaction.degrees * part
+            offsetX: side * reaction.shift * part, offsetY: -side * reaction.rise * part,
+            degrees: reaction.degrees * part
         )
     }
 

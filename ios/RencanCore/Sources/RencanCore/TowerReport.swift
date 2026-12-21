@@ -19,8 +19,10 @@ public struct TowerSkill: Equatable {
     }
 
     public let group: MoveGroup
-    /// 自動帶上陣的那一門；沒練過是 nil。
+    /// 練得最好的那一門，級數上限看它；沒練過是 nil。
     public let move: Move?
+    /// 這一排練過、會輪流放的功法，照 Tables.moves 的順序。
+    public let moves: [Move]
     /// 那一門練到哪一階的名字；沒練過是 nil。
     public let stageName: String?
     /// 生效的級數；沒練過是 0。
@@ -76,7 +78,8 @@ public enum TowerReporter {
             let card = TowerPower.card(for: group, in: digest.moveCards)
             let cap = card.map { TowerTables.levelCap(stage: $0.level) } ?? 0
             return TowerSkill(
-                group: group, move: card?.move, stageName: card?.levelName,
+                group: group, move: card?.move,
+                moves: TowerMoves.trained(group, in: digest.moveCards), stageName: card?.levelName,
                 level: force.levels[group] ?? 0, levelCap: cap,
                 upgrade: upgrade(card, level: force.levels[group] ?? 0, stones: progress.stones)
             )

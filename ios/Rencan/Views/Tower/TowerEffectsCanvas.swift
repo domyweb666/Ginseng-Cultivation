@@ -36,7 +36,7 @@ private enum Metrics {
 /// 傷害數字、招式特效、飛走的靈石。畫在一張 Canvas 上，一次最多十幾個。
 struct TowerEffectsCanvas: View {
     let effects: [TowerEffect]
-    let sheets: [MoveGroup: TowerSheet]
+    let sheets: [MoveKey: TowerSheet]
     let places: TowerPlaces
     let now: Double
     let layer: Layer
@@ -65,8 +65,8 @@ struct TowerEffectsCanvas: View {
         switch effect.kind {
         case .number(let damage, let isSkill):
             drawNumber(damage, isSkill: isSkill, effect: effect, share: share, in: context)
-        case .skill(let group):
-            drawSkill(group, start: effect.start, in: context)
+        case .skill(let key):
+            drawSkill(key, start: effect.start, in: context)
         case .stones(let isBoss):
             drawStones(effect, isBoss: isBoss, share: share, in: context)
         }
@@ -125,8 +125,8 @@ struct TowerEffectsCanvas: View {
     // MARK: 招式
 
     /// 招式特效：哪一招用哪張圖、多大、放哪裡都查 TowerSkillArt。
-    private func drawSkill(_ group: MoveGroup, start: Double, in context: GraphicsContext) {
-        guard let art = TowerSkillArt.table[group], let sheet = sheets[group],
+    private func drawSkill(_ key: MoveKey, start: Double, in context: GraphicsContext) {
+        guard let art = TowerSkillArt.entry(key), let sheet = sheets[key],
             let index = TowerSkillArt.timing.frame(at: now - start)
         else { return }
         context.draw(Image(uiImage: sheet.frames[index]), in: art.frame(in: places))

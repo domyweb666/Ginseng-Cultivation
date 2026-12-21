@@ -65,7 +65,7 @@ private struct TowerScreen: View {
                 .presentationDragIndicator(.visible)
         }
         .task(id: isFighting) { await fight() }
-        .task(id: digest.realm?.standing.realmIndex) { await loadArt() }
+        .task(id: artID) { await loadArt() }
         .task(id: stage.card) {
             // 開著旁白或跑自動測試時不自己收，讀到一半不會不見
             guard !isVoiceOverOn, !UITestSupport.isUITest else { return }
@@ -92,13 +92,31 @@ private struct TowerScreen: View {
     /// 減少動態、低耗電：東西都不動，只有傷害數字照跳。
     private var isCalm: Bool { reduceMotion || isLowPower }
 
+    /// 換了境界、練了新的一門，就要多讀圖。
+    private var artID: [String] {
+        let realm = digest.realm.map { String($0.standing.realmIndex) } ?? ""
+        return [realm] + digest.moveCards.filter(\.hasRecords).map(\.move.key.rawValue)
+    }
+
     private func loadArt() async {
         await stage.loadArt()
         #if DEBUG
-            if let group = UITestSupport.towerSkill {
-                stage.freezeAtSkill(group)
+            if UITestSupport.towerScene == .skill {
+                await stage.freezeAtSkill(MoveKey.allCases[0])
             }
         #endif
+    }
+
+    private func tapMonster() {
+        #if DEBUG
+            if let shown = stage.shownSkill {
+                let index = (MoveKey.allCases.firstIndex(of: shown) ?? 0) + 1
+                let next = MoveKey.allCases[index % MoveKey.allCases.count]
+                Task { await stage.freezeAtSkill(next) }
+                return
+            }
+        #endif
+        stage.tapMonster()
     }
 
     private func fight() async {
@@ -176,7 +194,7 @@ private struct TowerScreen: View {
             }
             .overlay(alignment: .top) {
                 Button {
-                    stage.tapMonster()
+                    tapMonster()
                 } label: {
                     Color.clear.contentShape(Rectangle())
                 }
@@ -234,14 +252,15 @@ private struct TowerScreen: View {
         .transition(.move(edge: .top).combined(with: .opacity))
     }
 
-    /// UI 測試用：停在打中那一刻時，讓測試知道這一境的逐格圖共幾格、招式的圖讀到幾張。
+    /// UI 測試用：停在打中那一刻時，讓測試知道這一境的逐格圖共幾格、停在哪一門的特效。
     @ViewBuilder private var artMark: some View {
         if stage.frozenAt != nil, let clips = stage.clips {
             Color.clear
                 .frame(width: RencanLayout.tapTarget, height: RencanLayout.tapTarget)
                 .accessibilityElement()
                 .accessibilityLabel(
-                    "\(clips.attack.count + clips.idle.count) 格，招式 \(stage.skillSheets.count) 張"
+                    "\(clips.attack.count + clips.idle.count) 格"
+                        + (stage.shownSkill?.rawValue ?? "")
                 )
                 .accessibilityIdentifier("tower-hero-frames")
         }
@@ -263,6 +282,7 @@ private struct TowerScreen: View {
         } else {
             TowerControls(
                 battle: stage.battle, force: stage.force, skills: skills,
+                currentMove: { stage.currentMove($0) },
                 isPlaying: isPlaying && !isCalm,
                 onList: { setList(true) }, onLog: openLog
             )

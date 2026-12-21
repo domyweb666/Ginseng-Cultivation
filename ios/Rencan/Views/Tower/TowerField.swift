@@ -101,7 +101,10 @@ struct TowerField: View {
             .rotationEffect(.degrees(pose.degrees), anchor: .bottom)
             .opacity(pose.opacity)
             .position(places.monsterCenter)
-            .offset(y: pose.offsetY + places.monsterSize * Metrics.monsterSinkRatio)
+            .offset(
+                x: pose.offsetX,
+                y: pose.offsetY + places.monsterSize * Metrics.monsterSinkRatio
+            )
     }
 
     private func pose(_ now: Double, isBoss: Bool) -> TowerPose {

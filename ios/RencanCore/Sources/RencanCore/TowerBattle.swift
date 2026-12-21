@@ -72,6 +72,12 @@ public struct TowerBattle: Equatable {
         return Double(beat % period) / Double(period)
     }
 
+    /// 這一排已經放過幾次（含剛放完的這一次）。輪到哪一門功法用它算（TowerMoves.next）。
+    public func casts(_ group: MoveGroup) -> Int {
+        guard let period = TowerTables.cooldownBeats[group], period > 0 else { return 0 }
+        return beat / period
+    }
+
     /// 走一拍。妖怪剛倒下、關主還在掉下來的時候不出新的一劍，揮到一半的會揮完。
     public mutating func advance(force: TowerForce, swing: TowerSwing) -> [TowerEvent] {
         guard pauseBeats == 0 else {

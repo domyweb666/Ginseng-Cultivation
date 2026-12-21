@@ -86,13 +86,21 @@ struct TowerSkillList: View {
 
     private func row(_ skill: TowerSkill) -> some View {
         HStack(spacing: RencanLayout.groupSpacing) {
-            TowerSkillBadge(skill: skill, size: Metrics.badgeSize, glyph: Metrics.glyphSize)
+            TowerSkillBadge(
+                group: skill.group, move: skill.move, size: Metrics.badgeSize,
+                glyphSize: Metrics.glyphSize
+            )
             VStack(alignment: .leading, spacing: Metrics.lineSpacing) {
                 Text(TowerText.skillTitle(skill))
                     .font(RencanType.termBody)
                 Text(TowerText.skillDetail(skill))
                     .font(RencanType.footnote)
                     .foregroundStyle(Color.rencan.textSecondary)
+                if let rotation = TowerText.rotation(skill) {
+                    Text(rotation)
+                        .font(RencanType.footnote)
+                        .foregroundStyle(Color.rencan.textSecondary)
+                }
             }
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityElement(children: .combine)
