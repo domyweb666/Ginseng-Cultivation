@@ -3,7 +3,7 @@ import XCTest
 // 妖怪廚房（放置打怪，2026-12-22）：境界頁的入口卡 → 你回來了 → 戰場 → 升招式清單 → 洞府 → 記修煉，
 // 關主戰、打不過的卡、打贏的卡各開一次，再到設定頁把遊戲層關掉。
 // UI 測試模式下戰場不走時間（TowerScreen.fight），要看哪一刻用 -rencanTower 指定（UITestSupport）：
-// away 離開九小時、boss 關主戰打到一半、lost 關主剛跑掉、won 剛打贏。停在哪一層照示範資料的戰力算，
+// hit 停在第一劍打中的那一格、away 離開九小時、boss 關主戰打到一半、lost 關主剛跑掉、won 剛打贏。停在哪一層照示範資料的戰力算，
 // 這裡不寫死區名與數字。
 
 final class TowerUITests: RencanUITestCase {
@@ -120,6 +120,18 @@ final class TowerUITests: RencanUITestCase {
         let title = requireVisible(idQuery("tower-card-title"), "打贏的卡", timeout: 20)
         XCTAssertTrue(title.label.contains("打贏"), "卡的標題寫的是：\(title.label)")
         shot("打贏的卡")
+    }
+
+    /// 六境各開一次，畫面停在第一劍打中的那一格。
+    func test六境的攻擊動畫停在打中那一格() {
+        for (index, realm) in ["築基", "金丹", "元嬰", "化神", "渡劫", "飛升"].enumerated() {
+            launch(["-rencanSeed", "realm\(index)", "-rencanTower", "hit"])
+            seeStele(timeout: 30)
+            scrollToPlace(idQuery("realm-tower-card"), "境界頁的妖怪廚房入口卡").tap()
+            let mark = requireVisible(idQuery("tower-hero-frames"), realm + "的逐格圖", timeout: 20)
+            XCTAssertEqual(mark.label, "29 格", realm)
+            shot("打中那一刻-" + realm)
+        }
     }
 
     func test小螢幕妖怪跟按鈕不會疊在一起() {

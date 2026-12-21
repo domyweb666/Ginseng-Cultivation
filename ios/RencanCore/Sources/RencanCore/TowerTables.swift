@@ -41,7 +41,7 @@ public enum TowerTables {
     public static let beatSeconds: Double = 0.1
     /// 四招各隔幾拍放一次。都是 bossBeats 的因數，所以關主戰不管從哪一拍開始，
     /// 限時內每一招放的次數都一樣，打不打得贏算得出來。
-    public static let cooldownBeats: [MoveGroup: Int] = [.legs: 30, .push: 50, .pull: 60, .home: 25]
+    public static let cooldownBeats = [MoveGroup.legs: 30, .push: 50, .pull: 60, .home: 25]
     /// 關主限時 30 秒。
     public static let bossBeats = 300
     /// 關主掉下來、換下一隻小怪，各停幾拍不打。

@@ -6,7 +6,7 @@ private enum Metrics {
     static let numberSize: CGFloat = 26
     static let skillNumberSize: CGFloat = 40
     static let outlineWidth: CGFloat = 2
-    static let diagonal: CGFloat = 0.7
+    static let outlineSteps = 8
     /// 數字：先彈大、停一下、往上飄走
     static let popShare: Double = 0.18
     static let fadeShare: Double = 0.7
@@ -50,6 +50,7 @@ private enum Metrics {
 /// 傷害數字、四招特效、飛走的靈石。畫在一張 Canvas 上，一次最多十幾個。
 struct TowerEffectsCanvas: View {
     let effects: [TowerEffect]
+    let sheets: [MoveGroup: TowerSheet]
     let places: TowerPlaces
     let now: Double
 
@@ -70,7 +71,11 @@ struct TowerEffectsCanvas: View {
         case .number(let damage, let isSkill):
             drawNumber(damage, isSkill: isSkill, effect: effect, share: share, in: context)
         case .skill(let group):
-            drawSkill(group, share: share, in: context)
+            if let sheet = sheets[group] {
+                draw(sheet, group: group, start: effect.start, in: context)
+            } else {
+                drawSkill(group, share: share, in: context)
+            }
         case .stones(let isBoss):
             drawStones(effect, isBoss: isBoss, share: share, in: context)
         }
@@ -118,21 +123,28 @@ struct TowerEffectsCanvas: View {
 
     /// 八個方向各描一次，當作描邊。
     private var outlineOffsets: [CGPoint] {
-        let far = Metrics.outlineWidth
-        let near = far * Metrics.diagonal
-        let straight = [
-            CGPoint(x: far, y: 0), CGPoint(x: -far, y: 0), CGPoint(x: 0, y: far),
-            CGPoint(x: 0, y: -far),
-        ]
-        let slanted = [
-            CGPoint(x: near, y: near), CGPoint(x: -near, y: near), CGPoint(x: near, y: -near),
-            CGPoint(x: -near, y: -near),
-        ]
-        return straight + slanted
+        (0..<Metrics.outlineSteps).map { step in
+            let angle = 2 * Double.pi * Double(step) / Double(Metrics.outlineSteps)
+            return CGPoint(
+                x: Metrics.outlineWidth * cos(angle), y: Metrics.outlineWidth * sin(angle)
+            )
+        }
     }
 
     // MARK: 四招
 
+    /// 有逐格圖的那一招：照資料表的節奏播。
+    private func draw(
+        _ sheet: TowerSheet, group: MoveGroup, start: Double, in context: GraphicsContext
+    ) {
+        let art = TowerSkillArt.entry(group)
+        guard let index = art.timing.frame(at: now - start), index < sheet.frames.count else {
+            return
+        }
+        context.draw(Image(uiImage: sheet.frames[index]), in: art.frame(in: places))
+    }
+
+    /// 還沒有圖的那一招先用程式畫的形狀頂著，四招的圖都放進來之後整段拿掉。
     private func drawSkill(_ group: MoveGroup, share: Double, in context: GraphicsContext) {
         let peak = Metrics.skillPeak
         let entry = min(1, share / peak)

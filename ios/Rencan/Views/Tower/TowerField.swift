@@ -52,17 +52,19 @@ struct TowerField: View {
 
     var body: some View {
         TimelineView(.animation(paused: !isPlaying)) { timeline in
-            let now = timeline.date.timeIntervalSinceReferenceDate
+            let now = stage.frozenAt ?? timeline.date.timeIntervalSinceReferenceDate
             ZStack {
                 shadow
                 monster(now)
                 TowerHero(
                     clips: stage.clips, swing: stage.swing, now: now, swungAt: stage.swungAt,
                     monsterSize: places.monsterSize, footY: places.heroFootY,
-                    isStill: !isPlaying
+                    isStill: !isShowing
                 )
-                if isPlaying {
-                    TowerEffectsCanvas(effects: stage.effects, places: places, now: now)
+                if isShowing {
+                    TowerEffectsCanvas(
+                        effects: stage.effects, sheets: stage.skillSheets, places: places, now: now
+                    )
                 }
             }
         }
@@ -70,6 +72,9 @@ struct TowerField: View {
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
+
+    /// 有沒有放特效與動作：會動的時候，或 UI 測試停在打中的那一刻。
+    private var isShowing: Bool { isPlaying || stage.frozenAt != nil }
 
     private var shadow: some View {
         Ellipse()
@@ -83,7 +88,7 @@ struct TowerField: View {
 
     private func monster(_ now: Double) -> some View {
         let target = stage.battle.target
-        let pose = isPlaying ? pose(now, isBoss: target.isBoss) : stillPose
+        let pose = isShowing ? pose(now, isBoss: target.isBoss) : stillPose
         return TowerArt(code: target.code, name: target.name, size: places.monsterSize)
             .scaleEffect(x: pose.scaleX, y: pose.scaleY, anchor: .bottom)
             .rotationEffect(.degrees(pose.degrees), anchor: .bottom)

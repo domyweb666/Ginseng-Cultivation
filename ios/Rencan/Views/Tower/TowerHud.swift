@@ -76,7 +76,7 @@ struct TowerHud: View {
                     .font(RencanType.footnote)
                     .foregroundStyle(Color.rencan.bright)
             }
-            .lineLimit(1)
+            .fixedSize()
             .padding(.horizontal, RencanLayout.groupSpacing)
             .frame(minHeight: Metrics.capsuleHeight)
             .background(

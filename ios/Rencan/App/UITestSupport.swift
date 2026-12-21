@@ -17,10 +17,11 @@ import SwiftData
 ///   -rencanPlayPortrait    境界碑的立繪照播動畫（測試模式預設不播）
 ///   -rencanHoldCelebration 全螢幕慶祝不自己關，等測試點掉（XCUITest 用；Limrun 走流程不帶）
 ///   -rencanUpdateNoticeTools 設定頁最下面放更新提示的測試開關（測試模式預設不放）
-///   -rencanTower away      妖怪廚房：離開了九小時（配 -rencanSeed demo，下面三個也是）
+///   -rencanTower away      妖怪廚房：離開了九小時（配 -rencanSeed demo，下面三個也是，hit 配 realm0 到 5）
 ///   -rencanTower boss      妖怪廚房：一打開就在關主戰，打到一半
 ///   -rencanTower lost      妖怪廚房：關主剛跑掉，打不過的卡
 ///   -rencanTower won       妖怪廚房：剛打贏關主的卡
+///   -rencanTower hit       妖怪廚房：停在第一劍打中的那一格，看六境的動畫
 ///   -rencanTowerSmall      妖怪廚房：整頁框成 375×667，看小螢幕的排法
 ///   -rencanTower off       妖怪廚房：遊戲層的開關先關掉
 @MainActor
@@ -226,6 +227,7 @@ extension UITestSupport {
         case boss
         case lost
         case won
+        case hit
         case off
     }
 
@@ -289,11 +291,11 @@ extension UITestSupport {
             let force = TowerForce(power: TowerPower(digest: digest), progress: progress)
             let floors = 0..<TowerTables.floorsPerRound
             let blocked = floors.first { !force.canBeatBoss(floorIndex: $0) } ?? 0
-            let isBeatable = scene == .won || scene == .away
+            let isBeatable = scene != .boss && scene != .lost
             let index = isBeatable ? max(0, blocked - 1) : blocked + towerSeedExtraFloors
             progress.zone = index / TowerTables.floorsPerZone
             progress.floor = index % TowerTables.floorsPerZone
-            progress.killsInFloor = scene == .away ? 0 : TowerTables.killsPerFloor
+            progress.killsInFloor = scene == .away || scene == .hit ? 0 : TowerTables.killsPerFloor
             let away = scene == .away ? towerSeedAwaySeconds : 0
             progress.lastSettledAt = Date().timeIntervalSince1970 - away
             return progress

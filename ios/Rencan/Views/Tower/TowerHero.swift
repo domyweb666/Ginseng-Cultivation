@@ -2,19 +2,14 @@ import RencanCore
 import SwiftUI
 import UIKit
 
-/// 主角逐格動畫的檔案規格。換圖只要照規則放檔案，不用改程式：
-/// 檔名 hero-r{境界 0 到 5}-attack-{00 起}.png（揮劍）、hero-r{境界}-idle-{00 起}.png（待機），
-/// 放 Resources/TowerHero/，正方形去背 PNG（768 見方），編號連續（中間缺號，後面的就不讀）。
-/// 揮劍的格數要跟 RencanCore 的 TowerSwing.byRealm 那一境一樣多，每格停多久、第幾格砍到都寫在那裡；
-/// 待機來回播、每秒 6 格（TowerIdle）。腳底中心在哪、要放大幾倍，每一境一筆，在 TowerHeroFit。
+/// 主角逐格圖的檔案規格。換圖只要換檔案，不用改程式：Resources/TowerHero/hero-r{境界 0 到 5}.webp，
+/// 2880×2400 的去背拼圖，每格 480 見方、一列 6 格；前 20 格攻擊、後 9 格待機。
+/// 每格停多久、第幾格打到寫在 RencanCore 的 TowerSwing.byRealm，待機來回播（TowerIdle）；
+/// 腳底中心在哪、要放大幾倍寫在 TowerHeroFit。
 private enum Clip {
-    static let attackName = "attack"
-    static let idleName = "idle"
-    static let numberFormat = "%02d"
-    /// 待機最多讀幾格，放錯檔案也不會把記憶體吃光
-    static let maximumIdleFrames = 16
-    /// 讀進來先縮到這麼大再留著：29 格 768 見方要 68 MB，縮到 600 是 41 MB
-    static let keptSide: CGFloat = 600
+    static let namePrefix = "hero-r"
+    static let columns = 6
+    static let side = 480
 }
 
 /// 站的位置與大小，都用靜態圖的寬（妖怪的 0.386 倍）當單位，數字照介面稿。
@@ -28,7 +23,7 @@ enum TowerHeroPlace {
     static let backFootX: CGFloat = 1.23
 }
 
-/// 一境的逐格圖怎麼擺：腳底中心在那一格裡的位置（0 到 1）、整格要放大幾倍。
+/// 一境的逐格圖怎麼擺：腳底中心在那一格裡的位置（0 到 1，照 768 見方的原圖量的）、整格要放大幾倍。
 /// 每一境在圖裡畫的大小不同，放大之後六境才一樣大。
 struct TowerHeroFit {
     let anchor: CGPoint
@@ -52,37 +47,25 @@ struct TowerHeroFit {
     }
 }
 
-/// 目前境界那一套逐格圖。只留這一境的，換境界整套丟掉重讀；直接讀檔、不進系統的圖片快取。
+/// 目前境界那一套逐格圖。只留這一境的（解開約 27 MB），換境界整套換掉，離開戰場就放掉。
 struct TowerHeroClips {
     let attack: [UIImage]
     let idle: [UIImage]
     let fit: TowerHeroFit
 
-    /// 讀這一境的兩組圖並先解碼好。揮劍的格數跟節奏表對不上、或少一組，就當作沒有，畫面用靜態圖。
+    /// 沒有圖、格數不對就回 nil，畫面用靜態圖。
     static func load(realmIndex: Int, swing: TowerSwing) async -> TowerHeroClips? {
-        let count = swing.frameMilliseconds.count
-        let attack = await frames(realmIndex, action: Clip.attackName, limit: count)
-        guard attack.count == count else { return nil }
-        let idle = await frames(
-            realmIndex, action: Clip.idleName, limit: Clip.maximumIdleFrames
+        let attackCount = swing.frameMilliseconds.count
+        let layout = TowerSheet.Layout(
+            name: Clip.namePrefix + String(realmIndex), columns: Clip.columns, side: Clip.side,
+            count: attackCount + TowerIdle.frameCount
         )
-        guard !idle.isEmpty else { return nil }
+        guard let sheet = await TowerSheet.load(layout) else { return nil }
         return TowerHeroClips(
-            attack: attack, idle: idle, fit: TowerHeroFit.forRealm(realmIndex)
+            attack: Array(sheet.frames.prefix(attackCount)),
+            idle: Array(sheet.frames.dropFirst(attackCount)),
+            fit: TowerHeroFit.forRealm(realmIndex)
         )
-    }
-
-    private static func frames(_ realmIndex: Int, action: String, limit: Int) async -> [UIImage] {
-        let size = CGSize(width: Clip.keptSide, height: Clip.keptSide)
-        var images: [UIImage] = []
-        for index in 0..<limit {
-            let name = "hero-r\(realmIndex)-\(action)-" + String(format: Clip.numberFormat, index)
-            guard let path = Bundle.main.path(forResource: name, ofType: "png"),
-                let image = UIImage(contentsOfFile: path)
-            else { break }
-            images.append(await image.byPreparingThumbnail(ofSize: size) ?? image)
-        }
-        return images
     }
 }
 

@@ -125,10 +125,8 @@ struct TowerBackdrop: View {
             art
                 .offset(y: floorY - size.height)
             LinearGradient(
-                colors: [
-                    Color.rencan.towerPlate.opacity(Metrics.shadeOpacity),
-                    Color.rencan.towerPlate.opacity(0),
-                ], startPoint: .top, endPoint: .bottom
+                colors: [shade.opacity(Metrics.shadeOpacity), shade.opacity(0)],
+                startPoint: .top, endPoint: .bottom
             )
             .frame(height: Metrics.shadeHeight)
         }
@@ -137,6 +135,7 @@ struct TowerBackdrop: View {
         .accessibilityHidden(true)
     }
 
+    private var shade: Color { Color.rencan.towerPlate }
     private var imageName: String { "tower-zone" + String(zone + 1) }
 
     @ViewBuilder

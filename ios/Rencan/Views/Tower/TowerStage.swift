@@ -6,6 +6,7 @@ import RencanCore
 private enum Metrics {
     static let numberSeconds: Double = 0.72
     static let bigNumberSeconds: Double = 0.95
+    /// 還沒有逐格圖的那一招，用程式畫的形狀頂著多久
     static let skillSeconds: Double = 0.5
     static let stoneSeconds: Double = 1.2
     static let strikeWeight: Double = 0.7
@@ -30,17 +31,7 @@ struct TowerEffect: Identifiable, Equatable {
     let kind: Kind
     /// 什麼時候開始（timeIntervalSinceReferenceDate），可以是稍後：等劍打中的那一格
     let start: Double
-
-    var seconds: Double {
-        switch kind {
-        case .number(_, let isSkill):
-            return isSkill ? Metrics.bigNumberSeconds : Metrics.numberSeconds
-        case .skill:
-            return Metrics.skillSeconds
-        case .stones:
-            return Metrics.stoneSeconds
-        }
-    }
+    let seconds: Double
 
     /// 0 到 1，每一個編號固定一個值，位置散開用。
     func spread(_ salt: Int = 0) -> Double {
@@ -69,6 +60,10 @@ final class TowerStage {
     private(set) var swungAt: Double?
     /// 目前境界的逐格圖；沒有圖就是 nil，用靜態圖。
     private(set) var clips: TowerHeroClips?
+    /// 四招的逐格圖；還沒有圖的那一招不在裡面。
+    private(set) var skillSheets: [MoveGroup: TowerSheet] = [:]
+    /// UI 測試把畫面停在這一刻（打中的那一格）；平常是 nil。
+    private(set) var frozenAt: Double?
     private(set) var isRunning = false
     var card: TowerCard?
     /// 減少動態、低耗電、自動測試時不放特效，戰鬥照打。
@@ -130,9 +125,22 @@ final class TowerStage {
         refreshForce()
     }
 
-    func loadHero() async {
+    /// 讀目前境界那一套與四招的圖。讀到一半離開或換了境界，就不留。
+    func loadArt() async {
         let realmIndex = digest.realm?.standing.realmIndex ?? RencanPortrait.firstRealm
-        clips = await TowerHeroClips.load(realmIndex: realmIndex, swing: swing)
+        let latest = await TowerHeroClips.load(realmIndex: realmIndex, swing: swing)
+        guard !Task.isCancelled else { return }
+        clips = latest
+        guard skillSheets.isEmpty else { return }
+        let sheets = await TowerSkillArt.loadAll()
+        guard !Task.isCancelled else { return }
+        skillSheets = sheets
+    }
+
+    /// 離開戰場：圖全部放掉。
+    func releaseArt() {
+        clips = nil
+        skillSheets = [:]
     }
 
     private func refreshForce() {
@@ -159,7 +167,10 @@ final class TowerStage {
     }
 
     func advance() {
-        let time = now
+        advance(at: now)
+    }
+
+    private func advance(at time: Double) {
         effects.removeAll { $0.start + $0.seconds < time }
         play(battle.advance(force: force, swing: swing), at: time)
     }
@@ -201,20 +212,21 @@ final class TowerStage {
     // MARK: 把發生的事排進畫面
 
     private func play(_ events: [TowerEvent], at time: Double) {
-        // 這一拍最後一下是什麼時候打到的，倒下與靈石跟著它
+        // 這一拍最後一下是什麼時候打到的，倒下與靈石跟著它（招式等到打中格）
         var landedAt = time
         for event in events {
             switch event {
             case .swung:
-                swungAt = time
-            case .strike(let damage, let isTap):
-                landedAt = isTap ? time : strikeTime(time)
-                show(.number(damage, isSkill: false), at: landedAt)
-                react(at: landedAt, weight: Metrics.strikeWeight)
+                swungAt = time - swing.headStart
+            case .strike(let damage, _):
+                show(.number(damage, isSkill: false), at: time)
+                react(at: time, weight: Metrics.strikeWeight)
             case .skill(let group, let damage):
+                let timing = skillSheets[group].map { _ in TowerSkillArt.entry(group).timing }
+                landedAt = time + (timing?.hitSeconds ?? 0)
                 show(.skill(group), at: time)
-                show(.number(damage, isSkill: true), at: time)
-                react(at: time, weight: Metrics.skillWeight)
+                show(.number(damage, isSkill: true), at: landedAt)
+                react(at: landedAt, weight: Metrics.skillWeight)
             case .defeated:
                 fall(at: landedAt, isBoss: false)
             case .bossDefeated(let cleared, let stones):
@@ -232,12 +244,6 @@ final class TowerStage {
         }
     }
 
-    /// 劍砍到的那一刻：拍子只到 0.1 秒，剩下的零頭照動畫補上，數字才對得準砍到的那一格。
-    private func strikeTime(_ time: Double) -> Double {
-        let early = swing.hitSeconds - Double(swing.hitBeat) * TowerTables.beatSeconds
-        return time + max(0, early)
-    }
-
     private func fall(at time: Double, isBoss: Bool) {
         moments.defeatedAt = time
         show(.stones(isBoss: isBoss), at: time)
@@ -253,7 +259,21 @@ final class TowerStage {
     private func show(_ kind: TowerEffect.Kind, at time: Double) {
         guard !isStill else { return }
         nextId += 1
-        effects.append(TowerEffect(id: nextId, kind: kind, start: time))
+        effects.append(
+            TowerEffect(id: nextId, kind: kind, start: time, seconds: seconds(of: kind))
+        )
+    }
+
+    private func seconds(of kind: TowerEffect.Kind) -> Double {
+        switch kind {
+        case .number(_, let isSkill):
+            return isSkill ? Metrics.bigNumberSeconds : Metrics.numberSeconds
+        case .skill(let group):
+            guard skillSheets[group] != nil else { return Metrics.skillSeconds }
+            return TowerSkillArt.entry(group).timing.seconds
+        case .stones:
+            return Metrics.stoneSeconds
+        }
     }
 }
 
@@ -264,6 +284,10 @@ final class TowerStage {
         func jump(to scene: UITestSupport.TowerScene) {
             guard !hasJumped else { return }
             hasJumped = true
+            if scene == .hit {
+                freezeAtHit()
+                return
+            }
             for _ in 0..<UITestSupport.towerJumpBeats {
                 switch scene {
                 case .boss:
@@ -273,10 +297,25 @@ final class TowerStage {
                     if case .won = card { return }
                 case .lost:
                     if case .lost = card { return }
-                case .away, .off:
+                case .away, .hit, .off:
                     return
                 }
                 advance()
+            }
+        }
+
+        /// 一拍一拍走到第一劍砍中，畫面停在砍到的那一格的中間。
+        private func freezeAtHit() {
+            isStill = false
+            card = nil
+            let start = now
+            for beat in 0..<UITestSupport.towerJumpBeats {
+                advance(at: start + Double(beat) * TowerTables.beatSeconds)
+                if effects.isEmpty { continue }
+                let hitFrame = swing.frameMilliseconds[swing.hitFrame]
+                let half = Double(hitFrame) / 2 / 1000
+                frozenAt = (swungAt ?? start) + swing.hitSeconds + half
+                return
             }
         }
     }

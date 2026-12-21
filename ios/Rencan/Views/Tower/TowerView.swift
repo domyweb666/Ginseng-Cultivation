@@ -12,6 +12,8 @@ private enum Metrics {
     static let signGap: CGFloat = 20
     /// 上面的資訊離安全區多遠
     static let topGap: CGFloat = 4
+    /// 空地比這矮就不放「再打一次關主」，免得蓋到上面的血條
+    static let retryMinimumArena: CGFloat = 180
     static let space = "tower"
 }
 
@@ -63,7 +65,7 @@ private struct TowerScreen: View {
                 .presentationDragIndicator(.visible)
         }
         .task(id: isFighting) { await fight() }
-        .task(id: digest.realm?.standing.realmIndex) { await stage.loadHero() }
+        .task(id: digest.realm?.standing.realmIndex) { await stage.loadArt() }
         .task(id: stage.card) {
             // 開著旁白或跑自動測試時不自己收，讀到一半不會不見
             guard !isVoiceOverOn, !UITestSupport.isUITest else { return }
@@ -73,7 +75,10 @@ private struct TowerScreen: View {
         .onChange(of: scenePhase) { _, _ in
             isLowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
         }
-        .onDisappear { stage.suspend() }
+        .onDisappear {
+            stage.suspend()
+            stage.releaseArt()
+        }
     }
 
     /// 現在有沒有在打：app 在前景、沒打開洞府。
@@ -173,18 +178,24 @@ private struct TowerScreen: View {
                     sign
                 }
             }
+            .background(alignment: .top) { artMark }
             .animation(
                 reduceMotion ? nil : .bouncy(duration: Metrics.signSeconds),
                 value: stage.battle.isBossEntering
             )
             .overlay(alignment: .bottomTrailing) {
-                if stage.battle.progress.hasLostToBoss, !stage.battle.target.isBoss {
+                if canRetryBoss {
                     TowerRetryButton { stage.callBoss() }
                         .padding(.trailing, RencanLayout.screenMargin)
                         .padding(.bottom, RencanLayout.groupSpacing)
                         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 }
             }
+    }
+
+    private var canRetryBoss: Bool {
+        guard arena.height >= Metrics.retryMinimumArena else { return false }
+        return stage.battle.progress.hasLostToBoss && !stage.battle.target.isBoss
     }
 
     /// 關主登場的木牌。
@@ -208,6 +219,17 @@ private struct TowerScreen: View {
         .transition(.move(edge: .top).combined(with: .opacity))
     }
 
+    /// UI 測試用：停在打中那一刻時，讓測試知道這一境的逐格圖讀進來了、共幾格。
+    @ViewBuilder private var artMark: some View {
+        if stage.frozenAt != nil, let clips = stage.clips {
+            Color.clear
+                .frame(width: RencanLayout.tapTarget, height: RencanLayout.tapTarget)
+                .accessibilityElement()
+                .accessibilityLabel("\(clips.attack.count + clips.idle.count) 格")
+                .accessibilityIdentifier("tower-hero-frames")
+        }
+    }
+
     // MARK: 下面那一塊
 
     @ViewBuilder
@@ -219,6 +241,7 @@ private struct TowerScreen: View {
                 bottomInset: insets.bottom, onUpgrade: { stage.upgrade($0) }, onLog: openLog,
                 onClose: { setList(false) }
             )
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             .transition(.move(edge: .bottom))
         } else {
             TowerControls(

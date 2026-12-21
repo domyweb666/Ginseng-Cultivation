@@ -49,6 +49,12 @@ public struct TowerSwing: Equatable {
         min(beats - 1, Int(hitSeconds / TowerTables.beatSeconds + TowerForce.tolerance))
     }
 
+    /// 戰鬥算到砍中的那一拍，比動畫砍到的那一格早幾秒（拍子只到 0.1 秒）。
+    /// 畫面把揮劍的起點往前挪這麼多，扣血、數字、砍到的那一格就在同一刻。
+    public var headStart: Double {
+        max(0, hitSeconds - Double(hitBeat) * TowerTables.beatSeconds)
+    }
+
     /// 開始揮之後 elapsed 秒播第幾格；還沒開始或揮完了回 nil。
     public func frame(at elapsed: Double) -> Int? {
         guard elapsed >= 0, elapsed < seconds else { return nil }
@@ -67,6 +73,8 @@ public struct TowerSwing: Equatable {
 /// 待機：來回播（1 2 3 2 1），每秒 6 格。
 public enum TowerIdle {
     public static let framesPerSecond: Double = 6
+    /// 每一境的待機都是 9 格，接在攻擊那幾格後面。
+    public static let frameCount = 9
 
     /// 第 elapsed 秒播第幾格。
     public static func frame(at elapsed: Double, count: Int) -> Int {

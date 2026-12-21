@@ -185,6 +185,40 @@ final class TowerSwingTests: XCTestCase {
         XCTAssertEqual(swing.frame(at: 0.545), 10)
     }
 
+    func test每一境都在第五百四十毫秒扣血一劍是戰力的一點二倍() {
+        for (index, swing) in TowerSwing.byRealm.enumerated() {
+            let mine = force(100)
+            var battle = TowerBattle(progress: TowerProgress(), force: mine)
+            let full = battle.health
+            var hitAt: Double?
+            for beat in 0..<swing.beats where hitAt == nil {
+                let events = battle.advance(force: mine, swing: swing)
+                guard battle.health < full else { continue }
+                XCTAssertTrue(events.contains(.strike(damage: 120, isTap: false)), "\(index)")
+                // 畫面上揮劍的起點往前挪 headStart，所以要加回來
+                hitAt = Double(beat) * TowerTables.beatSeconds + swing.headStart
+            }
+            XCTAssertEqual(hitAt ?? 0, 0.54, accuracy: 0.0001, "第 \(index) 境")
+        }
+    }
+
+    func test六境的拼圖都在而且放得下二十九格() throws {
+        let folder = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Rencan/Resources/TowerHero")
+        for (index, swing) in TowerSwing.byRealm.enumerated() {
+            XCTAssertEqual(swing.frameMilliseconds.count + TowerIdle.frameCount, 29)
+            let data = try Data(contentsOf: folder.appendingPathComponent("hero-r\(index).webp"))
+            let bytes = [UInt8](data.prefix(30))
+            // WebP 的 VP8X 檔頭：第 24 到 29 個位元組是寬與高減一
+            XCTAssertEqual(String(bytes: bytes[12..<16], encoding: .ascii), "VP8X")
+            let sizes = [24, 27].map { start in
+                Int(bytes[start]) + Int(bytes[start + 1]) * 256 + Int(bytes[start + 2]) * 65_536 + 1
+            }
+            XCTAssertEqual(sizes, [2880, 2400], "第 \(index) 境")
+        }
+    }
+
     func test照每一格的長度換格揮完沒有格() {
         let swing = TowerSwing(frameMilliseconds: [100, 50, 150], hitFrame: 2)
         XCTAssertEqual(swing.frame(at: 0), 0)

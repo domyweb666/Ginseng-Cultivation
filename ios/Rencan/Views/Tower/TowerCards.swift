@@ -119,6 +119,8 @@ struct TowerCardOverlay: View {
                 )
             }
         }
+        .lineLimit(1)
+        .minimumScaleFactor(RencanLayout.minimumTextScale)
         .multilineTextAlignment(.leading)
         Button(TowerText.collect, action: onClose)
             .buttonStyle(RencanPrimaryButtonStyle())
