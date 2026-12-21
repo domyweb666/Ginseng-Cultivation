@@ -16,8 +16,8 @@ private enum Metrics {
     static let shadowWidthRatio: CGFloat = 0.62
     static let shadowHeightRatio: CGFloat = 0.09
     static let shadowOpacity: Double = 0.3
-    /// 關主從多高掉下來（妖怪大小的倍數）
-    static let dropRatio: CGFloat = 1.6
+    /// 減少動態、低耗電時只有數字會換，一秒更新十次就夠
+    static let calmInterval: Double = 0.1
 }
 
 /// 戰場上每樣東西的位置，從中間那塊空地（上面的資訊與下面的按鈕之間）算出來。
@@ -44,28 +44,27 @@ struct TowerPlaces: Equatable {
 }
 
 /// 會動的那一層：妖怪、人蔘精、特效。全部由這裡一個 TimelineView 給時間，上面的資訊與下面的按鈕
-/// 不在裡面，不會每一格跟著重算。isPlaying 是 false（減少動態、低耗電、進背景、自動測試）就停住。
+/// 不在裡面，不會每一格跟著重算。由下到上：妖怪、招式特效、人蔘精、數字與靈石。
+/// 進背景、開洞府、自動測試就停住；減少動態、低耗電（isCalm）時東西都不動，只有數字照跳。
 struct TowerField: View {
     let stage: TowerStage
     let places: TowerPlaces
     let isPlaying: Bool
+    let isCalm: Bool
 
     var body: some View {
-        TimelineView(.animation(paused: !isPlaying)) { timeline in
+        TimelineView(.animation(minimumInterval: interval, paused: !isPlaying)) { timeline in
             let now = stage.frozenAt ?? timeline.date.timeIntervalSinceReferenceDate
             ZStack {
                 shadow
                 monster(now)
+                effects(now, layer: .skills)
                 TowerHero(
                     clips: stage.clips, swing: stage.swing, now: now, swungAt: stage.swungAt,
                     monsterSize: places.monsterSize, footY: places.heroFootY,
                     isStill: !isShowing
                 )
-                if isShowing {
-                    TowerEffectsCanvas(
-                        effects: stage.effects, sheets: stage.skillSheets, places: places, now: now
-                    )
-                }
+                effects(now, layer: .numbers)
             }
         }
         .frame(width: places.size.width, height: places.size.height)
@@ -73,8 +72,16 @@ struct TowerField: View {
         .accessibilityHidden(true)
     }
 
-    /// 有沒有放特效與動作：會動的時候，或 UI 測試停在打中的那一刻。
-    private var isShowing: Bool { isPlaying || stage.frozenAt != nil }
+    private var interval: Double? { isCalm ? Metrics.calmInterval : nil }
+    /// 有沒有放動作：會動的時候，或 UI 測試停在打中的那一刻。
+    private var isShowing: Bool { (isPlaying && !isCalm) || stage.frozenAt != nil }
+
+    private func effects(_ now: Double, layer: TowerEffectsCanvas.Layer) -> some View {
+        TowerEffectsCanvas(
+            effects: stage.effects, sheets: stage.skillSheets, places: places, now: now,
+            layer: layer, isCalm: isCalm
+        )
+    }
 
     private var shadow: some View {
         Ellipse()
@@ -99,8 +106,7 @@ struct TowerField: View {
 
     private func pose(_ now: Double, isBoss: Bool) -> TowerPose {
         TowerMotion.pose(
-            now, moments: stage.moments, isBoss: isBoss,
-            dropHeight: places.monsterSize * Metrics.dropRatio
+            now, moments: stage.moments, isBoss: isBoss, side: places.monsterSize
         )
     }
 

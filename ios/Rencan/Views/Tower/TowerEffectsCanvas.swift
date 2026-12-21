@@ -53,10 +53,19 @@ struct TowerEffectsCanvas: View {
     let sheets: [MoveGroup: TowerSheet]
     let places: TowerPlaces
     let now: Double
+    let layer: Layer
+    /// 減少動態：數字原地出現再淡掉，不彈不飄
+    let isCalm: Bool
+
+    /// 招式特效在人蔘精下面，數字與靈石在最上面，所以分兩張畫。
+    enum Layer {
+        case skills
+        case numbers
+    }
 
     var body: some View {
         Canvas { context, _ in
-            for effect in effects {
+            for effect in effects where effect.isSkill == (layer == .skills) {
                 let share = TowerMotion.progress(now, since: effect.start, seconds: effect.seconds)
                 guard let share else { continue }
                 draw(effect, share: share, in: context)
@@ -91,8 +100,8 @@ struct TowerEffectsCanvas: View {
         let spread = CGFloat(effect.spread() - 1 / 2) * places.monsterSize * Metrics.numberSpread
         let lift = places.monsterSize * (isSkill ? Metrics.skillLift : Metrics.numberLift)
         let center = places.monsterCenter
-        layer.translateBy(x: center.x + spread, y: center.y - lift - rise(share))
-        let zoom = share < Metrics.popShare ? pop(share / Metrics.popShare) : 1
+        layer.translateBy(x: center.x + spread, y: center.y - lift - (isCalm ? 0 : rise(share)))
+        let zoom = !isCalm && share < Metrics.popShare ? pop(share / Metrics.popShare) : 1
         layer.scaleBy(x: zoom, y: zoom)
         layer.opacity = share < Metrics.fadeShare ? 1 : (1 - share) / (1 - Metrics.fadeShare)
         let size = isSkill ? Metrics.skillNumberSize : Metrics.numberSize
@@ -137,11 +146,9 @@ struct TowerEffectsCanvas: View {
     private func draw(
         _ sheet: TowerSheet, group: MoveGroup, start: Double, in context: GraphicsContext
     ) {
-        let art = TowerSkillArt.entry(group)
-        guard let index = art.timing.frame(at: now - start), index < sheet.frames.count else {
-            return
-        }
-        context.draw(Image(uiImage: sheet.frames[index]), in: art.frame(in: places))
+        guard let index = TowerSkillArt.timing.frame(at: now - start) else { return }
+        let area = TowerSkillArt.entry(group).frame(in: places)
+        context.draw(Image(uiImage: sheet.frames[index]), in: area)
     }
 
     /// 還沒有圖的那一招先用程式畫的形狀頂著，四招的圖都放進來之後整段拿掉。

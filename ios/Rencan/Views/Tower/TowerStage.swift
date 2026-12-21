@@ -33,6 +33,11 @@ struct TowerEffect: Identifiable, Equatable {
     let start: Double
     let seconds: Double
 
+    var isSkill: Bool {
+        if case .skill = kind { return true }
+        return false
+    }
+
     /// 0 到 1，每一個編號固定一個值，位置散開用。
     func spread(_ salt: Int = 0) -> Double {
         (Double(id * (salt + 1)) * Metrics.scatter).truncatingRemainder(dividingBy: 1)
@@ -66,8 +71,12 @@ final class TowerStage {
     private(set) var frozenAt: Double?
     private(set) var isRunning = false
     var card: TowerCard?
-    /// 減少動態、低耗電、自動測試時不放特效，戰鬥照打。
+    /// 減少動態、低耗電時不放特效與動作，只跳數字；戰鬥照打。
     var isStill = false
+    /// 招式還沒打中時，血條先停在打中前的血量；平常是 nil，照戰鬥的血量畫。
+    private var heldHealth: Double?
+    /// 血條要畫的血量。
+    var shownHealth: Double { heldHealth ?? battle.health }
 
     private let towers: TowerCenter
     private var leftAt: Double?
@@ -117,6 +126,7 @@ final class TowerStage {
         isRunning = false
         leftAt = now
         effects = []
+        heldHealth = nil
         towers.endWatching(battle.progress, now: Date())
     }
 
@@ -172,7 +182,10 @@ final class TowerStage {
 
     private func advance(at time: Double) {
         effects.removeAll { $0.start + $0.seconds < time }
-        play(battle.advance(force: force, swing: swing), at: time)
+        let before = battle.health
+        let events = battle.advance(force: force, swing: swing)
+        holdHealth(from: before, events: events)
+        play(events, at: time)
     }
 
     func tapMonster() {
@@ -222,11 +235,10 @@ final class TowerStage {
                 show(.number(damage, isSkill: false), at: time)
                 react(at: time, weight: Metrics.strikeWeight)
             case .skill(let group, let damage):
-                let timing = skillSheets[group].map { _ in TowerSkillArt.entry(group).timing }
-                landedAt = time + (timing?.hitSeconds ?? 0)
+                landedAt = time + skillDelay(group)
                 show(.skill(group), at: time)
                 show(.number(damage, isSkill: true), at: landedAt)
-                react(at: landedAt, weight: Metrics.skillWeight)
+                react(to: group, at: landedAt)
             case .defeated:
                 fall(at: landedAt, isBoss: false)
             case .bossDefeated(let cleared, let stones):
@@ -249,6 +261,44 @@ final class TowerStage {
         show(.stones(isBoss: isBoss), at: time)
     }
 
+    /// 招式放出來之後幾秒才打中。沒有圖、不放特效時就是現在。
+    private func skillDelay(_ group: MoveGroup) -> Double {
+        !isStill && skillSheets[group] != nil ? TowerSkillArt.timing.hitSeconds : 0
+    }
+
+    /// 傷害在放招那一拍就算好了，血條等到打中那一格才扣；同一拍普通攻擊扣的先扣。
+    private func holdHealth(from before: Double, events: [TowerEvent]) {
+        var delay: Double = 0
+        var struck: Double = 0
+        for event in events {
+            switch event {
+            case .skill(let group, _):
+                delay = max(delay, skillDelay(group))
+            case .strike(let damage, _):
+                struck += damage
+            case .appeared:
+                heldHealth = nil
+            default:
+                break
+            }
+        }
+        guard delay > 0 else { return }
+        heldHealth = max(battle.health, before - struck)
+        Task {
+            guard await Task.pause(seconds: delay) else { return }
+            heldHealth = nil
+        }
+    }
+
+    private func react(to group: MoveGroup, at time: Double) {
+        guard skillDelay(group) > 0 else {
+            react(at: time, weight: Metrics.skillWeight)
+            return
+        }
+        moments.reactedAt = time
+        moments.reaction = TowerSkillArt.entry(group).reaction
+    }
+
     private func react(at time: Double, weight: Double) {
         guard !isStill else { return }
         moments.hitAt = time
@@ -257,7 +307,9 @@ final class TowerStage {
     }
 
     private func show(_ kind: TowerEffect.Kind, at time: Double) {
-        guard !isStill else { return }
+        if isStill {
+            guard case .number = kind else { return }
+        }
         nextId += 1
         effects.append(
             TowerEffect(id: nextId, kind: kind, start: time, seconds: seconds(of: kind))
@@ -270,7 +322,7 @@ final class TowerStage {
             return isSkill ? Metrics.bigNumberSeconds : Metrics.numberSeconds
         case .skill(let group):
             guard skillSheets[group] != nil else { return Metrics.skillSeconds }
-            return TowerSkillArt.entry(group).timing.seconds
+            return TowerSkillArt.timing.seconds
         case .stones:
             return Metrics.stoneSeconds
         }
@@ -314,6 +366,7 @@ final class TowerStage {
                 if effects.isEmpty { continue }
                 let hitFrame = swing.frameMilliseconds[swing.hitFrame]
                 let half = Double(hitFrame) / 2 / 1000
+                card = nil
                 frozenAt = (swungAt ?? start) + swing.hitSeconds + half
                 return
             }

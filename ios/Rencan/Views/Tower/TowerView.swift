@@ -75,6 +75,9 @@ private struct TowerScreen: View {
         .onChange(of: scenePhase) { _, _ in
             isLowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
         }
+        .onChange(of: isCalm) { _, isCalm in
+            stage.isStill = isCalm || UITestSupport.isUITest
+        }
         .onDisappear {
             stage.suspend()
             stage.releaseArt()
@@ -84,17 +87,17 @@ private struct TowerScreen: View {
     /// 現在有沒有在打：app 在前景、沒打開洞府。
     private var isFighting: Bool { scenePhase == .active && !isShopOpen }
 
-    /// 畫面要不要動。停的條件跟境界碑的立繪一樣：減少動態、低耗電、不在前景、自動測試。
-    private var isPlaying: Bool {
-        isFighting && !reduceMotion && !isLowPower && !UITestSupport.isUITest
-    }
+    /// 畫面有沒有在走：不在前景、開著洞府、自動測試就停住。
+    private var isPlaying: Bool { isFighting && !UITestSupport.isUITest }
+    /// 減少動態、低耗電：東西都不動，只有傷害數字照跳。
+    private var isCalm: Bool { reduceMotion || isLowPower }
 
     private func fight() async {
         guard isFighting else {
             stage.suspend()
             return
         }
-        stage.isStill = !isPlaying
+        stage.isStill = isCalm || UITestSupport.isUITest
         stage.resume()
         #if DEBUG
             if let scene = UITestSupport.towerScene {
@@ -114,13 +117,16 @@ private struct TowerScreen: View {
                     TowerBackdrop(
                         zone: stage.battle.progress.zone, floorY: places.floorY, size: size
                     )
-                    TowerField(stage: stage, places: places, isPlaying: isPlaying)
+                    TowerField(
+                        stage: stage, places: places, isPlaying: isPlaying, isCalm: isCalm
+                    )
                 }
                 .animation(listAnimation, value: isListOpen)
             }
             VStack(spacing: 0) {
                 TowerHud(
-                    battle: stage.battle, onBack: { flow.isTowerOpen = false },
+                    battle: stage.battle, health: stage.shownHealth,
+                    onBack: { flow.isTowerOpen = false },
                     onShop: { isShopOpen = true }
                 )
                 .padding(.top, insets.top + Metrics.topGap)
@@ -245,7 +251,7 @@ private struct TowerScreen: View {
             .transition(.move(edge: .bottom))
         } else {
             TowerControls(
-                battle: stage.battle, force: stage.force, skills: skills, isPlaying: isPlaying,
+                battle: stage.battle, force: stage.force, skills: skills, isPlaying: isPlaying && !isCalm,
                 onList: { setList(true) }, onLog: openLog
             )
             .padding(.bottom, max(RencanLayout.groupSpacing, insets.bottom))

@@ -290,9 +290,10 @@ extension UITestSupport {
             progress.skillLevels = [MoveGroup.legs.rawValue: 8, MoveGroup.push.rawValue: 3]
             let force = TowerForce(power: TowerPower(digest: digest), progress: progress)
             let floors = 0..<TowerTables.floorsPerRound
-            let blocked = floors.first { !force.canBeatBoss(floorIndex: $0) } ?? 0
+            let last = floors.upperBound - 1
+            let blocked = floors.first { !force.canBeatBoss(floorIndex: $0) } ?? last
             let isBeatable = scene != .boss && scene != .lost
-            let index = isBeatable ? max(0, blocked - 1) : blocked + towerSeedExtraFloors
+            let index = isBeatable ? max(0, blocked - 1) : min(last, blocked + towerSeedExtraFloors)
             progress.zone = index / TowerTables.floorsPerZone
             progress.floor = index % TowerTables.floorsPerZone
             progress.killsInFloor = scene == .away || scene == .hit ? 0 : TowerTables.killsPerFloor

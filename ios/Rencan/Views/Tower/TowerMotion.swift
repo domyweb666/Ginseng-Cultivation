@@ -22,6 +22,12 @@ private enum Metrics {
     static let appearSeconds: Double = 0.2
     static let appearScale: Double = 0.7
     static let dropSeconds: Double = 0.4
+    /// 關主從多高掉下來（妖怪邊長的倍數）
+    static let dropRatio: CGFloat = 1.6
+    /// 招式打中：幾秒、走到幾成到位、停到幾成再回來
+    static let reactionSeconds: Double = 0.44
+    static let reactionArrive: Double = 0.25
+    static let reactionLeave: Double = 0.55
 }
 
 /// 妖怪這一刻的樣子。
@@ -33,6 +39,15 @@ struct TowerPose: Equatable {
     var opacity: Double = 1
 }
 
+/// 被某一招打中時妖怪變成的樣子，以底部中央為準。
+struct TowerReaction: Equatable {
+    let scaleX: CGFloat
+    let scaleY: CGFloat
+    /// 往上多少（妖怪邊長的倍數）
+    let rise: CGFloat
+    let degrees: Double
+}
+
 /// 妖怪身上最近發生的事與時間（timeIntervalSinceReferenceDate）。
 struct TowerMoments: Equatable {
     var appearedAt: Double = 0
@@ -41,6 +56,9 @@ struct TowerMoments: Equatable {
     var hitWeight: Double = 0
     /// 往哪邊歪，-1 到 1
     var hitLean: Double = 0
+    /// 招式打中的時間與樣子；普通攻擊不會蓋掉它
+    var reactedAt: Double?
+    var reaction: TowerReaction?
     var defeatedAt: Double?
 }
 
@@ -74,7 +92,7 @@ enum TowerMotion {
     }
 
     static func pose(
-        _ now: Double, moments: TowerMoments, isBoss: Bool, dropHeight: CGFloat
+        _ now: Double, moments: TowerMoments, isBoss: Bool, side: CGFloat
     ) -> TowerPose {
         if let defeatedAt = moments.defeatedAt, now >= defeatedAt {
             return defeated(now, since: defeatedAt)
@@ -83,7 +101,7 @@ enum TowerMotion {
         let entry = isBoss ? Metrics.dropSeconds : Metrics.appearSeconds
         if let share = progress(now, since: moments.appearedAt, seconds: entry) {
             if isBoss {
-                pose.offsetY = -dropHeight * (1 - share * share)
+                pose.offsetY = -side * Metrics.dropRatio * (1 - share * share)
             } else {
                 let scale = Metrics.appearScale + (1 - Metrics.appearScale) * share
                 pose.scaleX = scale
@@ -92,6 +110,10 @@ enum TowerMotion {
             }
             return pose
         }
+        let reacted = progress(now, since: moments.reactedAt, seconds: Metrics.reactionSeconds)
+        if let reaction = moments.reaction, let reacted {
+            return reacting(reaction, share: reacted, side: side)
+        }
         if let share = progress(now, since: moments.hitAt, seconds: Metrics.squashSeconds) {
             let push = bump(share, peak: Metrics.squashPeak) * moments.hitWeight
             pose.scaleX = 1 + Metrics.squashWide * push
@@ -99,6 +121,24 @@ enum TowerMotion {
             pose.degrees = Metrics.squashDegrees * moments.hitLean * push
         }
         return pose
+    }
+
+    /// 招式打中：很快到位、停一下、再回來。
+    private static func reacting(
+        _ reaction: TowerReaction, share: Double, side: CGFloat
+    ) -> TowerPose {
+        let part: Double
+        if share < Metrics.reactionArrive {
+            part = share / Metrics.reactionArrive
+        } else if share < Metrics.reactionLeave {
+            part = 1
+        } else {
+            part = (1 - share) / (1 - Metrics.reactionLeave)
+        }
+        return TowerPose(
+            scaleX: 1 + (reaction.scaleX - 1) * part, scaleY: 1 + (reaction.scaleY - 1) * part,
+            offsetY: -side * reaction.rise * part, degrees: reaction.degrees * part
+        )
     }
 
     /// 打倒：先壓扁，再往上縮掉。

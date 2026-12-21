@@ -24,6 +24,8 @@ private enum Metrics {
 /// 還剩多少血、關主限時。
 struct TowerHud: View {
     let battle: TowerBattle
+    /// 血條要畫的血量（招式打中那一格才扣，比戰鬥算的晚一點）
+    let health: Double
     let onBack: () -> Void
     let onShop: () -> Void
 
@@ -141,12 +143,12 @@ struct TowerHud: View {
     }
 
     private var healthBar: some View {
-        Text(TowerText.number(battle.health))
+        Text(TowerText.number(health))
             .font(RencanType.footnote.weight(.bold).monospacedDigit())
             .frame(maxWidth: .infinity, minHeight: Metrics.healthHeight)
             .background {
                 bar(
-                    battle.healthFraction,
+                    health / max(1, battle.target.maximumHealth),
                     fill: LinearGradient(
                         colors: [Color.rencan.towerHealthTop, Color.rencan.towerHealthBottom],
                         startPoint: .top, endPoint: .bottom
