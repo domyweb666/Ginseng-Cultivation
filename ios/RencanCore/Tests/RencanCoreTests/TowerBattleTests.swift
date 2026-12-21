@@ -15,7 +15,7 @@ private func atBoss(zone: Int) -> TowerProgress {
     return progress
 }
 
-private func run(_ battle: inout TowerBattle, _ force: TowerForce, beats: Int) -> [TowerEvent] {
+private func play(_ battle: inout TowerBattle, _ force: TowerForce, beats: Int) -> [TowerEvent] {
     var events: [TowerEvent] = []
     for _ in 0..<beats {
         events += battle.advance(force: force)
@@ -39,7 +39,7 @@ final class TowerBattleTests: XCTestCase {
         var progress = TowerProgress()
         progress.zone = 3
         var battle = TowerBattle(progress: progress, force: mine)
-        let events = run(&battle, mine, beats: 6)
+        let events = play(&battle, mine, beats: 6)
         let strikes = events.filter { $0 == .strike(damage: 50, isTap: false) }
         XCTAssertEqual(strikes.count, 6)
         let target = battle.target
@@ -61,11 +61,11 @@ final class TowerBattleTests: XCTestCase {
     func test十隻之後出關主打贏進下一層() {
         let mine = force(1000)
         var battle = TowerBattle(progress: TowerProgress(), force: mine)
-        _ = run(&battle, mine, beats: 20)
+        _ = play(&battle, mine, beats: 20)
         XCTAssertTrue(battle.target.isBoss)
         XCTAssertTrue(battle.isBossEntering)
         XCTAssertNil(battle.target.weakness)
-        let events = run(&battle, mine, beats: 5)
+        let events = play(&battle, mine, beats: 5)
         XCTAssertTrue(events.contains(where: isWin))
         XCTAssertEqual(battle.progress.floor, 1)
         XCTAssertEqual(battle.progress.stones, 40)
@@ -81,17 +81,17 @@ final class TowerBattleTests: XCTestCase {
             var early = TowerProgress()
             early.zone = 1
             var battle = TowerBattle(progress: early, force: enough)
-            _ = run(&battle, enough, beats: start)
+            _ = play(&battle, enough, beats: start)
             _ = battle.callBoss()
             let beats = TowerTables.entranceBeats + TowerTables.bossBeats
-            let events = run(&battle, enough, beats: beats)
+            let events = play(&battle, enough, beats: beats)
             XCTAssertTrue(events.contains(where: isWin))
         }
         let short = force(199, levels)
         XCTAssertFalse(short.canBeatBoss(floorIndex: 10))
         var battle = TowerBattle(progress: atBoss(zone: 1), force: short)
         let beats = TowerTables.entranceBeats + TowerTables.bossBeats
-        let events = run(&battle, short, beats: beats)
+        let events = play(&battle, short, beats: beats)
         XCTAssertTrue(events.contains(where: isLoss))
         XCTAssertFalse(battle.target.isBoss)
         XCTAssertTrue(battle.progress.hasLostToBoss)
@@ -131,7 +131,7 @@ final class TowerBattleTests: XCTestCase {
     func test打到一半升招式不動戰況() {
         let mine = force(100)
         var battle = TowerBattle(progress: atBoss(zone: 1), force: mine)
-        _ = run(&battle, mine, beats: 10)
+        _ = play(&battle, mine, beats: 10)
         let health = battle.health
         var spent = battle.progress
         spent.stones = 5
@@ -146,7 +146,7 @@ final class TowerBattleTests: XCTestCase {
         let power = TowerPower(points: 300, trainDays: 0, stageByGroup: [.legs: 2, .push: 1])
         let mine = TowerForce(power: power, progress: TowerProgress())
         var battle = TowerBattle(progress: TowerProgress(), force: mine)
-        _ = run(&battle, mine, beats: 7200)
+        _ = play(&battle, mine, beats: 7200)
         var away = TowerProgress()
         away.lastSettledAt = 0
         let settled = TowerEngine.settle(away, power: power, now: 3600).progress
