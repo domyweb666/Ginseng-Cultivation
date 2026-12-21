@@ -6,7 +6,7 @@ import UIKit
 /// 檔名 hero-r{境界 0 到 5}-attack-{00 起}.png（揮劍）、hero-r{境界}-idle-{00 起}.png（待機），
 /// 放 Resources/TowerHero/，正方形去背 PNG（768 見方），編號連續（中間缺號，後面的就不讀）。
 /// 揮劍的格數要跟 RencanCore 的 TowerSwing.byRealm 那一境一樣多，每格停多久、第幾格砍到都寫在那裡；
-/// 待機來回播、每秒 6 格（TowerIdle）。腳底中心對齊 768 見方裡的（398, 722）。
+/// 待機來回播、每秒 6 格（TowerIdle）。腳底中心在哪、要放大幾倍，每一境一筆，在 TowerHeroFit。
 private enum Clip {
     static let attackName = "attack"
     static let idleName = "idle"
@@ -26,14 +26,37 @@ enum TowerHeroPlace {
     /// 背對鏡頭的逐格圖：整格多大、腳底中心離螢幕左邊多遠（約三分之一寬）
     static let backSide: CGFloat = 2.6
     static let backFootX: CGFloat = 1.23
-    /// 腳底中心在那一格裡的位置（398、722，除以 768）
-    static let backAnchor = CGPoint(x: 398.0 / 768.0, y: 722.0 / 768.0)
+}
+
+/// 一境的逐格圖怎麼擺：腳底中心在那一格裡的位置（0 到 1）、整格要放大幾倍。
+/// 每一境在圖裡畫的大小不同，放大之後六境才一樣大。
+struct TowerHeroFit {
+    let anchor: CGPoint
+    let scale: CGFloat
+
+    private static let sourceSide: CGFloat = 768
+    /// 元嬰
+    private static let large = TowerHeroFit(footX: 398, footY: 722, scale: 1)
+    /// 其他五境在圖裡畫得比較小
+    private static let small = TowerHeroFit(footX: 384, footY: 723, scale: 1.2)
+    /// 照築基、金丹、元嬰、化神、渡劫、飛升
+    private static let byRealm = [small, small, large, small, small, small]
+
+    private init(footX: CGFloat, footY: CGFloat, scale: CGFloat) {
+        anchor = CGPoint(x: footX / Self.sourceSide, y: footY / Self.sourceSide)
+        self.scale = scale
+    }
+
+    static func forRealm(_ index: Int) -> TowerHeroFit {
+        byRealm.indices.contains(index) ? byRealm[index] : byRealm[0]
+    }
 }
 
 /// 目前境界那一套逐格圖。只留這一境的，換境界整套丟掉重讀；直接讀檔、不進系統的圖片快取。
 struct TowerHeroClips {
     let attack: [UIImage]
     let idle: [UIImage]
+    let fit: TowerHeroFit
 
     /// 讀這一境的兩組圖並先解碼好。揮劍的格數跟節奏表對不上、或少一組，就當作沒有，畫面用靜態圖。
     static func load(realmIndex: Int, swing: TowerSwing) async -> TowerHeroClips? {
@@ -44,7 +67,9 @@ struct TowerHeroClips {
             realmIndex, action: Clip.idleName, limit: Clip.maximumIdleFrames
         )
         guard !idle.isEmpty else { return nil }
-        return TowerHeroClips(attack: attack, idle: idle)
+        return TowerHeroClips(
+            attack: attack, idle: idle, fit: TowerHeroFit.forRealm(realmIndex)
+        )
     }
 
     private static func frames(_ realmIndex: Int, action: String, limit: Int) async -> [UIImage] {
@@ -89,8 +114,8 @@ struct TowerHero: View {
     private var unit: CGFloat { monsterSize * TowerHeroPlace.unitRatio }
 
     private func backView(_ clips: TowerHeroClips) -> some View {
-        let side = unit * TowerHeroPlace.backSide
-        let anchor = TowerHeroPlace.backAnchor
+        let side = unit * TowerHeroPlace.backSide * clips.fit.scale
+        let anchor = clips.fit.anchor
         return Image(uiImage: frame(clips))
             .resizable()
             .frame(width: side, height: side)
