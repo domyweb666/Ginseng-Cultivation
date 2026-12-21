@@ -37,16 +37,18 @@ public enum TowerTables {
     /// 一區幾層；一層打倒幾隻小怪之後出關主。
     public static let floorsPerZone = 10
     public static let killsPerFloor = 10
-    /// 一拍幾秒。整場戰鬥照拍子走：每拍一次普通攻擊，四招的冷卻都是整數拍。
-    public static let beatSeconds: Double = 0.5
+    /// 一拍幾秒。整場戰鬥照拍子走：揮一劍、四招的冷卻、關主限時都是整數拍。
+    public static let beatSeconds: Double = 0.1
     /// 四招各隔幾拍放一次。都是 bossBeats 的因數，所以關主戰不管從哪一拍開始，
     /// 限時內每一招放的次數都一樣，打不打得贏算得出來。
-    public static let cooldownBeats: [MoveGroup: Int] = [.legs: 6, .push: 10, .pull: 12, .home: 5]
+    public static let cooldownBeats: [MoveGroup: Int] = [.legs: 30, .push: 50, .pull: 60, .home: 25]
     /// 關主限時 30 秒。
-    public static let bossBeats = 60
+    public static let bossBeats = 300
     /// 關主掉下來、換下一隻小怪，各停幾拍不打。
-    public static let entranceBeats = 3
-    public static let respawnBeats = 1
+    public static let entranceBeats = 15
+    public static let respawnBeats = 5
+    /// 離線整批算的時候，一隻打幾秒用這個當單位往上取整
+    public static let settleStepSeconds: Double = 0.5
     /// 戰力最少算這麼多（一個修煉日的道行），修為 0 的人也打得動。
     public static let minimumAttack = Tables.pointsPerTrainDay
     /// 每一區第一層的關主，要每秒打掉多少血才打得贏；同一區裡一層一層等比例往上，

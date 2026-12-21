@@ -1,37 +1,78 @@
 import Foundation
 
-// 主角揮劍的逐格動畫播到第幾格，2026-12-22。圖在 app 那邊，這裡只有時間換算，才測得到。
-// 傷害照拍子算（TowerBattle），這裡只決定那個數字什麼時候跳出來：等劍真的打中的那一格。
+// 主角揮劍的節奏，2026-12-22。普通攻擊跟揮劍同步：揮一次打一下，傷害 = 戰力 × 揮一次的秒數，
+// 所以每秒傷害不管一劍揮多久都一樣。圖在 app 那邊，這裡只有時間，才測得到。
 
-/// 一組逐格動畫：幾格、每秒幾格、第幾格打中（0 起；待機沒有打中的那一格，給 0）。
+/// 揮一次劍：每一格停多久、第幾格砍到。每一境可以不一樣，換動畫時改 byRealm 那張表。
 public struct TowerSwing: Equatable {
-    public let frameCount: Int
-    public let framesPerSecond: Double
+    /// 每一格停幾毫秒，加起來要是 100 的倍數（一拍是 0.1 秒）。
+    public let frameMilliseconds: [Int]
+    /// 砍到的那一格，從 0 起。
     public let hitFrame: Int
 
-    public init(frameCount: Int, framesPerSecond: Double, hitFrame: Int) {
-        self.frameCount = max(1, frameCount)
-        self.framesPerSecond = max(1, framesPerSecond)
-        self.hitFrame = max(0, min(max(1, frameCount) - 1, hitFrame))
+    public init(frameMilliseconds: [Int], hitFrame: Int) {
+        let frames = frameMilliseconds.map { max(1, $0) }
+        self.frameMilliseconds = frames.isEmpty ? [TowerSwing.beatMilliseconds] : frames
+        self.hitFrame = max(0, min(self.frameMilliseconds.count - 1, hitFrame))
     }
 
-    /// 整組播一次要幾秒。
-    public var seconds: Double { Double(frameCount) / framesPerSecond }
+    /// 2026-12-22 元嬰那一支背面斜砍：20 格、1.2 秒，第 11 格（540 毫秒）砍到。
+    public static let standard = TowerSwing(
+        frameMilliseconds: opening + follow, hitFrame: opening.count
+    )
+    private static let opening = [70, 60, 70, 80, 60, 50, 35, 35, 40, 40]
+    private static let follow = [50, 50, 60, 70, 80, 70, 70, 70, 70, 70]
 
-    /// 開始揮之後幾秒打中。
-    public var hitSeconds: Double { Double(hitFrame) / framesPerSecond }
+    /// 六境各自的揮劍，照築基到飛升。現在都用同一套，之後哪一境的動畫不同就換那一格。
+    public static let byRealm = Array(repeating: standard, count: Tables.realms.count)
 
-    /// 幾拍揮一次：動畫比一拍長就隔幾拍才揮，中間幾拍的傷害併進下一次打中時的數字。
-    public var beatsPerSwing: Int {
-        let beats = seconds / TowerTables.beatSeconds * (1 - TowerForce.tolerance)
-        return max(1, Int(beats.rounded(.up)))
+    /// 還沒有境界、離譜的序號用第一境那一套。
+    public static func forRealm(_ index: Int?) -> TowerSwing {
+        guard let index, byRealm.indices.contains(index) else { return byRealm[0] }
+        return byRealm[index]
     }
 
-    /// 開始之後 elapsed 秒播第幾格。循環的會一直輪；只播一次的播完回 nil。
-    public func frame(at elapsed: Double, loops: Bool) -> Int? {
-        guard elapsed.isFinite, elapsed >= 0 else { return loops ? 0 : nil }
-        guard loops || elapsed < seconds else { return nil }
-        let turn = elapsed.truncatingRemainder(dividingBy: seconds)
-        return min(frameCount - 1, Int(turn * framesPerSecond))
+    public var milliseconds: Int { frameMilliseconds.reduce(0, +) }
+
+    /// 揮一次要幾秒。
+    public var seconds: Double { Double(milliseconds) / TowerSwing.millisecondsPerSecond }
+
+    /// 開始揮之後幾秒砍到。
+    public var hitSeconds: Double {
+        let before = frameMilliseconds.prefix(hitFrame).reduce(0, +)
+        return Double(before) / TowerSwing.millisecondsPerSecond
+    }
+
+    /// 揮一次佔幾拍；砍到落在第幾拍（從 0 起，不滿一拍的零頭由畫面自己等）。
+    public var beats: Int { max(1, milliseconds / TowerSwing.beatMilliseconds) }
+    public var hitBeat: Int {
+        min(beats - 1, Int(hitSeconds / TowerTables.beatSeconds + TowerForce.tolerance))
+    }
+
+    /// 開始揮之後 elapsed 秒播第幾格；還沒開始或揮完了回 nil。
+    public func frame(at elapsed: Double) -> Int? {
+        guard elapsed >= 0, elapsed < seconds else { return nil }
+        var left = elapsed * TowerSwing.millisecondsPerSecond
+        for (index, length) in frameMilliseconds.enumerated() {
+            left -= Double(length)
+            if left < 0 { return index }
+        }
+        return frameMilliseconds.count - 1
+    }
+
+    private static let beatMilliseconds = 100
+    private static let millisecondsPerSecond: Double = 1000
+}
+
+/// 待機：來回播（1 2 3 2 1），每秒 6 格。
+public enum TowerIdle {
+    public static let framesPerSecond: Double = 6
+
+    /// 第 elapsed 秒播第幾格。
+    public static func frame(at elapsed: Double, count: Int) -> Int {
+        guard count > 1, elapsed.isFinite, elapsed > 0 else { return 0 }
+        let lap = Double(2 * (count - 1))
+        let step = Int((elapsed * framesPerSecond).truncatingRemainder(dividingBy: lap))
+        return step < count ? step : 2 * (count - 1) - step
     }
 }

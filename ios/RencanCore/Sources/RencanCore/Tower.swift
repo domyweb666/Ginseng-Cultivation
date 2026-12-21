@@ -145,8 +145,10 @@ public struct TowerForce: Equatable {
         self.init(attack: power.attack, levels: levels)
     }
 
-    /// 普通攻擊打一下。
-    public var strike: Double { Double(attack) * TowerTables.beatSeconds }
+    /// 普通攻擊砍一下：戰力 × 揮一次的秒數。
+    public func strike(_ swing: TowerSwing) -> Double {
+        Double(attack * swing.beats) * TowerTables.beatSeconds
+    }
 
     /// 點妖怪多打的那一下。
     public var tap: Double { Double(attack) * TowerTables.tapShare }
@@ -305,11 +307,11 @@ public enum TowerEngine {
     ) -> Double {
         let index = progress.floorIndex
         let canWin = force.canBeatBoss(floorIndex: index)
-        let strike = force.damagePerSecond(against: nil) * TowerTables.beatSeconds
-        let needed = TowerTables.bossHealth(floorIndex: index) / strike
-        let fightBeats = min(Double(TowerTables.bossBeats), wholeBeats(needed))
+        let damage = force.damagePerSecond(against: nil)
+        let needed = fightSeconds(TowerTables.bossHealth(floorIndex: index), damage: damage)
+        let limit = Double(TowerTables.bossBeats) * TowerTables.beatSeconds
         let pause = Double(TowerTables.entranceBeats + TowerTables.respawnBeats)
-        let total = (fightBeats + pause) * TowerTables.beatSeconds
+        let total = min(limit, needed) + pause * TowerTables.beatSeconds
         guard total <= seconds else { return 0 }
         if canWin {
             defeatBoss(&progress, run: &run)
@@ -319,18 +321,20 @@ public enum TowerEngine {
         return seconds - total
     }
 
-    /// 打倒一隻要幾秒：至少一拍，加上換下一隻的那一拍。
+    /// 打倒一隻要幾秒，加上換下一隻的空檔。
     static func killSeconds(
         _ monster: TowerMonster, progress: TowerProgress, force: TowerForce
     ) -> Double {
-        let strike = force.damagePerSecond(against: monster.weakness) * TowerTables.beatSeconds
+        let damage = force.damagePerSecond(against: monster.weakness)
         let health = TowerTables.monsterHealth(floorIndex: progress.floorIndex)
-        let beats = wholeBeats(health / strike) + Double(TowerTables.respawnBeats)
-        return beats * TowerTables.beatSeconds
+        let pause = Double(TowerTables.respawnBeats) * TowerTables.beatSeconds
+        return fightSeconds(health, damage: damage) + pause
     }
 
-    private static func wholeBeats(_ beats: Double) -> Double {
-        max(1, (beats * (1 - TowerForce.tolerance)).rounded(.up))
+    /// 這麼多血要打幾秒，往上取整到半秒，至少半秒。
+    private static func fightSeconds(_ health: Double, damage: Double) -> Double {
+        let steps = health / damage / TowerTables.settleStepSeconds * (1 - TowerForce.tolerance)
+        return max(1, steps.rounded(.up)) * TowerTables.settleStepSeconds
     }
 
     /// 打倒眼前這一種小怪 count 隻：拿靈石、進圖鑑。這一層的隻數只加一。

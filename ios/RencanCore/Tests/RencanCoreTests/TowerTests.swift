@@ -87,7 +87,7 @@ final class TowerForceTests: XCTestCase {
         XCTAssertEqual(force.damagePerSecond(against: nil), 1300, accuracy: 0.001)
         XCTAssertEqual(force.damagePerSecond(against: .legs), 1500, accuracy: 0.001)
         XCTAssertEqual(force.damagePerSecond(against: .home), 1300, accuracy: 0.001)
-        XCTAssertEqual(force.strike, 500, accuracy: 0.001)
+        XCTAssertEqual(force.strike(.standard), 1200, accuracy: 0.001)
         XCTAssertEqual(force.tap, 100, accuracy: 0.001)
     }
 

@@ -1,6 +1,6 @@
 import Foundation
 
-// 開著妖怪廚房時的戰鬥，2026-12-22。一拍（0.5 秒）走一步，回報這一拍發生了什麼，畫面照著播。
+// 開著妖怪廚房時的戰鬥，2026-12-22。一拍（0.1 秒）走一步，回報這一拍發生了什麼，畫面照著播。
 // 傷害、隻數、限時都在這裡，畫面不自己算。跟離線結算（TowerEngine.settle）用同一張表、
 // 同一套打贏打輸的規則，所以離線打得贏的關主，開著看也一定打得贏。
 
@@ -16,7 +16,9 @@ public struct TowerTarget: Equatable {
 
 /// 一拍裡發生的事，照先後排。
 public enum TowerEvent: Equatable {
-    /// 普通攻擊，或點妖怪的那一下。
+    /// 開始揮一劍。砍到要再等幾拍（TowerSwing.hitBeat），那時才有 strike。
+    case swung
+    /// 普通攻擊砍到了，或點妖怪的那一下。
     case strike(damage: Double, isTap: Bool)
     /// 放了一招。
     case skill(MoveGroup, damage: Double)
@@ -41,6 +43,8 @@ public struct TowerBattle: Equatable {
     public private(set) var beat = 0
     /// 還要停幾拍不打（關主掉下來、換下一隻）。
     public private(set) var pauseBeats = 0
+    /// 這一劍揮到第幾拍；沒在揮是 nil。
+    private var swingBeat: Int?
 
     public init(progress start: TowerProgress, force: TowerForce) {
         var clean = start.sanitized()
@@ -68,22 +72,50 @@ public struct TowerBattle: Equatable {
         return Double(beat % period) / Double(period)
     }
 
-    /// 走一拍。
-    public mutating func advance(force: TowerForce) -> [TowerEvent] {
+    /// 走一拍。妖怪剛倒下、關主還在掉下來的時候不出新的一劍，揮到一半的會揮完。
+    public mutating func advance(force: TowerForce, swing: TowerSwing) -> [TowerEvent] {
         guard pauseBeats == 0 else {
+            _ = swingOnce(force: force, swing: swing, canHit: false)
             pauseBeats -= 1
             return pauseBeats == 0 && health <= 0 ? [spawnNext()] : []
         }
         beat += 1
-        var events = [hit(force.strike, as: .strike(damage: force.strike, isTap: false))]
+        var events = swingOnce(force: force, swing: swing, canHit: true)
         for group in MoveGroup.allCases where isReady(group, force: force) {
             let damage = force.skillDamage(group, against: target.weakness)
             events.append(hit(damage, as: .skill(group, damage: damage)))
         }
         if target.isBoss {
             bossBeatsLeft -= 1
+            if let last = lastStrike(force: force, swing: swing) {
+                events.append(last)
+            }
         }
         return events + outcome(force: force)
+    }
+
+    /// 劍走一拍：該出劍就出劍，走到砍到的那一拍就扣血。
+    private mutating func swingOnce(
+        force: TowerForce, swing: TowerSwing, canHit: Bool
+    ) -> [TowerEvent] {
+        guard swingBeat != nil || canHit else { return [] }
+        var events: [TowerEvent] = swingBeat == nil ? [.swung] : []
+        let now = swingBeat ?? 0
+        if canHit, now == swing.hitBeat {
+            let damage = force.strike(swing)
+            events.append(hit(damage, as: .strike(damage: damage, isTap: false)))
+        }
+        swingBeat = now + 1 < swing.beats ? now + 1 : nil
+        return events
+    }
+
+    /// 限時的最後一拍。揮一劍的秒數除不盡 30 秒時，最後那半劍會差一點點；每秒傷害明明夠的，
+    /// 這一拍補上，才不會離線打得贏、開著看反而打不贏。
+    private mutating func lastStrike(force: TowerForce, swing: TowerSwing) -> TowerEvent? {
+        guard bossBeatsLeft <= 0, health > 0 else { return nil }
+        guard force.canBeatBoss(floorIndex: progress.floorIndex) else { return nil }
+        let damage = max(health, force.strike(swing))
+        return hit(damage, as: .strike(damage: damage, isTap: false))
     }
 
     /// 點妖怪多打一下。停著不打的時候點了沒有作用。
