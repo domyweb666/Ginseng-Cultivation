@@ -1,6 +1,13 @@
-# 妖怪廚房（爬塔）一年數值模擬。跑法：python .vibe/tools/tower_sim.py
+# 妖怪廚房（放置打怪，2026-12-22 改版）一年數值模擬。跑法：python .vibe/tools/tower_sim.py
 # 修為照 RencanCore 現在的規則算（Tables.swift、Cultivation.swift），這裡只是照抄一份來跑假資料；
-# 爬塔的參數（PARAMS）是這支調出來的，要改先改這裡重跑，再改 RencanCore 的 TowerTables。
+# 打怪的參數是這支調出來的，要改先改這裡重跑，再改 RencanCore 的 TowerTables。
+#
+# 結果與做不到的目標（2026-12-22 定案那一組，表在 report 印出來）：
+# - 普通人第 40 到 42 週打完第一輪六區，最長卡 16 天；勤的人第 15 到 16 週；輕鬆的人第 45 到 52 週。
+# - 做不到「每次真的練完都多過至少一層」：第一輪只有 60 層，普通人一年練 157 次，只有三成左右的
+#   修煉當天多過一層；但幾乎每一次（156／157）每秒傷害都會變多。
+# - 輕鬆的人（每週兩天、四門）最長卡 23 到 27 天，超過三週；再放鬆他就會在前半年打完。
+# - 點妖怪多打的那一下沒有算進來，會點的人比表上快一點。
 import io
 import math
 import sys
@@ -45,43 +52,55 @@ def stage_rank(points):
     return max(i for i, t in enumerate(THRESHOLDS) if points >= t)
 
 
-# ---- 爬塔參數（這支要定的）----
-PARAMS = dict(
-    zones=6,
-    floors=10,
-    monsters_per_floor=5,
-    floor_seconds_at_entry=45 * 60,  # 攻擊剛好等於這一區的入場門檻、沒帶對招時，清一層幾秒
-    boss_seconds_at_gate=10 * 60,  # 修為剛到關主門檻時，關主打多久
-    min_attack=10,  # 攻擊最少算這麼多（一個修煉日的道行），修為 0 也打得動
-    counter_bonus_per_level=0.10,  # 帶對招：那一招每一階快一成
-    sect_bonus_per_rank=0.04,  # 同門助戰：宗門每一階快 4%
-    seclusion_base_hours=8,
-    seclusion_days_per_hour=10,
-    seclusion_max_hours=24,
-    stones_per_kill=[2, 3, 4, 6, 8, 10],
-    boss_stone_kills=10,  # 關主給幾隻小怪的份
-)
-# 十件外觀的價格（靈石），由便宜到貴。
-COSMETIC_PRICES = [300, 800, 1500, 2500, 4000, 6000, 8000, 10000, 13000, 16000]
-# 每區三種小怪各怕哪一排（十八種）；樓層照這三種輪。四排在六區裡各出現 4 或 5 次。
+# ---- 打怪參數（這支要定的，跟 TowerTables.swift 同名）----
+BEAT = 0.5  # 一拍幾秒：每拍一次普通攻擊，四招的冷卻都是整數拍
+FLOORS_PER_ZONE, ZONE_COUNT, KILLS_PER_FLOOR = 10, 6, 10
+BOSS_SECONDS = 30
+BOSS_ENTRANCE_BEATS, RESPAWN_BEATS = 3, 1  # 關主登場、換下一隻，這幾拍不打
+MIN_ATTACK = 10
+# 每一區第一層的關主，要每秒打掉多少血才打得贏；同一區裡一層一層等比例往上，最後一格是第二輪的起點
+ZONE_ENTRY_DPS = [10, 250, 650, 1250, 2200, 3500, 4800]
+NEXT_ROUND_GROWTH = 1.02  # 第二輪起每一層多 2%
+MONSTER_SECONDS = 6.5  # 每秒傷害剛好打得贏這一層關主時，一隻小怪打幾秒（沒打中弱點）
+STONES_PER_KILL = [2, 3, 4, 6, 8, 10]
+STONES_PER_ROUND = 10
+BOSS_STONE_KILLS = 10
+UPGRADE_COST = 40  # 升到下一級 = 40 × 現在級數的三次方
+LEVELS_PER_STAGE = 10
+SECLUSION = dict(base=8, days_per_hour=10, most=24)
+DECOR_PRICES = [1000, 5000, 15000, 40000, 80000, 150000, 250000, 400000, 600000, 900000]
+ONLINE_SECONDS = 300  # 假設每次打開看五分鐘
 ZONE_WEAK = [["腿", "推", "拉"], ["推", "拉", "居家"], ["拉", "居家", "腿"], ["居家", "腿", "推"], ["腿", "拉", "居家"], ["推", "居家", "腿"]]
+FIRST_ROUND = FLOORS_PER_ZONE * ZONE_COUNT
 
 
-def zone_entry_attack(zone):  # zone 從 0 起
-    return max(THRESHOLDS[zone], PARAMS["min_attack"])
+def required_dps(floor):
+    """第 floor 層（從 0 起一路數下去，60 是第二輪第一層）的關主要每秒打多少才贏。"""
+    if floor >= FIRST_ROUND:
+        return ZONE_ENTRY_DPS[-1] * NEXT_ROUND_GROWTH ** (floor - FIRST_ROUND)
+    zone, step = divmod(floor, FLOORS_PER_ZONE)
+    low, high = ZONE_ENTRY_DPS[zone], ZONE_ENTRY_DPS[zone + 1]
+    return low * (high / low) ** (step / FLOORS_PER_ZONE)
 
 
-def monster_hp(zone):
-    return zone_entry_attack(zone) * PARAMS["floor_seconds_at_entry"] / PARAMS["monsters_per_floor"]
+def boss_hp(floor):
+    return required_dps(floor) * BOSS_SECONDS
 
 
-def boss_hp(zone):
-    return THRESHOLDS[zone + 1] * PARAMS["boss_seconds_at_gate"]
+def monster_hp(floor):
+    return required_dps(floor) * MONSTER_SECONDS
 
 
-def seclusion_cap_hours(train_days, base=None):
-    base = PARAMS["seclusion_base_hours"] if base is None else base
-    return min(PARAMS["seclusion_max_hours"], base + train_days // PARAMS["seclusion_days_per_hour"])
+def zone_of(floor):
+    return floor // FLOORS_PER_ZONE % ZONE_COUNT
+
+
+def stones_per_kill(floor):
+    return STONES_PER_KILL[zone_of(floor)] + STONES_PER_ROUND * (floor // FIRST_ROUND)
+
+
+def seclusion_cap_hours(train_days):
+    return min(SECLUSION["most"], SECLUSION["base"] + train_days // SECLUSION["days_per_hour"])
 
 
 # ---- 假資料：一個人一年怎麼練 ----
@@ -131,113 +150,144 @@ def person_on_day(profile, day, train_days):
     return dict(day_points=day_points, move=move_points, physique=physique, total=total, best=best_by_group, rank=rank)
 
 
-def simulate(profile, visit="訓練日", base_hours=None, days=365):
-    """回傳每天的狀態。visit：'訓練日' 只在練的那天開 app；'每天' 每天開一次。"""
-    zone, floor, killed_in_floor, damage = 0, 0, 0, 0.0
-    stones = kills = 0
-    last_open = 0.0  # 小時
-    train_days = 0
-    log, zone_events = [], {}
+class Tower:
+    def __init__(self):
+        self.floor = self.stones = self.earned = self.kills = self.decor = 0
+        self.bought = {g: 1 for g in GROUPS}
+        self.passed = {}  # 第幾層的關主是第幾天打贏的
+
+    def levels(self, me):
+        """生效的級數：沒練過是 0，練過至少 1，最多到功法階數 × 10。"""
+        return {g: 0 if me["best"][g] is None else min(self.bought[g], self.cap(me, g)) for g in GROUPS}
+
+    @staticmethod
+    def cap(me, group):
+        stage = me["best"][group]
+        return 0 if stage is None else max(1, stage * LEVELS_PER_STAGE)
+
+    def dps(self, me, weak=None):
+        levels = self.levels(me)
+        return max(me["total"], MIN_ATTACK) * (100 + sum(levels.values()) + (levels[weak] if weak else 0)) / 100
+
+    def kill_seconds(self, me, weak):
+        beats = max(1, math.ceil(monster_hp(self.floor) / (self.dps(me, weak) * BEAT) - 1e-9))
+        return (beats + RESPAWN_BEATS) * BEAT
+
+    def settle(self, me, seconds, day):
+        """整批算：一層一層往上，打不過關主就把剩下的時間全拿來打小怪。"""
+        while seconds > 0:
+            weaks = ZONE_WEAK[zone_of(self.floor)]
+            cycle = [self.kill_seconds(me, w) for w in weaks]
+            reward = stones_per_kill(self.floor)
+            average = sum(cycle) / len(cycle)
+            can_win = self.dps(me) >= required_dps(self.floor) - 1e-9
+            clear = average * KILLS_PER_FLOOR
+            boss = (math.ceil(boss_hp(self.floor) / (self.dps(me) * BEAT) - 1e-9) + BOSS_ENTRANCE_BEATS + RESPAWN_BEATS) * BEAT
+            if can_win and seconds >= clear + boss:
+                seconds -= clear + boss
+                gained = reward * (KILLS_PER_FLOOR + BOSS_STONE_KILLS)
+                self.kills += KILLS_PER_FLOOR
+                self.passed[self.floor] = day
+                self.floor += 1
+            else:
+                kills = int(seconds / average)
+                gained, seconds = kills * reward, 0
+                self.kills += kills
+            self.stones += gained
+            self.earned += gained
+
+    def shop(self, me):
+        """先升最便宜的招式；下一件擺設比下一級便宜、或招式全部到頂，就換擺設。回傳升了幾級。"""
+        count = 0
+        while True:
+            open_rows = [g for g in GROUPS if me["best"][g] is not None and self.bought[g] < self.cap(me, g)]
+            group = min(open_rows, key=lambda g: self.bought[g], default=None)
+            cost = UPGRADE_COST * self.bought[group] ** 3 if group else math.inf
+            price = DECOR_PRICES[self.decor] if self.decor < len(DECOR_PRICES) else math.inf
+            if min(cost, price) > self.stones:
+                return count
+            if price <= cost:
+                self.stones -= price
+                self.decor += 1
+            else:
+                self.stones -= cost
+                self.bought[group] += 1
+                count += 1
+
+
+def simulate(profile, visit="訓練日", days=365):
+    """visit：'訓練日' 只在練的那天開 app；'每天' 每天開一次。
+    每次打開：先用上次的戰力算離開的時間 → 有練就記一筆 → 花靈石 → 看五分鐘。"""
+    tower, log = Tower(), []
+    trained_groups = {MOVES[m][0] for m in profile["moves"]}
+    last_open, train_days, before = 0, 0, None
     for day in range(days):
         trained = day % 7 in profile["weekdays"]
-        if trained:
-            train_days += 1
+        train_days += trained
         me = person_on_day(profile, day, train_days)
+        for g in GROUPS:
+            if g not in trained_groups or train_days == 0:
+                me["best"][g] = None
+        floor_before = tower.floor
+        bought = 0
         if trained or visit == "每天":
-            now = day * 24 + 21
-            cap = seclusion_cap_hours(train_days, base_hours)
-            seconds = min(now - last_open, cap) * 3600 if day > 0 else 0
-            last_open = now
-            attack = max(me["total"], PARAMS["min_attack"])
-            sect = 1 + PARAMS["sect_bonus_per_rank"] * me["rank"]
-            while seconds > 0:
-                if zone >= PARAMS["zones"]:
-                    zone = PARAMS["zones"] - 1
-                    floor = PARAMS["floors"]
-                at_boss = floor >= PARAMS["floors"]
-                if at_boss and zone not in zone_events.get("cleared", {}):
-                    zone_events.setdefault("cleared", {})[zone] = (day, attack)
-                if at_boss and me["total"] >= THRESHOLDS[zone + 1] and zone not in zone_events.get("boss", {}):
-                    need = (boss_hp(zone) - damage) / (attack * sect)
-                    if need > seconds:
-                        damage += seconds * attack * sect
-                        break
-                    seconds -= need
-                    stones += PARAMS["stones_per_kill"][zone] * PARAMS["boss_stone_kills"]
-                    zone_events.setdefault("boss", {})[zone] = day
-                    damage = 0.0
-                    if zone + 1 < PARAMS["zones"]:
-                        zone, floor, killed_in_floor = zone + 1, 0, 0
-                        zone_events.setdefault("enter", {})[zone] = (day, attack)
-                    continue
-                # 小怪：清層或歷練（歷練重打這一區的樓層，照樣輪三種）
-                weak = ZONE_WEAK[zone][(floor if not at_boss else kills) % 3]
-                # 歷練的妖怪跟著你變強：攻擊照這一區的入場門檻算，只有帶對招與同門助戰會變快。
-                # 不這樣的話修為越高歷練越快，靈石一年差到七倍（第一版跑出來 14 萬到 96 萬）。
-                base = min(attack, zone_entry_attack(zone)) if at_boss else attack
-                speed = base * sect * (1 + PARAMS["counter_bonus_per_level"] * me["best"][weak])
-                need = (monster_hp(zone) - damage) / speed
-                if need > seconds:
-                    damage += seconds * speed
-                    break
-                seconds -= need
-                damage = 0.0
-                kills += 1
-                stones += PARAMS["stones_per_kill"][zone]
-                if not at_boss:
-                    killed_in_floor += 1
-                    if killed_in_floor >= PARAMS["monsters_per_floor"]:
-                        floor, killed_in_floor = floor + 1, 0
-        log.append(dict(n=day, zone=zone, floor=floor, stones=stones, kills=kills, train_days=train_days, **me))
-    return log, zone_events
+            if before is not None:
+                tower.settle(before, min((day - last_open) * 24, seclusion_cap_hours(train_days)) * 3600, day)
+            bought = tower.shop(me)
+            tower.settle(me, ONLINE_SECONDS, day)
+            last_open, before = day, me
+        seconds = [tower.kill_seconds(me, w) - RESPAWN_BEATS * BEAT for w in ZONE_WEAK[zone_of(tower.floor)]]
+        log.append(dict(n=day, trained=trained, floor=tower.floor, up=tower.floor - floor_before, bought=bought,
+                        stones=tower.stones, earned=tower.earned, kills=tower.kills, decor=tower.decor, dps=tower.dps(me),
+                        kill=(min(seconds), max(seconds)), levels=tower.levels(me), train_days=train_days, points=me["total"],
+                        gap=tower.dps(me) / required_dps(tower.floor)))
+    return log, tower
 
 
 def fmt_day(day):
-    return f"第 {day // 7 + 1} 週" if day < 56 else f"第 {day / 30.4:.1f} 月"
+    return f"第 {day + 1} 天" if day < 14 else f"第 {day // 7 + 1} 週"
+
+
+def longest_stall(log):
+    """最長連續幾天沒有多過任何一層，和從哪天開始。"""
+    best, start, since = 0, 0, 0
+    for row in log:
+        if row["up"] > 0:
+            since = row["n"]
+        elif row["n"] - since > best:
+            best, start = row["n"] - since, since
+    return best, start
+
+
+def where(floor):
+    lap = "" if floor < FIRST_ROUND else f"第 {floor // FIRST_ROUND + 1} 輪 "
+    return f"{lap}{zone_of(floor) + 1} 區 {floor % FLOORS_PER_ZONE + 1} 層"
 
 
 def report():
-    checkpoints = [(6, "第 1 週"), (29, "第 1 個月"), (90, "第 3 個月"), (181, "第 6 個月"), (272, "第 9 個月"), (364, "第 12 個月")]
-    for name, profile in PROFILES.items():
-        print(f"\n===== {name} =====")
-        log, events = simulate(profile, "訓練日")
-        daily_log, daily_events = simulate(profile, "每天")
-        print("時間 | 道行 | 功法 | 體魄 | 修為 | 境界 | 閉關上限 | 打到（只在訓練日開） | 靈石累計（訓練日開／每天開）")
-        for day, label in checkpoints:
-            row, drow = log[day], daily_log[day]
-            where = f"第 {row['zone'] + 1} 區" + ("關主前" if row["floor"] >= 10 else f"第 {row['floor'] + 1} 層")
-            print(f"{label} | {row['day_points']} | {row['move']} | {row['physique']} | {row['total']} | {STAGE_NAMES[stage_rank(row['total'])]}"
-                  f" | {seclusion_cap_hours(row['train_days'])} 小時 | {where} | {row['stones']}／{drow['stones']}")
-        print("區 | 進這區 | 進區時攻擊 | 清一層（分，不帶招／帶招） | 清完十層 | 等關主幾天 | 過關主")
-        for zone in range(PARAMS["zones"]):
-            enter_day, enter_attack = events.get("enter", {}).get(zone, (0, log[0]["total"]))
-            cleared = events.get("cleared", {}).get(zone)
-            boss = events.get("boss", {}).get(zone)
-            me = person_on_day(profile, enter_day, log[enter_day]["train_days"])
-            base_min = monster_hp(zone) * PARAMS["monsters_per_floor"] / max(enter_attack, 10) / 60
-            sect = 1 + PARAMS["sect_bonus_per_rank"] * me["rank"]
-            avg_counter = sum(1 + PARAMS["counter_bonus_per_level"] * me["best"][w] for w in ZONE_WEAK[zone]) / 3
-            fast_min = base_min / sect / avg_counter
-            wait = f"{boss - cleared[0]} 天" if boss is not None and cleared else "—"
-            print(f"第 {zone + 1} 區 | {fmt_day(enter_day)} | {enter_attack} | {base_min:.0f}／{fast_min:.0f}"
-                  f" | {fmt_day(cleared[0]) if cleared else '一年內沒清完'} | {wait} | {fmt_day(boss) if boss is not None else '一年內沒過'}")
-    print("\n===== 十件外觀幾時買得起（照價格由低到高一件一件買）=====")
+    checkpoints = [0, 1, 6, 29, 60, 90, 120, 181, 240, 272, 330, 364]
     for name, profile in PROFILES.items():
         for visit in ("訓練日", "每天"):
-            log, _ = simulate(profile, visit)
-            total, when = 0, []
-            for price in COSMETIC_PRICES:
-                total += price
-                day = next((r["n"] for r in log if r["stones"] >= total), None)
-                when.append(fmt_day(day) if day is not None else "一年後")
-            print(f"{name}・{visit}開：" + "、".join(when))
-    print("\n===== 閉關上限起點比一比（普通那個人，只在訓練日開 app）=====")
-    for base in (4, 8, 12):
-        log, events = simulate(PROFILES["普通（每週 3 天、六門、每月量一次）"], "訓練日", base_hours=base)
-        boss = events.get("boss", {})
-        cleared = events.get("cleared", {})
-        text = "、".join(f"{z + 1} 區 {fmt_day(cleared[z][0])}清完" for z in sorted(cleared))
-        print(f"起點 {base} 小時：{text}；一年靈石 {log[-1]['stones']}")
+            log, tower = simulate(profile, visit)
+            print(f"\n===== {name}・{visit}開 =====")
+            print("時間 | 戰力 | 每秒傷害 | 打到 | 一隻幾秒 | 四招級數（腿推拉居） | 手上靈石 | 擺設")
+            for day in checkpoints:
+                row = log[day]
+                kill = f"{row['kill'][0]:.1f}–{row['kill'][1]:.1f}"
+                levels = "/".join(str(row["levels"][g]) for g in GROUPS)
+                print(f"{fmt_day(day)} | {row['points']} | {row['dps']:.0f} | {where(row['floor'])} | {kill} | {levels} | {row['stones']} | {row['decor']}")
+            for zone in range(1, ZONE_COUNT + 1):
+                last = zone * FLOORS_PER_ZONE - 1
+                done = tower.passed.get(last)
+                print(f"過第 {zone} 區：" + (fmt_day(done) if done is not None else "一年內沒過"), end="；")
+            stall, start = longest_stall(log)
+            sessions = [r for r in log if r["trained"]]
+            moved = sum(1 for r in sessions if r["up"] > 0)
+            grew = sum(1 for a, b in zip(sessions, sessions[1:]) if b["dps"] > a["dps"])
+            nights = [r["bought"] for r in log[1:] if r["bought"]]
+            print(f"\n最長卡 {stall} 天（從{fmt_day(start)}）；{len(sessions)} 次修煉裡 {moved} 次當天多過至少一層，{grew} 次每秒傷害有變多"
+                  f"；有升級的日子平均升 {sum(nights) / max(1, len(nights)):.1f} 級、最多 {max(nights, default=0)} 級；全年靈石 {tower.earned}")
+            print("一隻要打幾秒，全年最短到最長：" + f"{min(r['kill'][0] for r in log):.1f}–{max(r['kill'][1] for r in log):.1f}")
 
 
 if __name__ == "__main__":

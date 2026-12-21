@@ -2,9 +2,7 @@ import XCTest
 
 @testable import RencanCore
 
-// 妖怪廚房畫面要的數字（TowerReport.swift）與帶招、戰力（Tower.swift），2026-12-20。
-// 身高 174 的男性，體重 70 公斤。深蹲 100 公斤 5 下：估計 1RM 116.67，比值 1.667，圓滿（第 4 階）。
-// 臥推 62.5 公斤 5 下：估計 1RM 72.9，比值 1.04，大成（第 3 階）。
+// 妖怪廚房畫面要的東西：升招式清單、打不過關主時還差多少、換擺設。全部是假資料。
 
 private func weighing(on date: String) -> MeasurementEntry {
     MeasurementEntry(id: date, date: date, weightKg: 70, bodyFatPercent: 15)
@@ -27,167 +25,109 @@ private func twoMoves() -> [LiftEntry] {
     return [squat, bench]
 }
 
-private func atGate(zone: Int) -> TowerProgress {
-    var progress = TowerProgress()
-    progress.zone = zone
-    progress.floor = TowerTables.floorsPerZone
-    progress.defeatedBosses = zone
-    return progress
-}
-
-final class TowerPowerTests: XCTestCase {
-    func test戰力全部來自真的紀錄() throws {
-        let summary = try digest(twoMoves())
-        let power = TowerPower(digest: summary, loadout: TowerLoadout())
-        let points = try XCTUnwrap(summary.realm).cultivation.total
-        XCTAssertEqual(power.points, points)
-        XCTAssertEqual(power.attack, points)
-        XCTAssertEqual(power.trainDays, 2)
-        XCTAssertEqual(power.sectRank, summary.sect.rankIndex)
-        XCTAssertEqual(power.levelByGroup[.legs], 4)
-        XCTAssertEqual(power.levelByGroup[.push], 3)
-        XCTAssertEqual(power.levelByGroup[.pull], 0)
-        XCTAssertEqual(power.levelByGroup[.home], 0)
+final class TowerSkillTests: XCTestCase {
+    private func skill(
+        _ group: MoveGroup, _ progress: TowerProgress, _ digest: Digest
+    ) throws -> TowerSkill {
+        let skills = TowerReporter.skills(progress, digest: digest)
+        return try XCTUnwrap(skills.first { $0.group == group })
     }
 
-    func test一筆紀錄都沒有也打得動() throws {
-        let power = TowerPower(digest: try digest([], measured: false), loadout: TowerLoadout())
-        XCTAssertEqual(power.points, 0)
-        XCTAssertEqual(power.attack, 10)
-        XCTAssertEqual(power.counterMultiplier(against: .legs), 1)
+    func test四排照順序沒練過的寫還沒練() throws {
+        let skills = TowerReporter.skills(TowerProgress(), digest: try digest(twoMoves()))
+        XCTAssertEqual(skills.map(\.group), MoveGroup.allCases)
+        XCTAssertEqual(skills.last?.upgrade, .untrained)
+        XCTAssertEqual(skills.last?.level, 0)
+        XCTAssertEqual(skills.first?.move?.key, .squat)
+        XCTAssertEqual(skills.first?.level, 1)
     }
 
-    func test沒選就自動帶這一排等級最高的() throws {
-        let front = lift(.frontSquat, kg: 40, reps: 5, on: "2026-03-08")
-        let cards = try digest(twoMoves() + [front]).moveCards
-        XCTAssertEqual(TowerLoadout().card(for: .legs, in: cards)?.move.key, .squat)
-        XCTAssertNil(TowerLoadout().card(for: .pull, in: cards))
+    func test自動帶等級最高的那一門() throws {
+        let extra = lift(.frontSquat, kg: 20, reps: 5, on: "2026-03-10")
+        let row = try skill(.legs, TowerProgress(), try digest(twoMoves() + [extra]))
+        XCTAssertEqual(row.move?.key, .squat)
+        XCTAssertEqual(row.stageName, "圓滿")
+        XCTAssertEqual(row.levelCap, 40)
     }
 
-    func test選了就帶選的那一門別排的不算() throws {
-        let front = lift(.frontSquat, kg: 40, reps: 5, on: "2026-03-08")
-        let summary = try digest(twoMoves() + [front])
-        let frontSquat = try XCTUnwrap(Tables.moves.first { $0.key == .frontSquat })
-        var loadout = TowerLoadout()
-        loadout.choose(frontSquat)
-        XCTAssertEqual(loadout.card(for: .legs, in: summary.moveCards)?.move.key, .frontSquat)
-        // 腿那一排選的功法不會跑到推那一排
-        XCTAssertEqual(loadout.card(for: .push, in: summary.moveCards)?.move.key, .bench)
-        let power = TowerPower(digest: summary, loadout: loadout)
-        let frontLevel = summary.moveCards.first { $0.move.key == .frontSquat }?.level
-        XCTAssertEqual(power.levelByGroup[.legs], frontLevel)
-    }
-
-    func test選的那門還沒練過就照自動的() throws {
-        let cards = try digest(twoMoves()).moveCards
-        var loadout = TowerLoadout()
-        loadout.chosen[MoveGroup.legs.rawValue] = MoveKey.hipThrust.rawValue
-        XCTAssertEqual(loadout.card(for: .legs, in: cards)?.move.key, .squat)
-    }
-}
-
-final class TowerSceneTests: XCTestCase {
-    private let weak = TowerPower(points: 10, sectRank: 0, trainDays: 0, levelByGroup: [:])
-
-    func test剛開始眼前是第一區第一層的第一種小怪() {
-        let scene = TowerReporter.scene(TowerProgress(), power: weak)
-        XCTAssertEqual(scene.phase, .clearing)
-        XCTAssertEqual(scene.zone.name, "柴房")
-        XCTAssertEqual(scene.floorNumber, 1)
-        XCTAssertEqual(scene.clearedFloors, 0)
-        XCTAssertEqual(scene.targetCode, "m11")
-        XCTAssertEqual(scene.weakness, .legs)
-        XCTAssertEqual(scene.healthFraction, 1)
-        XCTAssertEqual(scene.damagePerSecond, 10)
-        XCTAssertEqual(scene.secondsLeft, 540, accuracy: 1e-6)
-    }
-
-    func test打到一半血條跟著少() {
+    func test靈石不夠寫還差幾顆夠了就升() throws {
+        let mine = try digest(twoMoves())
         var progress = TowerProgress()
-        progress.damage = 1350
-        let scene = TowerReporter.scene(progress, power: weak)
-        XCTAssertEqual(scene.healthFraction, 0.75, accuracy: 1e-9)
-        XCTAssertEqual(scene.secondsLeft, 405, accuracy: 1e-6)
+        progress.stones = 30
+        XCTAssertEqual(try skill(.legs, progress, mine).upgrade, .short(cost: 40, missing: 10))
+        XCTAssertEqual(
+            TowerReporter.upgrade(.legs, progress: progress, digest: mine), .refused
+        )
+        progress.stones = 50
+        let result = TowerReporter.upgrade(.legs, progress: progress, digest: mine)
+        guard case .upgraded(let next) = result else { return XCTFail("該升得上去") }
+        XCTAssertEqual(next.stones, 10)
+        XCTAssertEqual(next.boughtLevel(.legs), 2)
+        XCTAssertEqual(next.boughtLevel(.push), 1)
     }
 
-    func test修為到了眼前換成關主() {
-        let strong = TowerPower(points: 60, sectRank: 0, trainDays: 0, levelByGroup: [:])
-        let scene = TowerReporter.scene(atGate(zone: 0), power: strong)
-        XCTAssertEqual(scene.phase, .boss)
-        XCTAssertEqual(scene.targetCode, "b1")
-        XCTAssertEqual(scene.targetName, "破掃帚精")
-        XCTAssertNil(scene.weakness)
-        XCTAssertEqual(scene.floorNumber, 10)
-        XCTAssertEqual(scene.clearedFloors, 10)
-        // 歷練留下來的傷害不算在關主頭上
-        var roaming = atGate(zone: 0)
-        roaming.damage = 3000
-        XCTAssertEqual(TowerReporter.scene(roaming, power: strong).healthFraction, 1)
+    func test升到頂要真的練到下一階() throws {
+        let mine = try digest(twoMoves())
+        var progress = TowerProgress()
+        progress.stones = 9_999_999
+        progress.skillLevels = ["腿": 40, "推": 99]
+        XCTAssertEqual(try skill(.legs, progress, mine).upgrade, .needsStage(nextStage: "化境"))
+        XCTAssertEqual(try skill(.push, progress, mine).level, 30)
+        XCTAssertEqual(
+            TowerReporter.upgrade(.legs, progress: progress, digest: mine), .refused
+        )
     }
 
-    func test配招式頁每種妖怪打得快不快看那一排的等級() {
-        let levels: [MoveGroup: Int] = [.legs: 4, .push: 1, .pull: 0]
-        let power = TowerPower(points: 100, sectRank: 0, trainDays: 0, levelByGroup: levels)
-        let rows = TowerReporter.matchups(zone: 0, power: power)
-        XCTAssertEqual(rows.map(\.monster.code), ["m11", "m12", "m13"])
-        XCTAssertEqual(rows.map(\.pace), [.fast, .steady, .slow])
-        XCTAssertEqual(TowerPace(level: 3), .smooth)
-        XCTAssertEqual(TowerPace(level: 2), .steady)
-        XCTAssertEqual(TowerPace(level: 5), .fast)
+    func test沒練過的排升不了() throws {
+        let mine = try digest(twoMoves())
+        var progress = TowerProgress()
+        progress.stones = 9999
+        let result = TowerReporter.upgrade(.home, progress: progress, digest: mine)
+        XCTAssertEqual(result, .refused)
     }
 }
 
-final class TowerGateHintTests: XCTestCase {
-    func test不是卡在關主前就沒有提示() throws {
-        let summary = try digest(twoMoves())
-        XCTAssertNil(TowerReporter.gateHint(TowerProgress(), digest: summary))
-        // 第 1 區關主只要 60，修為早就過了：在打關主，不算卡住
-        XCTAssertNil(TowerReporter.gateHint(atGate(zone: 0), digest: summary))
+final class TowerBossHintTests: XCTestCase {
+    func test差的戰力補上去就打得贏() throws {
+        let mine = try digest(twoMoves())
+        var progress = TowerProgress()
+        progress.zone = 4
+        let hint = TowerReporter.bossHint(progress, digest: mine)
+        let force = TowerForce(power: TowerPower(digest: mine), progress: progress)
+        let enough = TowerForce(attack: force.attack + hint.attackNeeded, levels: force.levels)
+        XCTAssertTrue(enough.canBeatBoss(floorIndex: progress.floorIndex))
+        let short = TowerForce(attack: enough.attack - 1, levels: force.levels)
+        XCTAssertFalse(short.canBeatBoss(floorIndex: progress.floorIndex))
+        XCTAssertFalse(hint.canUpgrade)
     }
 
-    func test只記修煉沒量體重還差多少只能靠道行() throws {
-        // 一個修煉日 10 點，第 1 區關主要 60：差 50，再練 5 天
-        let squat = lift(.squat, kg: 100, reps: 5, on: "2026-03-09")
-        let summary = try digest([squat], measured: false)
-        let hint = try XCTUnwrap(TowerReporter.gateHint(atGate(zone: 0), digest: summary))
-        XCTAssertEqual(hint.stageLabel, "築基中期")
-        XCTAssertEqual(hint.pointsNeeded, 50)
-        XCTAssertEqual(hint.trainDaysAlone, 5)
-        XCTAssertNil(hint.moveStep)
-        XCTAssertEqual(hint.trainDaysAfterStep, 5)
-    }
-
-    func test卡在關主前告訴你還差多少練哪一門最近() throws {
-        let summary = try digest(twoMoves())
-        let points = try XCTUnwrap(summary.realm).cultivation.total
-        let zone = try XCTUnwrap(summary.realm).standing.stageRank
-        let hint = try XCTUnwrap(TowerReporter.gateHint(atGate(zone: zone), digest: summary))
-        let gate = TowerTables.gatePoints(zone: zone)
-        XCTAssertEqual(hint.pointsNeeded, gate - points)
-        XCTAssertEqual(hint.stageLabel, Formulas.realmOf(points: gate).label)
-        XCTAssertEqual(hint.trainDaysAlone, (gate - points + 9) / 10)
-        // 深蹲比值 1.667 在圓滿（1.5）到化境（2.0）走了三分之一；臥推 1.04 剛過大成。深蹲比較近
+    func test指出最接近升階的那一門() throws {
+        var progress = TowerProgress()
+        progress.zone = 4
+        progress.stones = 100
+        let hint = TowerReporter.bossHint(progress, digest: try digest(twoMoves()))
         let step = try XCTUnwrap(hint.moveStep)
-        XCTAssertEqual(step.move.key, .squat)
-        XCTAssertEqual(step.nextLevelName, "化境")
-        XCTAssertEqual(step.points, 250)
-        let squatCard = try XCTUnwrap(summary.moveCards.first { $0.move.key == .squat })
-        XCTAssertEqual(step.kgNeeded, squatCard.kgToNextLevel)
-        XCTAssertNil(step.countNeeded)
-        let rest = max(0, gate - points - 250)
-        XCTAssertEqual(hint.trainDaysAfterStep, (rest + 9) / 10)
+        XCTAssertGreaterThan(step.points, 0)
+        XCTAssertGreaterThan(try XCTUnwrap(step.kgNeeded), 0)
+        XCTAssertTrue(hint.canUpgrade)
+    }
+
+    func test什麼都沒練過就沒有那一門() throws {
+        let hint = TowerReporter.bossHint(TowerProgress(), digest: try digest([]))
+        XCTAssertNil(hint.moveStep)
+        XCTAssertGreaterThanOrEqual(hint.attackNeeded, 1)
     }
 }
 
 final class TowerShopTests: XCTestCase {
     func test靈石夠就換到扣掉價錢() {
         var progress = TowerProgress()
-        progress.stones = 1000
+        progress.stones = 1300
         progress.totalKills = 77
         guard case .bought(let next) = TowerReporter.buy("d01", progress: progress) else {
             return XCTFail("應該換得到")
         }
-        XCTAssertEqual(next.stones, 700)
+        XCTAssertEqual(next.stones, 300)
         XCTAssertEqual(next.ownedDecor, ["d01"])
         XCTAssertEqual(next.totalKills, 77)
     }
@@ -195,7 +135,7 @@ final class TowerShopTests: XCTestCase {
     func test靈石不夠告訴你還差幾顆() {
         var progress = TowerProgress()
         progress.stones = 250
-        XCTAssertEqual(TowerReporter.buy("d01", progress: progress), .notEnough(missing: 50))
+        XCTAssertEqual(TowerReporter.buy("d01", progress: progress), .notEnough(missing: 750))
     }
 
     func test換過的不會再扣一次() {
@@ -209,28 +149,5 @@ final class TowerShopTests: XCTestCase {
         var progress = TowerProgress()
         progress.stones = 99_999
         XCTAssertEqual(TowerReporter.buy("sword", progress: progress), .unknown)
-    }
-}
-
-final class TowerFloorTimeTests: XCTestCase {
-    private let beginner = TowerPower(points: 0, sectRank: 0, trainDays: 0, levelByGroup: [:])
-
-    func test剛開始一層要四十五分鐘() {
-        // 第 1 區一隻 5400 血，最少攻擊 10：一隻 540 秒，一層五隻 2700 秒
-        let seconds = TowerReporter.floorSecondsLeft(TowerProgress(), power: beginner)
-        XCTAssertEqual(seconds, 2700, accuracy: 0.001)
-    }
-
-    func test打到一半只算剩下的() {
-        var progress = TowerProgress()
-        progress.killsInFloor = 2
-        progress.damage = 2700
-        // 眼前這隻剩一半 270 秒，後面還有兩隻 1080 秒
-        let seconds = TowerReporter.floorSecondsLeft(progress, power: beginner)
-        XCTAssertEqual(seconds, 1350, accuracy: 0.001)
-    }
-
-    func test不在清層就是零() {
-        XCTAssertEqual(TowerReporter.floorSecondsLeft(atGate(zone: 0), power: beginner), 0)
     }
 }
