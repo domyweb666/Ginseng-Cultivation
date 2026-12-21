@@ -216,8 +216,8 @@ final class TowerSettleTests: XCTestCase {
 final class TowerSaveTests: XCTestCase {
     /// TestFlight 1.2（55）存下來的樣子：慢速爬塔的欄位，沒有輪數與招式等級。
     private let oldSave = """
-        {"zone":3,"floor":7,"killsInFloor":5,"damageOnTarget":120.5,"defeatedBosses":3,
-        "defeatedBossZones":[0,1,2],"stones":2600,"totalKills":412,"seenCodes":["m11","b1"],
+        {"zone":3,"floor":7,"killsInFloor":5,"damage":120.5,"isFightingBoss":false,
+        "roamKills":31,"defeatedBosses":3,"stones":2600,"totalKills":412,"seenCodes":["m11","b1"],
         "ownedDecor":["d01","d02"],"lastSettledAt":1000000}
         """
 
@@ -234,6 +234,37 @@ final class TowerSaveTests: XCTestCase {
         XCTAssertEqual(progress.floor, 0)
         XCTAssertEqual(progress.killsInFloor, 0)
         XCTAssertEqual(progress.boughtLevel(.legs), 1)
+    }
+
+    func test舊存檔接著打靈石不會變少進度往前走() throws {
+        let old = try JSONDecoder().decode(TowerProgress.self, from: Data(oldSave.utf8))
+        let power = TowerPower(points: 3000, trainDays: 40, stageByGroup: [.legs: 2, .push: 1])
+        let hours: Double = 9 * 3600
+        let settled = TowerEngine.settle(old, power: power, now: 1_000_000 + hours)
+        XCTAssertGreaterThan(settled.run.kills, 0)
+        XCTAssertEqual(settled.progress.stones, 2600 + settled.run.stones)
+        XCTAssertEqual(settled.progress.totalKills, 412 + settled.run.kills)
+        XCTAssertGreaterThanOrEqual(settled.progress.floorIndex, old.floorIndex)
+        XCTAssertEqual(settled.progress.ownedDecor, ["d01", "d02"])
+        // 存成新的樣子再讀，什麼都沒掉
+        let data = try JSONEncoder().encode(settled.progress)
+        let back = try JSONDecoder().decode(TowerProgress.self, from: data)
+        XCTAssertEqual(back, settled.progress)
+    }
+
+    func test舊存檔六區都打完的停在第六區接著打() throws {
+        let done = """
+            {"zone":5,"floor":10,"killsInFloor":0,"damage":0,"isFightingBoss":false,
+            "roamKills":900,"defeatedBosses":6,"stones":50000,"totalKills":2000,"seenCodes":[],
+            "ownedDecor":[]}
+            """
+        let progress = try JSONDecoder().decode(TowerProgress.self, from: Data(done.utf8))
+        XCTAssertEqual(progress.zone, 5)
+        XCTAssertEqual(progress.floor, 0)
+        XCTAssertEqual(progress.stones, 50_000)
+        XCTAssertNil(progress.lastSettledAt)
+        let force = TowerForce(attack: 100, levels: [:])
+        XCTAssertFalse(TowerBattle(progress: progress, force: force).target.isBoss)
     }
 
     func test新存檔存了讀回來一樣() throws {
