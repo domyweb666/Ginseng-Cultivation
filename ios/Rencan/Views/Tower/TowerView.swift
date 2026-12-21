@@ -65,7 +65,7 @@ private struct TowerScreen: View {
                 .presentationDragIndicator(.visible)
         }
         .task(id: isFighting) { await fight() }
-        .task(id: digest.realm?.standing.realmIndex) { await stage.loadArt() }
+        .task(id: digest.realm?.standing.realmIndex) { await loadArt() }
         .task(id: stage.card) {
             // 開著旁白或跑自動測試時不自己收，讀到一半不會不見
             guard !isVoiceOverOn, !UITestSupport.isUITest else { return }
@@ -91,6 +91,15 @@ private struct TowerScreen: View {
     private var isPlaying: Bool { isFighting && !UITestSupport.isUITest }
     /// 減少動態、低耗電：東西都不動，只有傷害數字照跳。
     private var isCalm: Bool { reduceMotion || isLowPower }
+
+    private func loadArt() async {
+        await stage.loadArt()
+        #if DEBUG
+            if let group = UITestSupport.towerSkill {
+                stage.freezeAtSkill(group)
+            }
+        #endif
+    }
 
     private func fight() async {
         guard isFighting else {
@@ -225,13 +234,15 @@ private struct TowerScreen: View {
         .transition(.move(edge: .top).combined(with: .opacity))
     }
 
-    /// UI 測試用：停在打中那一刻時，讓測試知道這一境的逐格圖讀進來了、共幾格。
+    /// UI 測試用：停在打中那一刻時，讓測試知道這一境的逐格圖共幾格、招式的圖讀到幾張。
     @ViewBuilder private var artMark: some View {
         if stage.frozenAt != nil, let clips = stage.clips {
             Color.clear
                 .frame(width: RencanLayout.tapTarget, height: RencanLayout.tapTarget)
                 .accessibilityElement()
-                .accessibilityLabel("\(clips.attack.count + clips.idle.count) 格")
+                .accessibilityLabel(
+                    "\(clips.attack.count + clips.idle.count) 格，招式 \(stage.skillSheets.count) 張"
+                )
                 .accessibilityIdentifier("tower-hero-frames")
         }
     }

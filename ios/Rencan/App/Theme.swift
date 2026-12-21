@@ -333,21 +333,6 @@ extension RencanPalette {
         }
     }
 
-    /// 四招特效的主色：地刺、手掌、弧線、星星。
-    func towerEffect(_ group: MoveGroup) -> Color {
-        switch group {
-        case .legs:
-            return Color("TowerSpike")
-        case .push:
-            return Color("TowerPalm")
-        case .pull:
-            return Color("TowerWave")
-        case .home:
-            return Color("TowerStar")
-        }
-    }
-
-    /// 某一區背景的某個色調：WallTop、WallBottom、Beam、Prop、PropDark、FloorTop、FloorBottom、FloorLine。
     func towerZone(_ zone: Int, _ tone: String) -> Color {
         Color("TowerZone" + String(zone + 1) + tone)
     }

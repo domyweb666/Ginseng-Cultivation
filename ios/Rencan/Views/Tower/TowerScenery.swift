@@ -22,7 +22,7 @@ private enum Metrics {
     static let shadeOpacity: Double = 0.85
 }
 
-/// TowerScenery.json 裡的東西（.vibe/tools/tower_scenery.py 產的）：六區背景、四招特效的形狀。
+/// TowerScenery.json 裡的東西（.vibe/tools/tower_scenery.py 產的）：六區背景的形狀。
 struct TowerScenery: Decodable {
     struct Piece: Decodable {
         let color: String
@@ -32,14 +32,10 @@ struct TowerScenery: Decodable {
 
     let floorLines: String
     let zones: [[Piece]]
-    let effects: [String: String]
-
-    /// 四招特效的形狀，每一格都要畫，先換算好。
-    static let effectPaths = shared.effects.mapValues { TowerPath.path($0) }
 
     /// 只讀一次。讀不到就只剩牆與地板的漸層，不擋畫面；UI 測試的截圖看得出來。
     static let shared: TowerScenery = {
-        let empty = TowerScenery(floorLines: "", zones: [], effects: [:])
+        let empty = TowerScenery(floorLines: "", zones: [])
         guard let url = Bundle.main.url(forResource: "TowerScenery", withExtension: "json") else {
             return empty
         }

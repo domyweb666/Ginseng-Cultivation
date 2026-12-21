@@ -18,23 +18,9 @@ private enum Metrics {
     static let numberLift: CGFloat = 0.12
     static let skillLift: CGFloat = 0.36
     static let strokeWidth: CGFloat = 10
-    /// 四招：在哪個時間點最大，形狀在自己框裡的大小
-    static let skillPeak: Double = 0.4
-    static let spikeBox = CGSize(width: 300, height: 70)
-    static let palmBox = CGSize(width: 110, height: 120)
-    static let waveBox = CGSize(width: 160, height: 160)
-    static let starBox = CGSize(width: 60, height: 60)
     static let stoneBox = CGSize(width: 24, height: 24)
     /// 稿子上的妖怪大小，特效照現在的妖怪縮放
     static let designMonster: CGFloat = 290
-    static let palmFrom = CGSize(width: -150, height: 70)
-    static let palmScale: CGFloat = 1.3
-    static let waveWidth: CGFloat = 11
-    static let waveOutline: CGFloat = 20
-    static let waveDegrees: Double = 70
-    static let starGap: CGFloat = 70
-    static let starDrop: CGFloat = 40
-    static let starCount = 3
     static let stoneCount = 5
     static let bossStoneCount = 12
     static let stoneSpread: CGFloat = 250
@@ -47,7 +33,7 @@ private enum Metrics {
     static let purseInset = CGSize(width: 70, height: 84)
 }
 
-/// 傷害數字、四招特效、飛走的靈石。畫在一張 Canvas 上，一次最多十幾個。
+/// 傷害數字、招式特效、飛走的靈石。畫在一張 Canvas 上，一次最多十幾個。
 struct TowerEffectsCanvas: View {
     let effects: [TowerEffect]
     let sheets: [MoveGroup: TowerSheet]
@@ -80,11 +66,7 @@ struct TowerEffectsCanvas: View {
         case .number(let damage, let isSkill):
             drawNumber(damage, isSkill: isSkill, effect: effect, share: share, in: context)
         case .skill(let group):
-            if let sheet = sheets[group] {
-                draw(sheet, group: group, start: effect.start, in: context)
-            } else {
-                drawSkill(group, share: share, in: context)
-            }
+            drawSkill(group, start: effect.start, in: context)
         case .stones(let isBoss):
             drawStones(effect, isBoss: isBoss, share: share, in: context)
         }
@@ -140,85 +122,34 @@ struct TowerEffectsCanvas: View {
         }
     }
 
-    // MARK: 四招
+    // MARK: 招式
 
-    /// 有逐格圖的那一招：照資料表的節奏播。
-    private func draw(
-        _ sheet: TowerSheet, group: MoveGroup, start: Double, in context: GraphicsContext
-    ) {
-        guard let index = TowerSkillArt.timing.frame(at: now - start) else { return }
-        let area = TowerSkillArt.entry(group).frame(in: places)
-        context.draw(Image(uiImage: sheet.frames[index]), in: area)
-    }
-
-    /// 還沒有圖的那一招先用程式畫的形狀頂著，四招的圖都放進來之後整段拿掉。
-    private func drawSkill(_ group: MoveGroup, share: Double, in context: GraphicsContext) {
-        let peak = Metrics.skillPeak
-        let entry = min(1, share / peak)
-        let exit = share < peak ? 0 : (share - peak) / (1 - peak)
-        var layer = context
-        layer.opacity = 1 - exit
-        let color = Color.rencan.towerEffect(group)
-        let center = places.monsterCenter
-        switch group {
-        case .legs:
-            layer.translateBy(x: center.x, y: places.floorY)
-            layer.scaleBy(x: scale, y: scale * entry)
-            stamp("spike", box: Metrics.spikeBox, anchorY: 1, color: color, in: layer)
-        case .push:
-            let left = 1 - entry
-            layer.translateBy(
-                x: center.x + Metrics.palmFrom.width * scale * left,
-                y: center.y + Metrics.palmFrom.height * scale * left
-            )
-            let zoom = scale * (Metrics.palmScale * entry + left / 2)
-            layer.scaleBy(x: zoom, y: zoom)
-            stamp("palm", box: Metrics.palmBox, color: color, in: layer)
-        case .pull:
-            layer.translateBy(x: center.x, y: center.y)
-            layer.rotate(by: .degrees(Metrics.waveDegrees * (1 - entry - exit)))
-            layer.scaleBy(x: scale, y: scale)
-            wave(color: color, in: layer)
-        case .home:
-            for index in 0..<Metrics.starCount {
-                var star = layer
-                let side = CGFloat(index - 1) * Metrics.starGap * scale
-                let drop = index == 1 ? Metrics.starDrop * scale : 0
-                star.translateBy(x: center.x + side, y: center.y - drop)
-                star.scaleBy(x: scale * entry, y: scale * entry)
-                stamp("star", box: Metrics.starBox, color: color, in: star)
-            }
-        }
-    }
-
-    private func shape(_ name: String) -> Path {
-        TowerScenery.effectPaths[name] ?? Path()
-    }
-
-    /// 把一個形狀蓋上去：先描深色邊再填色。anchorY 是形狀的哪個高度對到現在的原點（1 是底部）。
-    private func stamp(
-        _ name: String, box: CGSize, anchorY: CGFloat = 0.5, color: Color,
-        in context: GraphicsContext
-    ) {
-        var layer = context
-        layer.translateBy(x: -box.width / 2, y: -box.height * anchorY)
-        let path = shape(name)
-        let style = StrokeStyle(lineWidth: Metrics.strokeWidth, lineJoin: .round)
-        layer.stroke(path, with: .color(Color.rencan.towerOutline), style: style)
-        layer.fill(path, with: .color(color))
-    }
-
-    private func wave(color: Color, in context: GraphicsContext) {
-        var layer = context
-        layer.translateBy(x: -Metrics.waveBox.width / 2, y: -Metrics.waveBox.height / 2)
-        let path = shape("wave")
-        let edge = StrokeStyle(lineWidth: Metrics.waveOutline, lineCap: .round)
-        let body = StrokeStyle(lineWidth: Metrics.waveWidth, lineCap: .round)
-        layer.stroke(path, with: .color(Color.rencan.towerOutline), style: edge)
-        layer.stroke(path, with: .color(color), style: body)
+    /// 招式特效：哪一招用哪張圖、多大、放哪裡都查 TowerSkillArt。
+    private func drawSkill(_ group: MoveGroup, start: Double, in context: GraphicsContext) {
+        guard let art = TowerSkillArt.table[group], let sheet = sheets[group],
+            let index = TowerSkillArt.timing.frame(at: now - start)
+        else { return }
+        context.draw(Image(uiImage: sheet.frames[index]), in: art.frame(in: places))
     }
 
     // MARK: 靈石
+
+    private static let stoneShape = Path { path in
+        let box = Metrics.stoneBox
+        path.move(to: CGPoint(x: 0, y: -box.height / 2))
+        path.addLine(to: CGPoint(x: box.width / 2, y: 0))
+        path.addLine(to: CGPoint(x: 0, y: box.height / 2))
+        path.addLine(to: CGPoint(x: -box.width / 2, y: 0))
+        path.closeSubpath()
+    }
+
+    /// 一顆靈石：先描深色邊再填色。
+    private func stamp(in context: GraphicsContext) {
+        let style = StrokeStyle(lineWidth: Metrics.strokeWidth, lineJoin: .round)
+        let shape = Self.stoneShape
+        context.stroke(shape, with: .color(Color.rencan.towerOutline), style: style)
+        context.fill(shape, with: .color(Color.rencan.towerStoneLight))
+    }
 
     private func drawStones(
         _ effect: TowerEffect, isBoss: Bool, share: Double, in context: GraphicsContext
@@ -233,7 +164,7 @@ struct TowerEffectsCanvas: View {
             layer.translateBy(x: spot.x, y: spot.y)
             let zoom = Metrics.stoneSide / Metrics.stoneBox.width
             layer.scaleBy(x: zoom, y: zoom)
-            stamp("stone", box: Metrics.stoneBox, color: Color.rencan.towerStoneLight, in: layer)
+            stamp(in: layer)
         }
     }
 

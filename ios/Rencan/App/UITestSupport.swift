@@ -22,6 +22,7 @@ import SwiftData
 ///   -rencanTower lost      妖怪廚房：關主剛跑掉，打不過的卡
 ///   -rencanTower won       妖怪廚房：剛打贏關主的卡
 ///   -rencanTower hit       妖怪廚房：停在第一劍打中的那一格，看六境的動畫
+///   -rencanTower skill -rencanTowerSkill 推   妖怪廚房：停在那一招打中的那一格（腿、推、拉、居家）
 ///   -rencanTowerSmall      妖怪廚房：整頁框成 375×667，看小螢幕的排法
 ///   -rencanTower off       妖怪廚房：遊戲層的開關先關掉
 @MainActor
@@ -213,7 +214,7 @@ extension UITestSupport {
             guard isUITest else { return }
             let standard = UserDefaults.standard
             standard.removePersistentDomain(forName: towerSuiteName)
-            if towerArgument == "off" {
+            if argument(after: "-rencanTower") == "off" {
                 standard.set(false, forKey: TowerCenter.enabledKey)
             } else {
                 standard.removeObject(forKey: TowerCenter.enabledKey)
@@ -228,6 +229,7 @@ extension UITestSupport {
         case lost
         case won
         case hit
+        case skill
         case off
     }
 
@@ -235,7 +237,17 @@ extension UITestSupport {
     static var towerScene: TowerScene? {
         #if DEBUG
             guard isUITest else { return nil }
-            return towerArgument.flatMap(TowerScene.init(rawValue:))
+            return argument(after: "-rencanTower").flatMap(TowerScene.init(rawValue:))
+        #else
+            return nil
+        #endif
+    }
+
+    /// 要停在哪一招打中的那一格；沒帶是 nil。
+    static var towerSkill: MoveGroup? {
+        #if DEBUG
+            guard towerScene == .skill else { return nil }
+            return argument(after: "-rencanTowerSkill").flatMap(MoveGroup.init(rawValue:))
         #else
             return nil
         #endif
@@ -276,9 +288,9 @@ extension UITestSupport {
         /// 打不過的那幾張，停在打得贏的最後一層再往上幾層，剩的血才看得出來。
         private static let towerSeedExtraFloors = 3
 
-        private static var towerArgument: String? {
+        private static func argument(after name: String) -> String? {
             let arguments = ProcessInfo.processInfo.arguments
-            guard let index = arguments.firstIndex(of: "-rencanTower") else { return nil }
+            guard let index = arguments.firstIndex(of: name) else { return nil }
             return arguments.indices.contains(index + 1) ? arguments[index + 1] : nil
         }
 
@@ -296,7 +308,8 @@ extension UITestSupport {
             let index = isBeatable ? max(0, blocked - 1) : min(last, blocked + towerSeedExtraFloors)
             progress.zone = index / TowerTables.floorsPerZone
             progress.floor = index % TowerTables.floorsPerZone
-            progress.killsInFloor = scene == .away || scene == .hit ? 0 : TowerTables.killsPerFloor
+            let isAtBoss = [.boss, .lost, .won].contains(scene)
+            progress.killsInFloor = isAtBoss ? TowerTables.killsPerFloor : 0
             let away = scene == .away ? towerSeedAwaySeconds : 0
             progress.lastSettledAt = Date().timeIntervalSince1970 - away
             return progress

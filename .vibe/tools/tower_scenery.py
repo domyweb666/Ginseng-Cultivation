@@ -1,4 +1,4 @@
-# 妖怪廚房六區的戰場背景與四招特效的形狀（2026-12-22）。沒有正式圖之前用這份畫的頂著。
+# 妖怪廚房六區的戰場背景的形狀（2026-12-22）。沒有正式圖之前用這份畫的頂著。
 # 跑法：python .vibe/tools/tower_scenery.py，寫出 ios/Rencan/Resources/TowerScenery.json。
 # 座標照介面稿：寬 390，地板線在 y=560；路徑只用 M L H V C Q Z 的絕對座標，app 的 TowerPath 只認這幾個。
 # 顏色寫顏色集的名字，色碼在 .vibe/tools/domy_colors.mjs。
@@ -64,17 +64,6 @@ S.append([('glow',.35,ell(195,330,230,210)),('beam',1,"M-200 -600H590V560H470V38
  ('glow',.8,rect(22,496,36,36)+rect(340,494,38,38)),('beam',1,rect(-8,442,96,10)+rect(308,433,104,10)),
  ('prop',1,jar(40,442,1.35)+jar(360,433,1.4)),('floorLine',1,rect(10,380,60,8)+rect(329,369,62,8))])
 
-# 四招的特效，各自的框：地刺 300x70、手掌 110x120、弧線 160x160（只描線）、星星 60x60；靈石 24x24
-rr = lambda x, y, w, h, r: (
-    f"M{x} {y+r}C{x} {y} {x+w} {y} {x+w} {y+r}V{y+h-r}C{x+w} {y+h} {x} {y+h} {x} {y+h-r}Z")
-EFFECTS = {
-    "spike": "M0 70L26 20L50 54L84 2L114 52L150 8L184 52L216 2L248 54L274 20L300 70Z",
-    "palm": rr(22, 20, 18, 60, 9) + rr(40, 6, 18, 70, 9) + rr(58, 4, 18, 70, 9) + rr(76, 14, 18, 64, 9)
-    + "M22 58H94V78C94 104 80 116 58 116C40 116 30 106 20 90L4 68C-2 58 10 48 18 58L26 68Z",
-    "wave": "M20 130C50 20 120 20 140 60",
-    "star": "M30 2L38 19L57 16L46 31L57 46L38 43L30 58L22 43L3 46L14 31L3 16L22 19Z",
-    "stone": "M12 0L24 12L12 24L0 12Z",
-}
 FLOOR = ["M195 560V850", "M110 560L20 850", "M280 560L370 850", "M30 560L-150 850", "M360 560L540 850",
     "M-200 604H590", "M-200 676H590"]
 SHARED = {"outline": "TowerOutline", "glow": "TowerGlow", "fire": "TowerFire", "steam": "TowerSteam"}
@@ -91,6 +80,6 @@ zones = [
 root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 target = os.path.join(root, "ios", "Rencan", "Resources", "TowerScenery.json")
 with io.open(target, "w", encoding="utf-8", newline="\n") as handle:
-    json.dump({"floorLines": "".join(FLOOR), "zones": zones, "effects": EFFECTS}, handle, indent=1)
+    json.dump({"floorLines": "".join(FLOOR), "zones": zones}, handle, indent=1)
     handle.write("\n")
 print("寫好", len(zones), "區")

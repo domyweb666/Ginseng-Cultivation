@@ -6,8 +6,6 @@ import RencanCore
 private enum Metrics {
     static let numberSeconds: Double = 0.72
     static let bigNumberSeconds: Double = 0.95
-    /// 還沒有逐格圖的那一招，用程式畫的形狀頂著多久
-    static let skillSeconds: Double = 0.5
     static let stoneSeconds: Double = 1.2
     static let strikeWeight: Double = 0.7
     static let skillWeight: Double = 1.6
@@ -65,7 +63,7 @@ final class TowerStage {
     private(set) var swungAt: Double?
     /// 目前境界的逐格圖；沒有圖就是 nil，用靜態圖。
     private(set) var clips: TowerHeroClips?
-    /// 四招的逐格圖；還沒有圖的那一招不在裡面。
+    /// 招式的逐格圖；讀不到圖的不在裡面。
     private(set) var skillSheets: [MoveGroup: TowerSheet] = [:]
     /// UI 測試把畫面停在這一刻（打中的那一格）；平常是 nil。
     private(set) var frozenAt: Double?
@@ -135,7 +133,7 @@ final class TowerStage {
         refreshForce()
     }
 
-    /// 讀目前境界那一套與四招的圖。讀到一半離開或換了境界，就不留。
+    /// 讀目前境界那一套與招式的圖。讀到一半離開或換了境界，就不留。
     func loadArt() async {
         let realmIndex = digest.realm?.standing.realmIndex ?? RencanPortrait.firstRealm
         let latest = await TowerHeroClips.load(realmIndex: realmIndex, swing: swing)
@@ -296,7 +294,7 @@ final class TowerStage {
             return
         }
         moments.reactedAt = time
-        moments.reaction = TowerSkillArt.entry(group).reaction
+        moments.reaction = TowerSkillArt.table[group]?.reaction
     }
 
     private func react(at time: Double, weight: Double) {
@@ -320,8 +318,7 @@ final class TowerStage {
         switch kind {
         case .number(_, let isSkill):
             return isSkill ? Metrics.bigNumberSeconds : Metrics.numberSeconds
-        case .skill(let group):
-            guard skillSheets[group] != nil else { return Metrics.skillSeconds }
+        case .skill:
             return TowerSkillArt.timing.seconds
         case .stones:
             return Metrics.stoneSeconds
@@ -349,11 +346,24 @@ final class TowerStage {
                     if case .won = card { return }
                 case .lost:
                     if case .lost = card { return }
-                case .away, .hit, .off:
+                case .away, .hit, .skill, .off:
                     return
                 }
                 advance()
             }
+        }
+
+        /// 放一招，畫面停在打中那一格的後半（妖怪的反應已經到位）。圖要先讀好。
+        func freezeAtSkill(_ group: MoveGroup) {
+            isStill = false
+            card = nil
+            let start = now
+            let damage = force.skillDamage(group, against: battle.target.weakness)
+            moments = TowerMoments()
+            play([.skill(group, damage: damage)], at: start)
+            let timing = TowerSkillArt.timing
+            let hitFrame = Double(timing.frameMilliseconds[timing.hitFrame]) / 1000
+            frozenAt = start + timing.hitSeconds + hitFrame * 0.9
         }
 
         /// 一拍一拍走到第一劍砍中，畫面停在砍到的那一格的中間。
