@@ -3,7 +3,7 @@ import Observation
 import RencanCore
 import SwiftUI
 
-/// 爬塔的存檔出了什麼事。入口卡照實寫出來，不默默當作沒事。
+/// 妖怪廚房的存檔出了什麼事。入口卡照實寫出來，不默默當作沒事。
 enum TowerStorageIssue: Equatable {
     /// 存下來的進度讀不出來。壞的那一份先不動，等使用者自己點了才換掉。
     case unreadable
@@ -11,26 +11,28 @@ enum TowerStorageIssue: Equatable {
     case unwritable
 }
 
-/// 妖怪廚房（放置爬塔，2026-12-20）這邊 app 自己要記的事：爬塔進度、帶哪四招、還沒看的閉關成果。
-/// 怎麼打、打多快、換不換得到擺設都是 RencanCore 算的（TowerEngine、TowerReporter），這裡只負責
-/// 把結果存起來。入口卡、爬塔主畫面、配招式、洞府、閉關歸來看同一份，所以是從 environment 注入的服務。
-/// 只在 UserDefaults 存三份 JSON，不動 SwiftData 模型，資料庫不用遷移。
-/// 攻擊只來自修為（TowerPower 從 Digest 算），這裡沒有任何一條路會改到修煉紀錄。
+/// 妖怪廚房（放置打怪，2026-12-22 改版）這邊 app 自己要記的事：打到哪、還沒看的離線成果。
+/// 怎麼打、打多快、換不換得到擺設都是 RencanCore 算的（TowerEngine、TowerBattle、TowerReporter），
+/// 這裡只負責把結果存起來。入口卡、戰場、洞府看同一份，所以是從 environment 注入的服務。
+/// 只在 UserDefaults 存兩份 JSON，不動 SwiftData 模型，資料庫不用遷移。
+/// 戰力只來自修為（TowerPower 從 Digest 算），這裡沒有任何一條路會改到修煉紀錄。
 @MainActor
 @Observable
 final class TowerCenter {
     private(set) var progress: TowerProgress
-    private(set) var loadout: TowerLoadout
-    /// 上次看過「閉關歸來」之後累積的成果。
+    /// 上次看過「你回來了」之後累積的成果。
     private(set) var pendingRun: TowerRun
     private(set) var issue: TowerStorageIssue?
+    /// 戰場正開著：進度由戰場一拍一拍打（TowerStage），這裡先不結算，免得同一段時間算兩次。
+    private(set) var isWatching = false
     /// nil 是只記在記憶體（跟 AchievementCenter 一樣）。
     private let defaults: UserDefaults?
 
     /// 遊戲層開關存在 UserDefaults 的哪個鍵（設定頁「一般」區的「妖怪廚房」，預設開）。
     static let enabledKey = "tower.enabled"
     static let progressKey = "tower.progress"
-    static let loadoutKey = "tower.loadout"
+    /// 2026-12-20 那版存「帶哪四招」的鍵。現在自動帶等級最高的，不再讀寫，只在清除資料時一起刪。
+    private static let oldLoadoutKey = "tower.loadout"
     static let pendingRunKey = "tower.pendingRun"
 
     init(defaults: UserDefaults?) {
@@ -43,28 +45,43 @@ final class TowerCenter {
             isBroken = true
         }
         progress = stored.progress
-        loadout = stored.loadout
         pendingRun = stored.pendingRun
         issue = isBroken ? .unreadable : nil
     }
 
-    /// 有一段夠久的閉關成果還沒看。
+    /// 有一段夠久的離線成果還沒看。
     var hasReturnReport: Bool {
         !pendingRun.isEmpty && pendingRun.awaySeconds >= TowerTables.returnReportMinimumSeconds
     }
 
-    /// 把上次結算到現在這段時間打完。isWatching 是爬塔主畫面開著、使用者正看著打：
-    /// 這種成果不算進「閉關歸來」，不然盯著看半小時，下次打開會跳一張自己剛看過的報告。
-    func settle(digest: Digest, now: Date, isWatching: Bool = false) {
-        let power = TowerPower(digest: digest, loadout: loadout)
+    /// 把上次結算到現在這段時間打完。戰場開著的時候什麼都不做。
+    func settle(digest: Digest, now: Date) {
+        guard !isWatching else { return }
         let settlement = TowerEngine.settle(
-            progress, power: power, now: now.timeIntervalSince1970
+            progress, power: TowerPower(digest: digest), now: now.timeIntervalSince1970
         )
         progress = settlement.progress
-        if !isWatching {
-            pendingRun = pendingRun.merged(with: settlement.run)
-        }
+        pendingRun = pendingRun.merged(with: settlement.run)
         save(isUserAction: false)
+    }
+
+    /// 戰場打開：先把離開的時間打完，之後換戰場自己一拍一拍打。
+    func beginWatching(digest: Digest, now: Date) {
+        settle(digest: digest, now: now)
+        isWatching = true
+    }
+
+    /// 戰場把打到哪交回來存（離開、進背景、升招式、關主戰結束）。
+    func keep(_ latest: TowerProgress, now: Date) {
+        progress = latest
+        progress.lastSettledAt = now.timeIntervalSince1970
+        save(isUserAction: false)
+    }
+
+    /// 戰場收起來或進背景：存最後一次，之後的時間照離線算。
+    func endWatching(_ latest: TowerProgress, now: Date) {
+        keep(latest, now: now)
+        isWatching = false
     }
 
     /// 遊戲層關掉的那段時間不算：重新打開時從現在起算。
@@ -73,15 +90,9 @@ final class TowerCenter {
         save(isUserAction: false)
     }
 
-    /// 「閉關歸來」看過了。
+    /// 「你回來了」看過了。
     func collectReturn() {
         pendingRun = TowerRun()
-        save(isUserAction: true)
-    }
-
-    /// 這一排改帶這一招。
-    func choose(move: Move) {
-        loadout.choose(move)
         save(isUserAction: true)
     }
 
@@ -98,11 +109,10 @@ final class TowerCenter {
     /// 清除所有資料時一起清；進度讀不出來、使用者點了重新開始時也走這裡。
     func reset() {
         progress = TowerProgress()
-        loadout = TowerLoadout()
         pendingRun = TowerRun()
         issue = nil
         defaults?.removeObject(forKey: Self.progressKey)
-        defaults?.removeObject(forKey: Self.loadoutKey)
+        defaults?.removeObject(forKey: Self.oldLoadoutKey)
         defaults?.removeObject(forKey: Self.pendingRunKey)
     }
 
@@ -116,10 +126,8 @@ final class TowerCenter {
         do {
             let encoder = JSONEncoder()
             let progressData = try encoder.encode(progress)
-            let loadoutData = try encoder.encode(loadout)
             let pendingData = try encoder.encode(pendingRun)
             defaults.set(progressData, forKey: Self.progressKey)
-            defaults.set(loadoutData, forKey: Self.loadoutKey)
             defaults.set(pendingData, forKey: Self.pendingRunKey)
             issue = nil
         } catch {
@@ -128,11 +136,10 @@ final class TowerCenter {
     }
 }
 
-/// 存在 UserDefaults 的那三份。沒存過就是全新的；有存但解不開會丟錯，由 TowerCenter 記成讀不出來。
+/// 存在 UserDefaults 的那兩份。沒存過就是全新的；有存但解不開會丟錯，由 TowerCenter 記成讀不出來。
 @MainActor
 private struct TowerStored {
     var progress = TowerProgress()
-    var loadout = TowerLoadout()
     var pendingRun = TowerRun()
 
     init() {}
@@ -142,9 +149,6 @@ private struct TowerStored {
         let decoder = JSONDecoder()
         if let data = defaults.data(forKey: TowerCenter.progressKey) {
             progress = try decoder.decode(TowerProgress.self, from: data)
-        }
-        if let data = defaults.data(forKey: TowerCenter.loadoutKey) {
-            loadout = try decoder.decode(TowerLoadout.self, from: data)
         }
         if let data = defaults.data(forKey: TowerCenter.pendingRunKey) {
             pendingRun = try decoder.decode(TowerRun.self, from: data)
@@ -160,7 +164,7 @@ private struct TowerSettleTrigger: Equatable {
 }
 
 /// 掛在四頁那一層：遊戲層開著、app 在前景才結算；關著就完全不動。
-/// 只是把時間算掉、把進度存起來，不跳任何畫面（閉關歸來等使用者自己點開爬塔才出）。
+/// 只是把時間算掉、把進度存起來，不跳任何畫面（「你回來了」等使用者自己點開戰場才出）。戰場開著時不結算。
 struct TowerSettling: ViewModifier {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(StoreService.self) private var store

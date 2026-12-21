@@ -12,9 +12,9 @@ private enum Metrics {
     static let disabledOpacity: Double = 0.5
 }
 
-/// 洞府（疊在爬塔主畫面上，2026-12-20）：十件擺設兩欄排，用靈石換。
+/// 洞府（疊在戰場上，2026-12-20）：十件擺設兩欄排，用靈石換。
 /// 點一件還沒換的，底下出一顆「用 N 顆靈石換」；靈石不夠那顆按不下去，寫還差幾顆。
-/// 擺設只是擺著看，不影響戰力；換不換得到、還差幾顆是 RencanCore 判的（TowerReporter.buy）。
+/// 擺設只是擺著看，不影響傷害；換不換得到、還差幾顆是 RencanCore 判的（TowerReporter.buy）。
 /// 這一頁只有價格與那一顆鈕，沒有任何催人換的字。
 struct TowerShopView: View {
     @Environment(TowerCenter.self) private var towers

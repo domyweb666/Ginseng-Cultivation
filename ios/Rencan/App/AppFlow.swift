@@ -24,8 +24,6 @@ final class AppFlow {
         /// 2026-12-15 早上成就曾經自己一頁，同一天多米改成分頁列那格換週報、成就回到設定頁的入口卡。
         case achievements
         case achievement(String)
-        /// 妖怪廚房的爬塔主畫面（2026-12-20 加，從境界頁的入口卡打開）
-        case tower
 
         var id: String {
             switch self {
@@ -43,14 +41,16 @@ final class AppFlow {
                 return "achievements"
             case .achievement(let code):
                 return "achievement-" + code
-            case .tower:
-                return "tower"
             }
         }
     }
 
     var page: RencanPage = .realm
     var sheet: Sheet?
+    /// 妖怪廚房的戰場開著（全螢幕，從境界頁的入口卡打開）。
+    var isTowerOpen = false
+    /// 在戰場上按了「記修煉」：戰場收完再開記一筆的表單，兩個不能同時疊。
+    private var wantsLogAfterTower = false
     var toast: Toast?
     var celebration: Celebration?
     var undo: LiftSnapshot?
@@ -61,6 +61,18 @@ final class AppFlow {
     static let celebrationSeconds: Double = 4.5
     /// 刪除後可以復原的秒數。
     static let undoSeconds: Double = 5
+
+    func openLogAfterTower() {
+        wantsLogAfterTower = true
+        isTowerOpen = false
+    }
+
+    /// 戰場收完了。
+    func towerDidClose() {
+        guard wantsLogAfterTower else { return }
+        wantsLogAfterTower = false
+        sheet = .liftForm
+    }
 
     func showToast(_ text: String) {
         toast = Toast(text: text)

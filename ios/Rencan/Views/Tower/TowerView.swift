@@ -1,227 +1,262 @@
 import RencanCore
 import SwiftUI
 
-/// 這一頁自己的版面常數。
+/// 戰場整頁的版面常數。
 private enum Metrics {
-    /// 開著的時候幾秒結算一次，血條才會動
-    static let tickSeconds: Double = 1
-    /// 等這張表單升上來，再疊「閉關歸來」
-    static let returnDelaySeconds: Double = 0.6
-    /// 靈石那一列的左右內距（跟境界頁來源列、設定頁的卡同一個數字）
-    static let rowInset: CGFloat = 16
+    static let listSeconds: Double = 0.32
+    static let cardSeconds: Double = 0.25
+    static let signSeconds: Double = 0.3
+    static let signEdge: CGFloat = 4
+    static let signCorner: CGFloat = 12
+    /// 木牌離上面那一塊多遠
+    static let signGap: CGFloat = 20
+    /// 上面的資訊離安全區多遠
+    static let topGap: CGFloat = 4
+    static let space = "tower"
 }
 
-/// 爬塔主畫面上再疊一層的三張表單。
-private enum TowerPanel: String, Identifiable {
-    case lineup
-    case shop
-    case returned
-
-    var id: String { rawValue }
-}
-
-/// 爬塔主畫面（彈出表單，2026-12-20，照畫板 V2RencanTower 的資訊排法）：第幾區與現在的境界、
-/// 十格進度加一個鎖、戰鬥場景、攻擊與同門助戰、現在在做什麼（清層、打關主、卡在關主前還差多少）、
-/// 靈石與洞府入口，底下兩顆鈕：配招式、記修煉。
-/// 開著的時候每秒結算一次；打多快、還差多少都是 RencanCore 算的（TowerReporter），這裡只排版。
-/// 有還沒看的閉關成果，打開時先疊「閉關歸來」。這一頁不震動。
+/// 妖怪廚房（全螢幕，2026-12-22 改成放置打怪，照介面稿 A 版）：妖怪站正中間，戰力自動變成每秒傷害，
+/// 不按也會打。開著的時候照拍子打（TowerStage），離開、進背景、打開洞府就停，那段時間回來一次算完。
 struct TowerView: View {
-    @Environment(AppFlow.self) private var flow
     @Environment(TowerCenter.self) private var towers
     let digest: Digest
-    @State private var panel: TowerPanel?
-    /// 正在看的那一份閉關成果；收下或滑掉就清掉。
-    @State private var shownRun: TowerRun?
-    @State private var tick = 0
+    @State private var stage: TowerStage?
 
     var body: some View {
-        let power = TowerPower(digest: digest, loadout: towers.loadout)
-        let scene = TowerReporter.scene(towers.progress, power: power)
-        VStack(spacing: 0) {
-            SheetHeader(title: TowerText.title, dismissLabel: TowerText.close)
-            ScrollView {
-                VStack(alignment: .leading, spacing: RencanLayout.groupSpacing) {
-                    zoneHeader(scene)
-                    floorBar(scene)
-                    TowerSceneView(
-                        scene: scene, realmIndex: realmIndex, tick: tick,
-                        ownedDecor: towers.progress.ownedDecor
-                    )
-                    stats(power)
-                    statusCard(scene, power: power)
-                    shopRow
-                    Text(TowerText.footnote)
-                        .font(RencanType.footnote)
-                        .foregroundStyle(Color.rencan.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(.horizontal, RencanLayout.screenMargin)
-                .padding(.bottom, RencanLayout.sectionSpacing)
-            }
-            buttons
-        }
-        .background(Color.rencan.canvas.ignoresSafeArea())
-        .presentationDetents([.large])
-        .sheet(item: $panel, onDismiss: panelClosed) { panel in
-            panelContent(panel)
-                .presentationDragIndicator(.visible)
-        }
-        .task {
-            await runClock()
-        }
-    }
-
-    private var realmIndex: Int? {
-        digest.realm?.standing.realmIndex
-    }
-
-    /// 打開先把離開的這段時間算完；有夠久的閉關成果就疊「閉關歸來」。之後每秒結算一次。
-    /// 跑自動測試時不跳秒：畫面一直在變，XCUITest 每個動作前等 app 閒下來會等很久，截圖也每次不一樣。
-    private func runClock() async {
-        towers.settle(digest: digest, now: Date())
-        if towers.hasReturnReport, await Task.pause(seconds: Metrics.returnDelaySeconds) {
-            shownRun = towers.pendingRun
-            panel = .returned
-        }
-        guard !UITestSupport.isUITest else { return }
-        while await Task.pause(seconds: Metrics.tickSeconds) {
-            towers.settle(digest: digest, now: Date(), isWatching: true)
-            tick += 1
-        }
-    }
-
-    /// 疊上去的表單收掉了。「閉關歸來」不管是按收下還是往下滑掉，都算看過。
-    private func panelClosed() {
-        guard shownRun != nil else { return }
-        shownRun = nil
-        towers.collectReturn()
-    }
-
-    @ViewBuilder
-    private func panelContent(_ panel: TowerPanel) -> some View {
-        switch panel {
-        case .lineup:
-            TowerLineupView(digest: digest)
-        case .shop:
-            TowerShopView()
-        case .returned:
-            TowerReturnView(digest: digest, run: shownRun ?? towers.pendingRun)
-        }
-    }
-
-    /// 「第 3 區・砧板台」，右邊是現在的境界。
-    private func zoneHeader(_ scene: TowerScene) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: RencanLayout.groupSpacing) {
-            Text(TowerText.zoneTitle(scene.zone))
-                .font(RencanType.realmHeader)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("tower-zone")
-            Spacer(minLength: 0)
-            if let realm = digest.realm {
-                Text(realm.standing.label)
-                    .font(RencanType.subheadline)
-                    .foregroundStyle(Color.rencan.textSecondary)
+        ZStack {
+            Color.rencan.towerPlate.ignoresSafeArea()
+            if let stage {
+                TowerScreen(stage: stage, digest: digest)
             }
         }
-    }
-
-    /// 這一區十層清了幾層，最右邊的鎖是關主（六區都打完才開）。
-    private func floorBar(_ scene: TowerScene) -> some View {
-        HStack(spacing: RencanLayout.itemSpacing) {
-            SegmentBar(
-                total: TowerTables.floorsPerZone, filled: scene.clearedFloors,
-                fillColor: Color.rencan.strong
-            )
-            Image(systemName: scene.phase == .finished ? "lock.open.fill" : "lock.fill")
-                .font(RencanType.footnote)
-                .foregroundStyle(Color.rencan.textSecondary)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(TowerText.floorsSpoken(scene))
-    }
-
-    private func stats(_ power: TowerPower) -> some View {
-        StatPanel {
-            StatCell(
-                value: TowerText.number(power.attack), unit: "", caption: TowerText.attackCaption
-            )
-            StatCell(value: digest.sect.title, unit: "", caption: TowerText.sectCaption)
-        }
-    }
-
-    /// 現在在做什麼：清層還要多久、關主戰、卡在關主前還差多少、六區都打完了。
-    private func statusCard(_ scene: TowerScene, power: TowerPower) -> some View {
-        let hint = TowerReporter.gateHint(towers.progress, digest: digest)
-        let floorSeconds = TowerReporter.floorSecondsLeft(towers.progress, power: power)
-        return VStack(alignment: .leading, spacing: RencanLayout.itemSpacing) {
-            Text(TowerText.statusTitle(scene, hint: hint))
-                .font(RencanType.headline)
-            Text(TowerText.statusBody(scene, hint: hint, floorSeconds: floorSeconds))
-                .font(RencanType.subheadline)
-                .foregroundStyle(Color.rencan.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .rencanCard()
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("tower-status")
-    }
-
-    /// 靈石有幾顆，點了進洞府。
-    private var shopRow: some View {
-        Button {
-            panel = .shop
-        } label: {
-            HStack(spacing: RencanLayout.groupSpacing) {
-                Image(systemName: "sparkles")
-                    .foregroundStyle(Color.rencan.accent)
-                    .accessibilityHidden(true)
-                Text(TowerText.stones(towers.progress.stones))
-                    .font(RencanType.body)
-                Spacer(minLength: RencanLayout.itemSpacing)
-                Text(TowerText.shopTitle)
-                    .font(RencanType.callout)
-                    .foregroundStyle(Color.rencan.strong)
-                Image(systemName: "chevron.right")
-                    .font(RencanType.footnote.weight(.semibold))
-                    .foregroundStyle(Color.rencan.textSecondary)
-                    .accessibilityHidden(true)
+        .statusBarHidden()
+        .onAppear {
+            if stage == nil {
+                stage = TowerStage(digest: digest, towers: towers)
             }
-            .padding(.horizontal, Metrics.rowInset)
-            .frame(minHeight: RencanLayout.rowHeight)
-            .background(
-                Color.rencan.surface,
-                in: RoundedRectangle(cornerRadius: RencanLayout.cardCornerRadius)
-            )
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("tower-shop-row")
-    }
-
-    /// 底下兩顆：配招式（次要）、記修煉（主要，收掉這張表單換成記一筆）。
-    private var buttons: some View {
-        HStack(spacing: RencanLayout.groupSpacing) {
-            Button {
-                panel = .lineup
-            } label: {
-                Text(TowerText.lineupButton)
-                    .frame(minHeight: RencanLayout.buttonHeight)
-            }
-            .buttonStyle(RencanSecondaryButtonStyle())
-            .accessibilityIdentifier("tower-lineup-button")
-            Button(TowerText.logButton) {
-                flow.sheet = .liftForm
-            }
-            .buttonStyle(RencanPrimaryButtonStyle())
-            .accessibilityIdentifier("tower-log-button")
-        }
-        .padding(.horizontal, RencanLayout.screenMargin)
-        .padding(.vertical, RencanLayout.groupSpacing)
     }
 }
 
-/// 疊在爬塔主畫面上的表單（配招式、洞府）最上面那一列：左邊「關閉」、中間標題。
-/// 跟 SheetHeader 同一個長相，但只收掉自己這一層，不動 flow.sheet（動了會連爬塔主畫面一起關掉）。
+private struct TowerScreen: View {
+    @Environment(AppFlow.self) private var flow
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverOn
+    let stage: TowerStage
+    let digest: Digest
+    @State private var arena = CGRect.zero
+    @State private var isListOpen = false
+    @State private var isShopOpen = false
+    @State private var isLowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+
+    var body: some View {
+        GeometryReader { proxy in
+            let insets = proxy.safeAreaInsets
+            let height = proxy.size.height + insets.top + insets.bottom
+            layers(size: CGSize(width: proxy.size.width, height: height), insets: insets)
+                .ignoresSafeArea()
+        }
+        .modifier(TowerTestFrame())
+        .sheet(isPresented: $isShopOpen) {
+            TowerShopView()
+                .presentationDragIndicator(.visible)
+        }
+        .task(id: isFighting) { await fight() }
+        .task(id: digest.realm?.standing.realmIndex) { await stage.loadHero() }
+        .task(id: stage.card) {
+            // 開著旁白或跑自動測試時不自己收，讀到一半不會不見
+            guard !isVoiceOverOn, !UITestSupport.isUITest else { return }
+            await stage.closeWonCardLater()
+        }
+        .onChange(of: digest) { _, latest in stage.update(digest: latest) }
+        .onChange(of: scenePhase) { _, _ in
+            isLowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+        }
+        .onDisappear { stage.suspend() }
+    }
+
+    /// 現在有沒有在打：app 在前景、沒打開洞府。
+    private var isFighting: Bool { scenePhase == .active && !isShopOpen }
+
+    /// 畫面要不要動。停的條件跟境界碑的立繪一樣：減少動態、低耗電、不在前景、自動測試。
+    private var isPlaying: Bool {
+        isFighting && !reduceMotion && !isLowPower && !UITestSupport.isUITest
+    }
+
+    private func fight() async {
+        guard isFighting else {
+            stage.suspend()
+            return
+        }
+        stage.isStill = !isPlaying
+        stage.resume()
+        #if DEBUG
+            if let scene = UITestSupport.towerScene {
+                stage.jump(to: scene)
+            }
+        #endif
+        // 自動測試不走時間：畫面一直在變，XCUITest 每個動作前等 app 閒下來會等不到。
+        guard !UITestSupport.isUITest else { return }
+        await stage.run()
+    }
+
+    private func layers(size: CGSize, insets: EdgeInsets) -> some View {
+        let places = TowerPlaces(arena: arena, size: size)
+        return ZStack(alignment: .top) {
+            if arena.height > 0 {
+                Group {
+                    TowerBackdrop(
+                        zone: stage.battle.progress.zone, floorY: places.floorY, size: size
+                    )
+                    TowerField(stage: stage, places: places, isPlaying: isPlaying)
+                }
+                .animation(listAnimation, value: isListOpen)
+            }
+            VStack(spacing: 0) {
+                TowerHud(
+                    battle: stage.battle, onBack: { flow.isTowerOpen = false },
+                    onShop: { isShopOpen = true }
+                )
+                .padding(.top, insets.top + Metrics.topGap)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                arenaSpace(places)
+                bottom(size: size, insets: insets)
+            }
+            if let card = stage.card {
+                TowerCardOverlay(
+                    card: card, progress: stage.battle.progress, trainDays: digest.trainDays,
+                    onClose: { stage.closeCard() }, onLog: openLog
+                )
+                .padding(.top, insets.top)
+                .padding(.bottom, insets.bottom)
+                .transition(.opacity)
+            }
+        }
+        .animation(reduceMotion ? nil : .easeOut(duration: Metrics.cardSeconds), value: stage.card)
+        .frame(width: size.width, height: size.height)
+        .clipped()
+        .coordinateSpace(name: Metrics.space)
+    }
+
+    private var listAnimation: Animation? {
+        reduceMotion ? nil : .smooth(duration: Metrics.listSeconds)
+    }
+
+    // MARK: 中間那塊空地
+
+    /// 上面的資訊與下面的按鈕之間：量出來給戰場排位置，上面放點妖怪的範圍、木牌、再打一次關主。
+    private func arenaSpace(_ places: TowerPlaces) -> some View {
+        Color.clear
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .onGeometryChange(for: CGRect.self) { proxy in
+                proxy.frame(in: .named(Metrics.space))
+            } action: { frame in
+                arena = frame
+            }
+            .overlay(alignment: .top) {
+                Button {
+                    stage.tapMonster()
+                } label: {
+                    Color.clear.contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .frame(width: places.monsterSize, height: places.monsterSize)
+                .offset(y: places.floorY - places.monsterSize - arena.minY)
+                .accessibilityLabel(TowerText.targetSpoken(stage.battle.target))
+                .accessibilityValue(TowerText.healthSpoken(stage.battle))
+                .accessibilityHint(TowerText.tapHint)
+                .accessibilityIdentifier("tower-monster")
+            }
+            .overlay(alignment: .top) {
+                if stage.battle.isBossEntering {
+                    sign
+                }
+            }
+            .animation(
+                reduceMotion ? nil : .bouncy(duration: Metrics.signSeconds),
+                value: stage.battle.isBossEntering
+            )
+            .overlay(alignment: .bottomTrailing) {
+                if stage.battle.progress.hasLostToBoss, !stage.battle.target.isBoss {
+                    TowerRetryButton { stage.callBoss() }
+                        .padding(.trailing, RencanLayout.screenMargin)
+                        .padding(.bottom, RencanLayout.groupSpacing)
+                        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                }
+            }
+    }
+
+    /// 關主登場的木牌。
+    private var sign: some View {
+        let shape = RoundedRectangle(cornerRadius: Metrics.signCorner)
+        return VStack(spacing: 0) {
+            Text(TowerText.bossSign)
+                .font(RencanType.footnote.weight(.semibold))
+            Text(stage.battle.target.name)
+                .font(RencanType.realmHeader)
+        }
+        .foregroundStyle(Color.rencan.cardBase)
+        .padding(.horizontal, RencanLayout.sectionSpacing)
+        .padding(.vertical, RencanLayout.itemSpacing)
+        .background(Color.rencan.towerSign, in: shape)
+        .overlay(shape.strokeBorder(Color.rencan.towerSignEdge, lineWidth: Metrics.signEdge))
+        .padding(.top, Metrics.signGap)
+        .allowsHitTesting(false)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("tower-boss-sign")
+        .transition(.move(edge: .top).combined(with: .opacity))
+    }
+
+    // MARK: 下面那一塊
+
+    @ViewBuilder
+    private func bottom(size: CGSize, insets: EdgeInsets) -> some View {
+        let skills = TowerReporter.skills(stage.battle.progress, digest: digest)
+        if isListOpen {
+            TowerSkillList(
+                skills: skills, force: stage.force, screenHeight: size.height,
+                bottomInset: insets.bottom, onUpgrade: { stage.upgrade($0) }, onLog: openLog,
+                onClose: { setList(false) }
+            )
+            .transition(.move(edge: .bottom))
+        } else {
+            TowerControls(
+                battle: stage.battle, force: stage.force, skills: skills, isPlaying: isPlaying,
+                onList: { setList(true) }, onLog: openLog
+            )
+            .padding(.bottom, max(RencanLayout.groupSpacing, insets.bottom))
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            .transition(.opacity)
+        }
+    }
+
+    private func setList(_ isOpen: Bool) {
+        withAnimation(listAnimation) {
+            isListOpen = isOpen
+        }
+    }
+
+    /// 收掉戰場，收完再開記一筆（AppFlow.openLogAfterTower）。
+    private func openLog() {
+        stage.closeCard()
+        flow.openLogAfterTower()
+    }
+}
+
+/// UI 測試用：帶 -rencanTowerSmall 時把整頁框成 375×667，在大手機的模擬器上看小螢幕的排法。
+private struct TowerTestFrame: ViewModifier {
+    func body(content: Content) -> some View {
+        if let size = UITestSupport.towerFrame {
+            content.frame(width: size.width, height: size.height)
+        } else {
+            content
+        }
+    }
+}
+
+/// 疊在戰場上的表單（洞府）最上面那一列：左邊「關閉」、中間標題。
+/// 跟 SheetHeader 同一個長相，但只收掉自己這一層，不動 flow.sheet。
 struct TowerPanelHeader: View {
     @Environment(\.dismiss) private var dismiss
     let title: String

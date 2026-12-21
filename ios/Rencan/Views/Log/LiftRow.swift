@@ -56,7 +56,7 @@ enum LiftText {
         detail(move: move(of: record), kg: record.kg, reps: record.reps, sets: record.sets)
     }
 
-    /// 同一句，給手上只有數字的地方用（閉關歸來的最近修煉拿的是 Digest 裡的紀錄，2026-12-20）。
+    /// 同一句，給手上只有數字的地方用。
     static func detail(move found: Move?, kg weight: Double, reps: Int, sets count: Int) -> String {
         let sets = " × \(count) 組"
         if found?.unit == .reps { return "\(reps) 下" + sets }

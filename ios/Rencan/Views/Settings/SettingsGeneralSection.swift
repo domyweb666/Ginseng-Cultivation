@@ -20,7 +20,7 @@ enum SettingsSystemLink {
 
 /// 設定頁「一般」區（蔬菜家族共用規格，2026-11-19 照規格重排）：外觀、通知、觸覺回饋、產品更新。
 /// 產品更新（2026-12-20 加）：App Store 有新版本時要不要提示；關掉就不查、不連網。
-/// 妖怪廚房（2026-12-20 加）：遊戲層的開關，預設開；關掉後入口卡、爬塔、閉關歸來都不出現，也不結算。
+/// 妖怪廚房（2026-12-20 加）：遊戲層的開關，預設開；關掉後入口卡、戰場都不出現，也不結算。
 /// 通知原本在「權限」區，那一區拿掉了；點這列直接跳系統設定改。
 struct SettingsGeneralSection: View {
     @Environment(NotificationService.self) private var notifications

@@ -13,9 +13,9 @@ private enum Metrics {
 }
 
 /// 境界頁上妖怪廚房的入口卡（2026-12-20，放在來源列下面、兩格天數上面）：左邊眼前那隻妖怪的小圖，
-/// 中間「妖怪廚房」與一行現況（第幾區第幾層、關主前歷練、六區都打完了），有還沒看的閉關成果多一行，
-/// 點了開爬塔。現況是 TowerReporter.scene 算好的，這裡只排版。
-/// 遊戲層關掉時由境界頁決定不放這張卡。存檔讀不出來時照實寫，點了從第 1 區重新開始。
+/// 中間「妖怪廚房」與一行現況（打到哪一層、每秒打掉多少），有還沒看的離線成果多一行，
+/// 點了開戰場。
+/// 遊戲層關掉時由境界頁決定不放這張卡。存檔讀不出來時照實寫，點了從第一區重新開始。
 struct TowerEntryCard: View {
     @Environment(AppFlow.self) private var flow
     @Environment(TowerCenter.self) private var towers
@@ -26,7 +26,7 @@ struct TowerEntryCard: View {
             open()
         } label: {
             HStack(spacing: RencanLayout.groupSpacing) {
-                TowerArt(code: scene.targetCode, name: scene.targetName, size: Metrics.artSize)
+                TowerArt(code: monster.code, name: monster.name, size: Metrics.artSize)
                 lines
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right")
@@ -46,9 +46,11 @@ struct TowerEntryCard: View {
         .accessibilityIdentifier("realm-tower-card")
     }
 
-    private var scene: TowerScene {
-        let power = TowerPower(digest: digest, loadout: towers.loadout)
-        return TowerReporter.scene(towers.progress, power: power)
+    private var monster: TowerMonster { TowerEngine.monster(of: towers.progress) }
+
+    private var line: String {
+        let force = TowerForce(power: TowerPower(digest: digest), progress: towers.progress)
+        return TowerText.entryLine(towers.progress, force: force)
     }
 
     private var lines: some View {
@@ -59,7 +61,7 @@ struct TowerEntryCard: View {
                 note(TowerText.unreadable, color: Color.rencan.destructive)
                 note(TowerText.unreadableHint, color: Color.rencan.textSecondary)
             } else {
-                note(TowerText.entryLine(scene), color: Color.rencan.textSecondary)
+                note(line, color: Color.rencan.textSecondary)
                 if towers.hasReturnReport {
                     note(TowerText.entryReturn(towers.pendingRun), color: Color.rencan.strong)
                 }
@@ -77,11 +79,11 @@ struct TowerEntryCard: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// 進度讀不出來時，使用者點了才把壞的那一份換成全新的，再開爬塔。
+    /// 進度讀不出來時，使用者點了才把壞的那一份換成全新的，再開戰場。
     private func open() {
         if towers.issue == .unreadable {
             towers.reset()
         }
-        flow.sheet = .tower
+        flow.isTowerOpen = true
     }
 }

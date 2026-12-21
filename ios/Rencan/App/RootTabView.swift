@@ -225,6 +225,9 @@ struct PagesView: View {
             sheetContent(sheet)
                 .presentationDragIndicator(.visible)
         }
+        .fullScreenCover(isPresented: $flow.isTowerOpen, onDismiss: { flow.towerDidClose() }) {
+            TowerView(digest: digest)
+        }
         .overlay {
             if let celebration = flow.celebration {
                 CelebrationView(celebration: celebration)
@@ -350,8 +353,6 @@ struct PagesView: View {
             AchievementsView(digest: digest)
         case .achievement(let code):
             AchievementDetailView(code: code, digest: digest)
-        case .tower:
-            TowerView(digest: digest)
         }
     }
 }

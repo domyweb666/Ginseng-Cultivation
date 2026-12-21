@@ -11,6 +11,11 @@ on:
   push:
     branches: ["work/**"]
   workflow_dispatch:
+    inputs:
+      only:
+        description: "只跑哪一組 UI 測試，例如 RencanUITests/TowerUITests；空白是全部"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -109,6 +114,7 @@ jobs:
         working-directory: ios
         env:
           UDID: ${{ steps.sim.outputs.udid }}
+          ONLY: ${{ inputs.only }}
           # xcodebuild 會把 TEST_RUNNER_ 前綴拿掉再傳給測試程序
           TEST_RUNNER_RENCAN_SCREENSHOT_DIR: ${{ github.workspace }}/ios/screenshots
         run: |
@@ -123,6 +129,7 @@ jobs:
             ONLY_ACTIVE_ARCH=NO \
             CODE_SIGN_IDENTITY=- \
             CODE_SIGNING_REQUIRED=NO \
+            ${ONLY:+"-only-testing:$ONLY"} \
             2>&1 | tee build-uitest.log \
             | grep -E --line-buffered "error:|warning:|Test Case|Test Suite|Executed|TEST |BUILD |XCTAssert|failed" || true
           grep -q "TEST SUCCEEDED" build-uitest.log

@@ -297,3 +297,69 @@ extension RencanType {
         .custom(displayFontName, fixedSize: size)
     }
 }
+
+// MARK: 妖怪廚房戰場（2026-12-22 加在檔尾）
+
+extension RencanPalette {
+    // 戰場上自己的顏色，深淺色同一個值（.vibe/tools/domy_colors.mjs 的 fixed）。
+    /// 膠囊、血條底的深棕；背景頂上壓的那層也用它
+    var towerPlate: Color { Color("TowerPlate") }
+    /// 傷害數字、特效的描邊
+    var towerOutline: Color { Color("TowerOutline") }
+    var towerHealthTop: Color { Color("TowerHealthTop") }
+    var towerHealthBottom: Color { Color("TowerHealthBottom") }
+    /// 招式傷害的金色數字
+    var towerCrit: Color { Color("TowerCrit") }
+    var towerStoneLight: Color { Color("TowerStoneLight") }
+    var towerStoneDark: Color { Color("TowerStoneDark") }
+    /// 關主登場的木牌
+    var towerSign: Color { Color("TowerSign") }
+    var towerSignEdge: Color { Color("TowerSignEdge") }
+    /// 戰場上的白字
+    var towerInk: Color { Color("TowerSteam") }
+    var towerSkillLocked: Color { Color("TowerSkillLocked") }
+
+    /// 四招的底色。
+    func towerSkill(_ group: MoveGroup) -> Color {
+        switch group {
+        case .legs:
+            return Color("TowerSkillLegs")
+        case .push:
+            return Color("TowerSkillPush")
+        case .pull:
+            return Color("TowerSkillPull")
+        case .home:
+            return Color("TowerSkillHome")
+        }
+    }
+
+    /// 四招特效的主色：地刺、手掌、弧線、星星。
+    func towerEffect(_ group: MoveGroup) -> Color {
+        switch group {
+        case .legs:
+            return Color("TowerSpike")
+        case .push:
+            return Color("TowerPalm")
+        case .pull:
+            return Color("TowerWave")
+        case .home:
+            return Color("TowerStar")
+        }
+    }
+
+    /// 某一區背景的某個色調：WallTop、WallBottom、Beam、Prop、PropDark、FloorTop、FloorBottom、FloorLine。
+    func towerZone(_ zone: Int, _ tone: String) -> Color {
+        Color("TowerZone" + String(zone + 1) + tone)
+    }
+}
+
+extension RencanType {
+    /// 戰場頂上的「灶台 3 層」
+    static var towerPlace: Font { display(20, relativeTo: .title3) }
+    /// 招式圓鈕上的一個字。圓鈕是固定大小，字不跟著放大。
+    static func towerGlyph(_ size: CGFloat) -> Font { .custom(displayFontName, fixedSize: size) }
+    /// 跳出來的傷害數字，固定大小
+    static func towerDamage(_ size: CGFloat) -> Font { .system(size: size, weight: .black) }
+    /// 「每秒打掉 1,240」的大數字
+    static let towerPerSecond = Font.system(.largeTitle).weight(.heavy).monospacedDigit()
+}

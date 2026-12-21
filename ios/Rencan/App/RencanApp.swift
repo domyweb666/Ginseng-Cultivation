@@ -42,7 +42,7 @@ struct RencanApp: App {
     )
     /// 更新提示：App Store 有新版本的提示、更新後第一次打開的「新功能」（App/UpdateNoticeSetup.swift）
     @State private var updateNotice = UpdateNoticeSetup.makeCenter()
-    /// 妖怪廚房的爬塔進度（Services/TowerCenter.swift）。UI 測試用另一份存檔，每次開 app 先清空。
+    /// 妖怪廚房的進度（Services/TowerCenter.swift）。UI 測試用另一份存檔，每次開 app 先清空。
     @State private var towers: TowerCenter
 
     init() {
