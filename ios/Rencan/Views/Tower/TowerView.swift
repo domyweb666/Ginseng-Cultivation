@@ -251,7 +251,8 @@ private struct TowerScreen: View {
             .transition(.move(edge: .bottom))
         } else {
             TowerControls(
-                battle: stage.battle, force: stage.force, skills: skills, isPlaying: isPlaying && !isCalm,
+                battle: stage.battle, force: stage.force, skills: skills,
+                isPlaying: isPlaying && !isCalm,
                 onList: { setList(true) }, onLog: openLog
             )
             .padding(.bottom, max(RencanLayout.groupSpacing, insets.bottom))
