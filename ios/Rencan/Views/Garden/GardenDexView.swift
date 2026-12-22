@@ -130,7 +130,7 @@ struct GardenDexView: View {
     }
 
     private func cell(_ row: GardenDexRow) -> some View {
-        let isFound = row.count > 0
+        let isFound = row.count >= 1
         return VStack(spacing: RencanLayout.itemSpacing) {
             GardenCreature(art: art, sprout: sample(row.kind), width: Metrics.artWidth)
                 .brightness(isFound ? 0 : -1)

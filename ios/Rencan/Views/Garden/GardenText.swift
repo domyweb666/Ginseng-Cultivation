@@ -119,7 +119,7 @@ enum GardenText {
 
     /// 「大腿蔘，拔過 2 隻」
     static func kindSpoken(_ row: GardenDexRow, soil: GardenSoil) -> String {
-        guard row.count > 0 else { return notFound }
+        guard row.count >= 1 else { return notFound }
         return kindName(row.kind, soil: soil) + "，拔過 \(row.count) 隻"
     }
 

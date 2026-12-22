@@ -31,7 +31,7 @@ struct TowerControls: View {
     let onSleep: () -> Void
     let onLog: () -> Void
 
-    private var hasCharge: Bool { slots.contains { $0.count > 0 } }
+    private var hasCharge: Bool { slots.contains { $0.count >= 1 } }
 
     var body: some View {
         VStack(spacing: RencanLayout.groupSpacing) {

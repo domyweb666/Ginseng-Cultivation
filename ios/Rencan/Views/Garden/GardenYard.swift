@@ -9,7 +9,7 @@ private enum Metrics {
     static let spots = farSpots + nearSpots
     static let farSpots = [GardenSpot(70, 556, 92), GardenSpot(320, 552, 92)] + middleSpots
     static let middleSpots = [GardenSpot(132, 532, 84), GardenSpot(258, 530, 84)]
-    static let nearSpots = [GardenSpot(48, 668, 112), GardenSpot(342, 672, 112)] + frontSpots
+    static let nearSpots = [GardenSpot(62, 668, 104), GardenSpot(328, 672, 104)] + frontSpots
     static let frontSpots = [GardenSpot(120, 688, 106), GardenSpot(272, 690, 106)]
     /// 土裡有一隻時，前面中間那兩隻往旁邊讓多少
     static let bedClearance: CGFloat = 10
@@ -303,7 +303,8 @@ struct GardenYard: View {
 
 /// 園子的背景，畫到滿版：照寬或照高放大到蓋滿，貼著螢幕下緣，左右裁一樣多。晚上壓暗、加月亮。
 struct GardenBackdrop: View {
-    private static let nightShade: Double = 0.58
+    /// 留幾成亮：每個顏色一起壓暗，天空還是藍的；蓋一層深色會變灰
+    private static let nightLight: Double = 0.42
     private static let nightSaturation: Double = 0.7
     private static let nightHue: Double = 18
 
@@ -317,10 +318,10 @@ struct GardenBackdrop: View {
             Color.rencan.towerZone(0, "FloorBottom")
             GardenImage(art: art, name: GardenArtName.yard, size: places.sceneSize)
                 .position(x: places.size.width / 2, y: places.y(GardenPlaces.design.height / 2))
+                .colorMultiply(Color(white: isNight ? Self.nightLight : 1))
                 .saturation(isNight ? Self.nightSaturation : 1)
                 .hueRotation(.degrees(isNight ? Self.nightHue : 0))
             if isNight {
-                Color.rencan.towerPlate.opacity(Self.nightShade)
                 // 月亮貼著上緣，矮的螢幕才不會被裁掉
                 GardenImage(art: art, name: GardenArtName.moon, size: places.sceneSize)
                     .position(x: places.size.width / 2, y: places.sceneSize.height / 2)

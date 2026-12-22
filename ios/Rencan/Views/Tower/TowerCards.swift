@@ -16,6 +16,7 @@ private enum Metrics {
 
 /// 疊在戰場上的卡：打贏關主，拿到什麼。
 struct TowerCardOverlay: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let card: TowerCard
     /// 現在打到哪（打贏之後就是下一層）
     let progress: TowerProgress
@@ -106,11 +107,16 @@ struct TowerCardOverlay: View {
         }
     }
 
-    /// 左邊一張圖、右邊兩行字。
+    /// 左邊一張圖、右邊兩行字。字特別大時改成上圖下字，字才不會被擠成一行三個。
     private func row(
         _ title: String, detail: String, @ViewBuilder art: () -> some View
     ) -> some View {
-        HStack(spacing: RencanLayout.groupSpacing) {
+        let isLarge = dynamicTypeSize.isAccessibilitySize
+        let layout =
+            isLarge
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: RencanLayout.itemSpacing))
+            : AnyLayout(HStackLayout(spacing: RencanLayout.groupSpacing))
+        return layout {
             art()
             VStack(alignment: .leading, spacing: Metrics.lineGap) {
                 Text(title)
@@ -119,7 +125,7 @@ struct TowerCardOverlay: View {
             }
             .fixedSize(horizontal: false, vertical: true)
             .multilineTextAlignment(.leading)
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .accessibilityElement(children: .combine)
     }
