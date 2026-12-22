@@ -74,19 +74,19 @@ struct TowerControls: View {
                     group: skill.group, move: current, size: Metrics.coreSize,
                     glyphSize: Metrics.glyphSize
                 )
-                    .frame(width: Metrics.ringSize, height: Metrics.ringSize)
-                    .background {
-                        if isTrained {
-                            ring(battle.cooldownFraction(skill.group))
-                        }
+                .frame(width: Metrics.ringSize, height: Metrics.ringSize)
+                .background {
+                    if isTrained {
+                        ring(battle.cooldownFraction(skill.group))
                     }
-                    .overlay {
-                        if isHot {
-                            Circle()
-                                .strokeBorder(Color.rencan.towerInk, lineWidth: Metrics.hotWidth)
-                                .padding(-Metrics.hotGap)
-                        }
+                }
+                .overlay {
+                    if isHot {
+                        Circle()
+                            .strokeBorder(Color.rencan.towerInk, lineWidth: Metrics.hotWidth)
+                            .padding(-Metrics.hotGap)
                     }
+                }
                 Text(isTrained ? TowerText.level(skill.level) : TowerText.untrained)
                     .font(RencanType.caption)
                     .foregroundStyle(Color.rencan.towerInk)
