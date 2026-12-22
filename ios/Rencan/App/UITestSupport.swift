@@ -16,11 +16,30 @@ import SwiftData
 ///   -rencanSeed heavy      三年 3000 筆修煉、200 筆量測，量時間用（UITestHeavySeed）
 ///   -rencanPlayPortrait    境界碑的立繪照播動畫（測試模式預設不播）
 ///   -rencanHoldCelebration 全螢幕慶祝不自己關，等測試點掉（XCUITest 用；Limrun 走流程不帶）
+///   -rencanUpdateNoticeTools 設定頁最下面放更新提示的測試開關（測試模式預設不放）
+///   -rencanTower away      妖怪廚房：離開了九小時（配 -rencanSeed demo，下面三個也是，hit 配 realm0 到 5）
+///   -rencanTower boss      妖怪廚房：一打開就在關主戰，滿血，有大招可以丟
+///   -rencanTower spent     妖怪廚房：大招丟完了，關主躲著剩 7 格，在打小怪
+///   -rencanTower won       妖怪廚房：剛打贏關主的卡
+///   -rencanTower hit       妖怪廚房：停在第一劍打中的那一格，看六境的動畫
+///   -rencanTower skill     妖怪廚房：停在坐馬樁打中的那一格，點妖怪換下一門，十九門輪著看
+///   -rencanTowerSmall      妖怪廚房：整頁框成 375×667，看小螢幕的排法
+///   -rencanTower off       妖怪廚房：遊戲層的開關先關掉
 @MainActor
 enum UITestSupport {
     static var isUITest: Bool {
         #if DEBUG
             return ProcessInfo.processInfo.arguments.contains("-rencanUITest")
+        #else
+            return false
+        #endif
+    }
+
+    /// 設定頁最下面要不要放更新提示的測試開關（App/UpdateNoticeSetup.swift）。
+    static var showsUpdateNoticeTools: Bool {
+        #if DEBUG
+            let arguments = ProcessInfo.processInfo.arguments
+            return isUITest && arguments.contains("-rencanUpdateNoticeTools")
         #else
             return false
         #endif
@@ -170,6 +189,121 @@ enum UITestSupport {
             add(.squat, 100, daysAgo: 0)
             add(.bench, 62.5, daysAgo: 0)
             return records
+        }
+    #endif
+}
+
+// MARK: 妖怪廚房（2026-12-20 加在檔尾）
+
+extension UITestSupport {
+    /// 打怪的進度存在哪。UI 測試用另一份存檔，不碰平常那一份；每次開 app 先清空（prepareTower），
+    /// 所以每支測試都從全新的進度開始。存檔還是真的寫、真的讀，測試才走得到讀檔那條路。
+    static var towerDefaults: UserDefaults? {
+        #if DEBUG
+            if isUITest {
+                return UserDefaults(suiteName: towerSuiteName)
+            }
+        #endif
+        return .standard
+    }
+
+    /// UI 測試每次開 app：清掉上一支測試留下的進度，遊戲層的開關回到預設（開）；
+    /// 帶 -rencanTower off 就先關掉。不是 UI 測試什麼都不做。
+    static func prepareTower() {
+        #if DEBUG
+            guard isUITest else { return }
+            let standard = UserDefaults.standard
+            standard.removePersistentDomain(forName: towerSuiteName)
+            if argument(after: "-rencanTower") == "off" {
+                standard.set(false, forKey: TowerCenter.enabledKey)
+            } else {
+                standard.removeObject(forKey: TowerCenter.enabledKey)
+            }
+        #endif
+    }
+
+    /// -rencanTower 後面那個字。
+    enum TowerScene: String {
+        case away
+        case boss
+        case spent
+        case won
+        case hit
+        case skill
+        case off
+    }
+
+    /// 這次要把戰場停在哪一刻；沒帶是 nil。
+    static var towerScene: TowerScene? {
+        #if DEBUG
+            guard isUITest else { return nil }
+            return argument(after: "-rencanTower").flatMap(TowerScene.init(rawValue:))
+        #else
+            return nil
+        #endif
+    }
+
+    /// 戰場要框成多大；平常是 nil，用整個螢幕。
+    static var towerFrame: CGSize? {
+        #if DEBUG
+            let arguments = ProcessInfo.processInfo.arguments
+            guard isUITest, arguments.contains("-rencanTowerSmall") else { return nil }
+            return CGSize(width: 375, height: 667)
+        #else
+            return nil
+        #endif
+    }
+
+    /// 跳到指定那一刻最多走幾拍：打倒一隻小怪、等關主落地都綽綽有餘。
+    static let towerJumpBeats = 200
+
+    /// 帶 -rencanTower（off 以外）時把一份進度寫進測試用的存檔，TowerCenter 建起來就讀到它。
+    /// 要在示範資料塞完之後叫：大招是照那份資料的組數發的。
+    static func seedTowerIfAsked(_ services: AppServices) throws {
+        #if DEBUG
+            guard let scene = towerScene, scene != .off else { return }
+            guard let defaults = towerDefaults else { return }
+            let digest = try services.store.digest(today: DayStamp.today)
+            let progress = towerProgress(scene, digest: digest)
+            let data = try JSONEncoder().encode(progress)
+            defaults.set(data, forKey: TowerCenter.progressKey)
+        #endif
+    }
+
+    #if DEBUG
+        private static let towerSuiteName = "rencan.uitest.tower"
+        private static let towerSeedStones = 2600
+        /// 九小時沒結算：比離線上限（八小時起）久。
+        private static let towerSeedAwaySeconds: Double = 32_400
+        /// 大招丟完那一張關主剩的格數；打贏那一張只剩幾格，丟幾發就倒。
+        private static let towerSpentCells = 7
+        private static let towerWonCells = 3
+
+        private static func argument(after name: String) -> String? {
+            let arguments = ProcessInfo.processInfo.arguments
+            guard let index = arguments.firstIndex(of: name) else { return nil }
+            return arguments.indices.contains(index + 1) ? arguments[index + 1] : nil
+        }
+
+        /// 照示範資料的組數發大招，再擺成要停的那一刻。
+        private static func towerProgress(_ scene: TowerScene, digest: Digest) -> TowerProgress {
+            var progress = TowerProgress()
+            progress.stones = towerSeedStones
+            progress.ownedDecor = [TowerTables.decor[0].code]
+            _ = TowerCharges.collect(&progress, lifts: digest.lifts, today: digest.today)
+            if [.boss, .spent, .won].contains(scene) {
+                progress.killsInFloor = TowerTables.killsPerFloor
+            }
+            if scene == .spent {
+                progress.charges = []
+                progress.bossCells = towerSpentCells
+            }
+            if scene == .won {
+                progress.bossCells = towerWonCells
+            }
+            let away = scene == .away ? towerSeedAwaySeconds : 0
+            progress.lastSettledAt = Date().timeIntervalSince1970 - away
+            return progress
         }
     #endif
 }

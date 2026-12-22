@@ -40,9 +40,14 @@ struct RencanApp: App {
     @State private var achievements = AchievementCenter(
         defaults: UITestSupport.isUITest ? nil : .standard
     )
+    /// 更新提示：App Store 有新版本的提示、更新後第一次打開的「新功能」（App/UpdateNoticeSetup.swift）
+    @State private var updateNotice = UpdateNoticeSetup.makeCenter()
+    /// 妖怪廚房的進度（Services/TowerCenter.swift）。UI 測試用另一份存檔，每次開 app 先清空。
+    @State private var towers: TowerCenter
 
     init() {
         var made: AppServices?
+        UITestSupport.prepareTower()
         do {
             made = try AppServices.shared()
             if let made {
@@ -50,6 +55,7 @@ struct RencanApp: App {
                 // UI 測試的示範資料有一部分直接存進資料庫、沒走 save()，記一下資料變了，
                 // 第一個畫面拿到的才是塞完的那份摘要。不是 UI 測試時只是多加一，沒有影響。
                 made.store.noteSavedOutsideStore()
+                try UITestSupport.seedTowerIfAsked(made)
                 // 在這裡就開始聽：點通知把 app 叫起來那一下，畫面還沒出現也收得到。
                 made.notifications.startListening()
             }
@@ -57,6 +63,7 @@ struct RencanApp: App {
             made = nil
         }
         services = made
+        _towers = State(initialValue: TowerCenter(defaults: UITestSupport.towerDefaults))
     }
 
     var body: some Scene {
@@ -74,6 +81,10 @@ struct RencanApp: App {
                 .environment(services.notifications)
                 .environment(flow)
                 .environment(achievements)
+                .environment(towers)
+                .environment(updateNotice)
+                // 蓋在整個畫面最上面的兩張卡：新功能、有新版本。平常什麼都不畫
+                .modifier(UpdateNoticeOverlay(center: updateNotice, style: UpdateNoticeSetup.style))
                 // 設定頁選過的外觀（淺色、深色）一打開就套上；設在視窗上，所以等畫面出來才套
                 .onAppear {
                     Appearance.stored.apply()
@@ -86,9 +97,30 @@ struct RencanApp: App {
                     services.store.afterSave?()
                     await SupportChatSetup.refreshUnread()
                 }
+                // 更新提示另外一條，不等上面那兩件：先看要不要顯示「新功能」，再到背景問 App Store
+                .task {
+                    await startUpdateNotice(services)
+                }
         } else {
             StartupErrorView()
         }
+    }
+}
+
+extension RencanApp {
+    /// UI 測試不跑：不連網，也不讓卡片蓋住要截的畫面（測試開關那支自己按按鈕叫出來）。
+    /// 填過身高的人算舊使用者：裝這一版之前就在用，更新上來要看得到「新功能」；全新安裝的不顯示。
+    @MainActor
+    fileprivate func startUpdateNotice(_ services: AppServices) async {
+        guard !UITestSupport.isUITest else { return }
+        var isExistingUser = false
+        do {
+            isExistingUser = try services.store.digest(today: DayStamp.today).heightCm != nil
+        } catch {
+            // 摘要算不出來時畫面本身會顯示錯誤（RootTabView）；這裡當作新使用者，不顯示新功能
+            isExistingUser = false
+        }
+        await updateNotice.start(isExistingUser: isExistingUser)
     }
 }
 

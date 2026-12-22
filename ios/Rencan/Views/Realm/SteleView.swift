@@ -107,7 +107,7 @@ struct SteleView: View {
     /// 現在看不看得到立繪：在境界頁、沒開表單、沒在慶祝。看不到時影片暫停在當格，
     /// 不換成靜態圖（換圖那一下從表單後面看得到）。原本切到別頁還一直在換格（2026-11-26 性能審查）。
     private var isOnScreen: Bool {
-        flow.page == .realm && flow.sheet == nil && flow.celebration == nil
+        flow.page == .realm && flow.sheet == nil && flow.celebration == nil && !flow.isTowerOpen
     }
 
     /// 立繪只是一張圖，點了沒有反應（2026-12-09 付費造型拿掉，原本點了開選造型頁）。

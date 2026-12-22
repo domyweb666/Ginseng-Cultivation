@@ -27,7 +27,7 @@ env:
   # 小工具 extension 自己的 App ID 與描述檔（組塊 G）
   WIDGET_BUNDLE_ID: org.domyweb.rencan.widget
   WIDGET_PROFILE_NAME: Rencan Widget CI App Store
-  TESTFLIGHT_NOTES: "這一版加了支援對話，在設定頁的「支援」那一區。哪裡壞了、哪裡看不懂、想要什麼功能，寫在裡面按傳送，多米會收到，回覆也在同一頁看。可以附一張截圖。送出時會帶 app 版本、iOS 版本和機型，不會帶你的體重、體脂和修煉紀錄。請幫忙試：送一則文字、送一張截圖，等多米回覆之後再打開 app，看設定頁那一列有沒有寫幾則新回覆。"
+  TESTFLIGHT_NOTES: "妖怪廚房換了玩法：練幾組就有幾發大招。記一次修煉，做幾組就拿幾發，一天最多 12 發，放著不會過期；最近 7 天記過的已經先發給你了。關主有 20 格血，只有大招打得動，一發一格，打中牠怕的那一排，一發兩格。血不會補回去，也不限時，大招丟完牠就先躲起來，下次練完再接著打。點下面的圓圈就丟，連點可以連丟。小怪照舊自己打，關掉 app 也會繼續，掉的靈石拿去換洞府的擺設。升招式拿掉了，以前花掉的靈石全部退回。在戰場按記修煉，記完會回到戰場。分頁列也換了：妖怪廚房搬到加號右邊，右上角寫還有幾發；週報搬進境界頁的一張卡。請幫忙看：丟大招爽不爽、連丟的節奏會不會太慢、震動會不會太多；練完會不會想進去打；關主怕的那一排會不會讓你想換部位練；20 格會不會太多；從上一版更新後靈石有沒有退回、擺設有沒有少；手機會不會發燙。"
 
 jobs:
   core-tests:
@@ -38,6 +38,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: swift test
         run: swift test --package-path ios/RencanCore
+      - name: swift test（更新提示）
+        run: swift test --package-path ios
 
   ios-build:
     name: 建置並上傳 TestFlight（macOS）

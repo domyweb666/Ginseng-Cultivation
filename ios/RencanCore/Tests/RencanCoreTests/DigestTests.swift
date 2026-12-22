@@ -303,3 +303,50 @@ final class DigestMoveTests: XCTestCase {
         XCTAssertNil(try XCTUnwrap(found).kgToNextLevel)
     }
 }
+
+/// 記一筆表單的手感層（2026-12-20）：等級刻度尺的位置、這一組會不會破紀錄。
+final class DigestFeelTests: XCTestCase {
+    private let body = [weighing(70.4, bodyFat: 14.2, on: "2026-03-05")]
+
+    private func preview(_ key: MoveKey, kg: Double, reps: Int) throws -> LiftPreview {
+        let move = try XCTUnwrap(Tables.moves.first { $0.key == key })
+        let found = Digest.preview(move: move, kg: kg, reps: reps, bodyweightKg: 70.4, sex: .male)
+        return try XCTUnwrap(found)
+    }
+
+    func test刻度尺大成走到八成三下一階的刻度在五分之四() throws {
+        let squat = try XCTUnwrap(Tables.moves.first { $0.key == .squat })
+        let found = Digest.preview(move: squat, kg: 90, reps: 5, bodyweightKg: 72, sex: .male)
+        let result = try XCTUnwrap(found)
+        // 比值 1.4583：大成 1.25、圓滿 1.5，走了 (1.4583 − 1.25) ÷ 0.25 = 0.8333，分數 3.8333
+        XCTAssertEqual(result.score, 3.8333333333333333, accuracy: 1e-9)
+        XCTAssertEqual(result.scaleFraction, 0.7666666666666667, accuracy: 1e-9)
+        XCTAssertEqual(try XCTUnwrap(result.nextScaleFraction), 0.8, accuracy: 1e-9)
+    }
+
+    func test刻度尺到了化境停在最右邊沒有下一階() throws {
+        let result = try preview(.squat, kg: 200, reps: 5)
+        XCTAssertEqual(result.scaleFraction, 1, accuracy: 1e-9)
+        XCTAssertNil(result.nextScaleFraction)
+    }
+
+    func test估計1RM比歷來最高還高才算破紀錄一樣高不算() throws {
+        let result = try digest(body, fiveLifts())
+        let squat = try XCTUnwrap(result.moveCards.first { $0.move.key == .squat })
+        // 歷來最高是 105 公斤 5 下，估計 1RM 122.5
+        XCTAssertEqual(try XCTUnwrap(squat.bestEstimatedOneRepMaxKg), 122.5, accuracy: 1e-9)
+        XCTAssertFalse(squat.isRecord(try preview(.squat, kg: 105, reps: 5)))
+        XCTAssertTrue(squat.isRecord(try preview(.squat, kg: 107.5, reps: 5)))
+        XCTAssertTrue(squat.isRecord(try preview(.squat, kg: 105, reps: 6)))
+    }
+
+    func test這門還沒有紀錄或是居家功法都不算破紀錄() throws {
+        let result = try digest(body, fiveLifts())
+        let dead = try XCTUnwrap(result.moveCards.first { $0.move.key == .dead })
+        XCTAssertNil(dead.bestEstimatedOneRepMaxKg)
+        XCTAssertFalse(dead.isRecord(try preview(.dead, kg: 200, reps: 5)))
+        let pushUp = try XCTUnwrap(result.moveCards.first { $0.move.key == .pushUp })
+        XCTAssertNil(pushUp.bestEstimatedOneRepMaxKg)
+        XCTAssertFalse(pushUp.isRecord(try preview(.pushUp, kg: 0, reps: 50)))
+    }
+}

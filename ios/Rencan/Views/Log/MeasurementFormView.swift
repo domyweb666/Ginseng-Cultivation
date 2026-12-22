@@ -62,6 +62,10 @@ struct MeasurementFormView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: RencanLayout.groupSpacing) {
                 fields
+                if let bodyFatGate {
+                    FoundationLamp(gate: bodyFatGate)
+                        .padding(.horizontal, RencanLayout.sectionSpacing)
+                }
                 if let healthFill, healthFill == currentFill {
                     Text("已帶入健康 app " + DayStamp.monthDay(healthFill.day) + "的量測。")
                         .font(RencanType.footnote)
@@ -157,6 +161,14 @@ struct MeasurementFormView: View {
     /// 欄位裡的字換成數字。逗號當小數點（有些鍵盤的小數點是逗號）。
     private func number(_ text: String) -> Double? {
         Double(text.replacingOccurrences(of: ",", with: ".").trimmingCharacters(in: .whitespaces))
+    }
+
+    /// 體脂率那格現在的數字對根基的影響（2026-12-20 手感層的根基燈）。
+    /// 還沒填、不是數字、超出能存的範圍、還沒選性別時沒有燈。
+    private var bodyFatGate: BodyFatGate? {
+        guard let sex = digest.sex, let bodyFat = number(bodyFatText) else { return nil }
+        guard Tables.bodyFatRangePercent.contains(bodyFat) else { return nil }
+        return Formulas.bodyFatGate(bodyFatPercent: bodyFat, sex: sex)
     }
 
     /// 欄位都填好才有草稿；體重或體脂率不是數字就是 nil。去脂體重留空是 nil，填了但不是數字也擋下。

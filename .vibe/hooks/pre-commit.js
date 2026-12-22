@@ -28,7 +28,7 @@ const SWIFT_RULES = [
   { re: /\bos_log\b|\bLogger\s*\(/, rule: 'os_log', why: '不准 log（安全標準）', skipTests: true },
   { re: /NSAllowsArbitraryLoads/, rule: 'ats', why: '不准關 ATS（安全標準）' },
   { re: /\bCloudKit\b|cloudKitDatabase|iCloud/, rule: 'icloud', why: '不做 iCloud（審核規範 5.1.3）', skipTests: true },
-  { re: /\bURLSession\b|\bURLRequest\b/, rule: 'http', why: 'app 不發 HTTP 請求（安全標準）', skipSupportChat: true },
+  { re: /\bURLSession\b|\bURLRequest\b/, rule: 'http', why: 'app 不發 HTTP 請求（安全標準）', skipSupportChat: true, skipUpdateNotice: true },
   { re: /\bColor\s*\(\s*(red|hex|\.sRGB|white)\b|\bUIColor\s*\(\s*(red|white|hex)\b|#[0-9A-Fa-f]{6}\b/, rule: 'hardcoded-color', why: '顏色只從設計代號取（藍圖第六節）', viewsOnly: true },
   { re: /\bimport\s+(SwiftUI|SwiftData|HealthKit|WidgetKit|UIKit|AppIntents)\b/, rule: 'core-imports', why: 'RencanCore 只准 import Foundation（規矩檔 1）', coreOnly: true },
 ];
@@ -53,6 +53,8 @@ for (const file of staged()) {
   // 支援對話那一包（2026-12-20 多米定）：幾款 app 共用同一份、整包從豆鍵搬來不改，只連 domyweb.org。
   // 只豁免 http 與 try? 兩條，其他規則照跑；例外寫在規矩檔第 4 節
   const isSupportChat = /^ios\/SupportChat\//.test(file);
+  // 更新提示那一包（2026-12-20 多米定）：只連 itunes.apple.com 問最新版本號。只豁免 http 一條
+  const isUpdateNotice = /^ios\/UpdateNotice\//.test(file);
   const rules = isSwift ? SWIFT_RULES : YAML_RULES;
   lines.forEach((line, i) => {
     const trimmed = line.trim();
@@ -60,6 +62,7 @@ for (const file of staged()) {
     for (const r of rules) {
       if (r.skipTests && isTest) continue;
       if (r.skipSupportChat && isSupportChat) continue;
+      if (r.skipUpdateNotice && isUpdateNotice) continue;
       if (r.viewsOnly && !isView) continue;
       if (r.coreOnly && !isCore) continue;
       if (r.re.test(line)) report(file, i + 1, r.rule, r.why);

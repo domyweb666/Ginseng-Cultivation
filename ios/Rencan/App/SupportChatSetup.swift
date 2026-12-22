@@ -3,7 +3,7 @@ import VeggieKit
 
 /// 人蔘修煉接上支援對話（ios/SupportChat/，從豆鍵整包搬來，不改內容）的地方：
 /// app 代號、官網網址、人蔘修煉的顏色和字型。那一包不碰人蔘修煉的型別，值都從這裡傳進去。
-/// 這是 app 唯一會連網的功能，只連 domyweb.org，使用者自己按傳送才送出（2026-12-20 加）。
+/// 只連 domyweb.org，使用者自己按傳送才送出（2026-12-20 加）。app 另一個會連網的是更新提示（App/UpdateNoticeSetup.swift）。
 enum SupportChatSetup {
     /// 網址寫錯時是 nil，設定頁就不出現那一列
     static let config = URL(string: "https://domyweb.org").map {

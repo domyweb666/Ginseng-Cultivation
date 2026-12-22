@@ -2,11 +2,16 @@ import RencanCore
 import SwiftUI
 
 /// 記一筆修煉的彈出表單（照畫布 LogSheet）：功法先選腿、推、拉分頁，下面兩欄四格，重量、次數、組數、日期，
-/// 下面即時預覽這一組算出來的等級。欄位先帶上次那門功法的數字，功法格下面一行寫上次是哪天、多少。
+/// 下面即時預覽這一組算出來的等級（LiftPreviewPanel，含等級刻度尺）。
+/// 欄位先帶上次那門功法的數字，功法格下面一行寫上次是哪天、多少。
+/// 2026-12-20 手感層：這一組會破紀錄時表單上的槓鈴先彎給你看；記下之後平常的破紀錄不放全螢幕，
+/// 只出小提示加重震一下，全螢幕留給突破、晉升那些大事。
 /// 存檔失敗時紅字留在表單裡，內容不清掉，絕不說「已記下」（PRD S24）。
 struct LiftFormView: View {
     @Environment(AppFlow.self) private var flow
     @Environment(StoreService.self) private var store
+    @Environment(TowerCenter.self) private var towers
+    @AppStorage(TowerCenter.enabledKey) private var isTowerOn = true
     let digest: Digest
     let lifts: [LiftRecord]
 
@@ -47,9 +52,11 @@ struct LiftFormView: View {
                     movePicker
                     LiftFieldsView(
                         move: move, bodyweightKg: bodyweightKg, kg: $kg, reps: $reps, sets: $sets,
-                        date: $date
+                        date: $date, isRecord: isRecord
                     )
-                    preview
+                    LiftPreviewPanel(
+                        move: move, reps: reps, ownedLevel: ownedLevel, result: previewResult
+                    )
                     if let errorMessage {
                         Text(errorMessage)
                             .font(RencanType.subheadline)
@@ -145,57 +152,16 @@ struct LiftFormView: View {
         return Digest.preview(move: move, kg: kg, reps: reps, bodyweightKg: bodyweightKg, sex: sex)
     }
 
-    @ViewBuilder
-    private var preview: some View {
-        if let result = previewResult {
-            HStack(spacing: RencanLayout.groupSpacing) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(previewTitle(result))
-                        .font(RencanType.callout)
-                    Text(nextText(result))
-                        .font(RencanType.footnote)
-                        .foregroundStyle(Color.rencan.textSecondary)
-                }
-                Spacer(minLength: 0)
-                RencanChip(text: result.levelName)
-            }
-            .modifier(HintPanel())
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("lift-preview")
-        } else {
-            Text("還沒量過體重，這一筆會記下來，等級等量過體重再算。")
-                .font(RencanType.footnote)
-                .foregroundStyle(Color.rencan.textSecondary)
-                .modifier(HintPanel())
-        }
+    /// 這門功法現在的等級；還沒練過是 0。
+    private var ownedLevel: Int {
+        digest.moveCards.first { $0.move.key == moveKey }?.level ?? 0
     }
 
-    /// 居家功法沒有 1RM 可講，寫這一組做了幾下、撐了幾秒。
-    private func previewTitle(_ result: LiftPreview) -> String {
-        switch move.unit {
-        case .reps:
-            return "這一組 \(reps) 下"
-        case .seconds:
-            return "這一次撐 \(reps) 秒"
-        case .load:
-            let oneRepMax = Formulas.fmt(result.estimatedOneRepMaxKg, digits: 0)
-            return "預估 1RM \(oneRepMax) 公斤・\(Formulas.fmt(result.ratio, digits: 2)) 倍體重"
-        }
-    }
-
-    private func nextText(_ result: LiftPreview) -> String {
-        guard let nextLevelName = result.nextLevelName else { return "已到化境" }
-        switch move.unit {
-        case .reps:
-            guard let count = result.countToNextLevel else { return "已到化境" }
-            return "再做 \(count) 下升\(nextLevelName)"
-        case .seconds:
-            guard let count = result.countToNextLevel else { return "已到化境" }
-            return "再撐 \(count) 秒升\(nextLevelName)"
-        case .load:
-            guard let kgToNext = result.kgToNextLevel else { return "已到化境" }
-            return "1RM 再加 \(kgToNext) 公斤升\(nextLevelName)"
-        }
+    /// 這一組記下去會不會破這門的紀錄。判法在 RencanCore（MoveCard.isRecord），跟存檔時判功法精進同一個數字。
+    private var isRecord: Bool {
+        guard let result = previewResult else { return false }
+        let card = digest.moveCards.first { $0.move.key == moveKey }
+        return card?.isRecord(result) ?? false
     }
 
     /// 打開表單時：功法停在上次記的那一門、分頁停在那一門的組，數字帶那一門上次的。
@@ -251,11 +217,28 @@ struct LiftFormView: View {
                 // 這條路不震：慶祝畫面出來時自己震，這裡再震就是兩次。
                 flow.celebration = celebration
             } else {
-                flow.showToast(Celebration.toast(for: judgement, move: move))
-                HapticsService.light()
+                flow.showToast(Celebration.toast(for: judgement, move: move) + gainedCharges())
+                // 破紀錄重震一下，其他輕點一下；兩個只會叫一個。
+                if judgement.outcome == .personalBest {
+                    HapticsService.heavy()
+                } else {
+                    HapticsService.light()
+                }
             }
         } catch {
             errorMessage = RencanError.message(for: error)
+        }
+    }
+
+    /// 「，大招多 4 發」。遊戲層關著、今天拿滿了是空的。
+    private func gainedCharges() -> String {
+        guard isTowerOn else { return "" }
+        do {
+            let gained = towers.collectCharges(digest: try store.digest(today: digest.today))
+            return gained > 0 ? TowerText.gainedCharges(gained) : ""
+        } catch {
+            // 這一筆已經存好了。摘要算不出來時三頁會自己顯示錯誤，這裡只是少寫半句。
+            return ""
         }
     }
 }

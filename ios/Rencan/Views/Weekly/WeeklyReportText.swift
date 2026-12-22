@@ -10,7 +10,6 @@ enum WeeklyReportText {
     static let findingTitle = "這週發現"
     static let nextStepTitle = "下週一件事"
     static let logButton = "記一筆"
-    static let realmHint = "回境界頁"
     static let dayUnit = "天"
     static let moveUnit = "門"
     /// 數字格地方小，單位寫 kg；句子裡一律寫「公斤」。
@@ -25,8 +24,6 @@ enum WeeklyReportText {
     /// 畫面上的日期區間用短橫，旁白唸「到」。
     private static let rangeDash = " – "
     private static let rangeSpoken = " 到 "
-    /// 「週報」和日期中間的全形空白。
-    private static let titleGap = "　"
 
     /// 「停滿 21 天再回來記一筆，會拿到「出關」。」天數跟出關的規則同一個數字。
     static var returnHint: String {
@@ -35,13 +32,13 @@ enum WeeklyReportText {
 
     // MARK: 頁首
 
-    /// 「週報　12 月 8 日 – 14 日」
+    /// 「12 月 8 日 – 14 日」
     static func weekLine(_ report: WeeklyReport, today: String) -> String {
-        pageTitle + titleGap + weekRange(report, today: today, dash: rangeDash)
+        weekRange(report, today: today, dash: rangeDash)
     }
 
     static func weekSpoken(_ report: WeeklyReport, today: String) -> String {
-        pageTitle + "，" + weekRange(report, today: today, dash: rangeSpoken)
+        weekRange(report, today: today, dash: rangeSpoken)
     }
 
     /// 同一個月只寫一次月份：「12 月 8 日 – 14 日」；跨月寫全：「12 月 29 日 – 1 月 4 日」。
@@ -222,12 +219,6 @@ enum WeeklyReportText {
         let last = amount(kg: item.lastLift.kg, count: item.lastLift.reps, move: item.move)
         let suggest = amount(kg: item.suggestedKg, count: item.suggestedCount, move: item.move)
         return item.move.name + "，上次 " + last + "，先做 " + suggest
-    }
-
-    // MARK: 境界那一列
-
-    static func realmSpoken(_ realm: Realm) -> String {
-        "境界：" + realm.name + "，" + realm.plainNote
     }
 
     // MARK: 數字寫法

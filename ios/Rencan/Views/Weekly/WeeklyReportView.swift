@@ -3,38 +3,44 @@ import SwiftUI
 
 /// 這一頁自己的版面常數。
 private enum Metrics {
-    /// 大標上面留多少：照開發準則 3-46 的 pageTop，跟分析頁一樣是 40（設定頁還是 44）。
-    static let pageTopInset: CGFloat = 40
     /// 標題比卡片邊再縮進一點，跟設定頁、分析頁一樣
     static let titleInset: CGFloat = 4
     /// 推拉比例條：最多那邊畫滿
     static let fullPercent: Double = 100
 }
 
-/// 週報（分頁列「週報」那一頁，2026-12-15 多米選設計 A）：一行週次、一句大字結論，下面照這週練了多少分三種
+/// 週報（從境界頁的入口卡彈出來；2026-12-15 多米選設計 A，12-22 從分頁列搬走）：
+/// 一行週次、一句大字結論，下面照這週練了多少分三種
 /// （full 三格數字＋這週發現＋下週一件事、short 一張數字卡＋下週一件事、comeback 每門先做多少＋記一筆）。
 /// 算法全在 RencanCore 的 WeeklyReporter，字在 WeeklyReportText，這裡只排版。
-/// 不寫修為數字（多米說過分析頁不寫修為），境界只放名字與白話那一句。
+/// 不寫修為數字（多米說過分析頁不寫修為）。
 struct WeeklyReportView: View {
     @Environment(AppFlow.self) private var flow
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// 看過的最新一份週報是哪一週（那週週一）。只存一個日期字串，不動 SwiftData 模型。
+    static let seenKey = "weeklyReportSeenWeekStart"
+    @AppStorage(WeeklyReportView.seenKey) private var seenWeekStart = ""
     let digest: Digest
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: RencanLayout.sectionSpacing) {
-                content
+        VStack(spacing: 0) {
+            SheetHeader(title: WeeklyReportText.pageTitle, dismissLabel: "關閉")
+            ScrollView {
+                VStack(alignment: .leading, spacing: RencanLayout.sectionSpacing) {
+                    content
+                }
+                .padding(.horizontal, RencanLayout.screenMargin)
+                .padding(.bottom, RencanLayout.sectionSpacing)
             }
-            .padding(.horizontal, RencanLayout.screenMargin)
-            .padding(.bottom, RencanLayout.sectionSpacing)
+            .accessibilityIdentifier("weekly-report")
         }
-        .accessibilityIdentifier("weekly-report")
+        .background(Color.rencan.canvas.ignoresSafeArea())
+        .presentationDetents([.large])
     }
 
     /// 算不出來（某一筆日期壞了）時照實顯示錯誤訊息，不讓整頁空白。
-    private var reportResult: Result<WeeklyReport?, Error> {
+    static func report(_ digest: Digest) -> Result<WeeklyReport?, Error> {
         Result {
             try WeeklyReporter.report(
                 lifts: digest.lifts, measurements: digest.measurements, today: digest.today
@@ -43,13 +49,11 @@ struct WeeklyReportView: View {
     }
 
     @ViewBuilder private var content: some View {
-        switch reportResult {
+        switch Self.report(digest) {
         case .success(let report?):
             header(report)
+                .onAppear { seenWeekStart = report.weekStart }
             reportBody(report)
-            if report.kind != .comeback, let realm = digest.realm?.standing.realm {
-                realmRow(realm)
-            }
         case .success(.none):
             message(WeeklyReportText.empty)
         case .failure(let error):
@@ -89,21 +93,16 @@ struct WeeklyReportView: View {
                 .accessibilityAddTraits(.isHeader)
         }
         .padding(.horizontal, Metrics.titleInset)
-        .padding(.top, Metrics.pageTopInset)
+        .padding(.top, RencanLayout.itemSpacing)
     }
 
-    /// 新手還沒有任何修煉，或資料算不出來：大標「週報」加一句話。
+    /// 新手還沒有任何修煉，或資料算不出來：一句話。
     private func message(_ text: String) -> some View {
-        VStack(alignment: .leading, spacing: RencanLayout.itemSpacing) {
-            Text(WeeklyReportText.pageTitle)
-                .font(RencanType.pageTitle)
-                .accessibilityAddTraits(.isHeader)
-            Text(text)
-                .font(RencanType.body)
-                .foregroundStyle(Color.rencan.textSecondary)
-        }
-        .padding(.horizontal, Metrics.titleInset)
-        .padding(.top, Metrics.pageTopInset)
+        Text(text)
+            .font(RencanType.body)
+            .foregroundStyle(Color.rencan.textSecondary)
+            .padding(.horizontal, Metrics.titleInset)
+            .padding(.top, RencanLayout.itemSpacing)
     }
 
     /// 三格一排，三格一樣高。
@@ -267,7 +266,7 @@ struct WeeklyReportView: View {
     }
 }
 
-// 只練一兩天、整週沒練、境界那一列（拆成 extension 讓型別本體不超過 SwiftLint 的長度上限）。
+// 只練一兩天、整週沒練（拆成 extension 讓型別本體不超過 SwiftLint 的長度上限）。
 extension WeeklyReportView {
     /// 一張白卡：大數字「n 天」，旁邊一句話。
     private func shortCard(_ report: WeeklyReport) -> some View {
@@ -358,34 +357,5 @@ extension WeeklyReportView {
         .frame(maxWidth: .infinity, minHeight: RencanLayout.rowHeight, alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(WeeklyReportText.comebackSpoken(item))
-    }
-
-    /// 最下面一列：境界名與白話那一句，點了回境界頁。
-    private func realmRow(_ realm: Realm) -> some View {
-        Button {
-            withAnimation(reduceMotion ? nil : .easeInOut(duration: RencanLayout.fadeSeconds)) {
-                flow.page = .realm
-            }
-        } label: {
-            HStack(spacing: RencanLayout.groupSpacing) {
-                Text(realm.name)
-                    .font(RencanType.termBody)
-                    .foregroundStyle(Color.rencan.strong)
-                Text(realm.plainNote)
-                    .font(RencanType.subheadline)
-                    .foregroundStyle(Color.rencan.textSecondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right")
-                    .font(RencanType.footnote.weight(.semibold))
-                    .foregroundStyle(Color.rencan.textSecondary)
-            }
-            .frame(minHeight: RencanLayout.rowHeight)
-            .rencanCard(verticalPadding: RencanLayout.itemSpacing)
-            .contentShape(RoundedRectangle(cornerRadius: RencanLayout.cardCornerRadius))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(WeeklyReportText.realmSpoken(realm))
-        .accessibilityHint(WeeklyReportText.realmHint)
-        .accessibilityIdentifier("weekly-realm")
     }
 }

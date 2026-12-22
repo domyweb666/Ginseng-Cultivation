@@ -9,13 +9,26 @@ private enum Metrics {
     static let cardPadding: CGFloat = 16
     /// 「再加幾公斤」和底下「上次 X」貼近一點，看得出是同一組
     static let footerGap: CGFloat = 4
+    /// 翻面：轉到側面看不見、再從另一邊轉回來，各用這麼久
+    static let flipHalfSeconds: Double = 0.18
+    /// 側面是 90 度
+    static let flipEdgeDegrees: Double = 90
+    /// 記下之後等表單收下去才翻，不然翻的時候卡還被表單蓋著
+    static let flipDelaySeconds: Double = 0.45
+    /// 翻的時候近大遠小的程度（系統預設值的一半，卡不會歪得太誇張）
+    static let flipPerspective: CGFloat = 0.5
 }
 
 /// 分析頁功法段的一張功法卡：功法名、等級、五階進度、最佳 1RM 與幾倍體重、走勢線、離下一階多遠、
 /// 上次練是哪天。整張是一顆按鈕，點了彈出這門功法的走勢與全部紀錄（MoveDetailView）。
 /// 右上角的箭頭是讓人看得出點得開（2026-12-09 改版 A）。
+/// 2026-12-20 手感層「翻面的功法卡」：這門多了一筆紀錄時卡翻一面，等級升了的話五階進度往前推一格。
+/// 開了減少動態效果就不翻，數字直接換。
 struct MoveCardView: View {
     @Environment(AppFlow.self) private var flow
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// 翻面轉到幾度；平常是 0。
+    @State private var flipDegrees: Double = 0
     let card: MoveCard
     /// 這門最晚那筆的日期（yyyy-MM-dd）；沒紀錄時為 nil，不寫「上次」那一行。
     let lastDay: String?
@@ -31,6 +44,10 @@ struct MoveCardView: View {
                 SegmentBar(
                     total: card.move.thresholds.count, filled: card.level,
                     fillColor: Color.rencan.strong
+                )
+                .animation(
+                    reduceMotion ? nil : .easeOut(duration: RencanLayout.fadeSeconds),
+                    value: card.level
                 )
                 if let oneRepMaxText = card.oneRepMaxText, let ratioText = card.ratioText {
                     numbers(oneRepMaxText: oneRepMaxText, ratioText: ratioText)
@@ -52,6 +69,31 @@ struct MoveCardView: View {
         .accessibilityLabel(spokenLabel)
         .accessibilityHint("看這門功法的走勢與全部紀錄")
         .accessibilityIdentifier("move-card-" + card.move.key.rawValue)
+        .rotation3DEffect(
+            .degrees(flipDegrees), axis: (x: 0, y: 1, z: 0),
+            perspective: Metrics.flipPerspective
+        )
+        .onChange(of: card.history.count) { oldCount, newCount in
+            // 多一筆才翻；刪掉一筆不翻。
+            guard newCount > oldCount, !reduceMotion else { return }
+            Task {
+                await flip()
+            }
+        }
+    }
+
+    /// 翻一面：先轉到側面，換到另一邊的側面，再轉回正面。不擋任何操作，卡照樣點得開。
+    @MainActor
+    private func flip() async {
+        guard await Task.pause(seconds: Metrics.flipDelaySeconds) else { return }
+        withAnimation(.easeIn(duration: Metrics.flipHalfSeconds)) {
+            flipDegrees = Metrics.flipEdgeDegrees
+        } completion: {
+            flipDegrees = -Metrics.flipEdgeDegrees
+            withAnimation(.easeOut(duration: Metrics.flipHalfSeconds)) {
+                flipDegrees = 0
+            }
+        }
     }
 
     /// 功法名和等級排同一行，現代名稱自己一行佔滿卡寬（2026-11-18 多米選的 A 版）。

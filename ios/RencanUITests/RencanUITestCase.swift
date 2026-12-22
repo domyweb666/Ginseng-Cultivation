@@ -194,12 +194,12 @@ extension RencanUITestCase {
 
     /// 底部分頁列的四格（中間的加號不算，它的識別碼是 log-plus）。
     /// 2026-11-18 起分頁列是 app 自己畫的（RencanTabBar），
-    /// 不在 tabBars 裡，靠識別碼 tab-境界、tab-分析、tab-週報、tab-設定 找。
+    /// 不在 tabBars 裡，靠識別碼 tab-境界、tab-分析、tab-妖怪廚房、tab-設定 找。
     var tabButtons: XCUIElementQuery {
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "tab-"))
     }
 
-    /// 點底部分頁列的那一格（境界、分析、週報、設定），等它變成選中。
+    /// 點底部分頁列的那一格（境界、分析、設定），等它變成選中。
     /// 不用 tapVisibleButton：分析頁的分段也有一顆「境界」，同名會點錯。
     func openTab(
         _ label: String, timeout: TimeInterval = 15, file: StaticString = #filePath,
@@ -316,5 +316,15 @@ extension RencanUITestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).tap()
         let isClosed = waitUntil(timeout: 8) { !celebration.exists }
         XCTAssertTrue(isClosed, "點了一下，慶祝畫面沒有關掉")
+    }
+
+    /// 記下一筆平常的破紀錄之後：出小提示「某某新紀錄」，不放全螢幕慶祝（2026-12-20 手感層）。
+    func passRecordToast(shotName: String, sheetButton: XCUIElement) {
+        let toast = require(element(id: "toast"), "破紀錄的小提示", timeout: 8)
+        let label = toast.label
+        XCTAssertTrue(label.contains("新紀錄"), "小提示沒有寫新紀錄，上面寫的是：\(label)")
+        XCTAssertFalse(element(id: "celebration").exists, "平常的破紀錄不該放全螢幕慶祝")
+        waitUntil(timeout: 2) { !sheetButton.exists }
+        shot(shotName)
     }
 }

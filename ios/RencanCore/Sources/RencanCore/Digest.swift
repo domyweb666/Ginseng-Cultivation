@@ -66,6 +66,19 @@ public struct MoveCard: Equatable {
     public var nextLevelName: String? {
         level + 1 < Tables.levelNames.count ? Tables.levelNames[level + 1] : nil
     }
+
+    /// 這門槓鈴功法歷來最高的估計 1RM（公斤）；沒有紀錄、沒有體重可算或居家功法為 nil。
+    /// 跟 Judgement 判「功法精進」比的是同一個數字。
+    public var bestEstimatedOneRepMaxKg: Double? {
+        move.unit == .load ? history.max() : nil
+    }
+
+    /// 表單上這一組記下去會不會破這門的紀錄（估計 1RM 比歷來最高還高）。
+    /// 這門還沒有紀錄時不算破紀錄：第一筆是開練。只看槓鈴功法，表單上的槓鈴靠它決定彎不彎。
+    public func isRecord(_ preview: LiftPreview) -> Bool {
+        guard let best = bestEstimatedOneRepMaxKg else { return false }
+        return preview.estimatedOneRepMaxKg - best > Judgement.epsilon
+    }
 }
 
 /// 記一筆表單底下的即時預覽。
@@ -76,10 +89,26 @@ public struct LiftPreview: Equatable {
     public let kgToNextLevel: Int?
     /// 居家功法下一階還要多做幾下（棒式是幾秒），槓鈴功法為 nil。
     public let countToNextLevel: Int?
+    /// 0 到 5：整數部分是等級，小數部分是往下一階走了幾成（Formulas.moveScore，跟雷達圖同一個數字）。
+    public let score: Double
 
     public var levelName: String { Tables.levelNames[level] }
     public var nextLevelName: String? {
         level + 1 < Tables.levelNames.count ? Tables.levelNames[level + 1] : nil
+    }
+
+    /// 等級刻度尺上有幾格：入門到化境，一階一格。
+    public static let scaleSteps = Tables.levelNames.count - 1
+
+    /// 這一組落在刻度尺的哪裡（0 到 1）：最左是還沒入門，最右是化境。
+    public var scaleFraction: Double {
+        max(0, min(1, score / Double(LiftPreview.scaleSteps)))
+    }
+
+    /// 下一階那條刻度在哪裡（0 到 1）；已到化境為 nil。這裡到 scaleFraction 之間就是還差的那一段。
+    public var nextScaleFraction: Double? {
+        guard nextLevelName != nil else { return nil }
+        return Double(level + 1) / Double(LiftPreview.scaleSteps)
     }
 }
 
@@ -209,7 +238,8 @@ public struct Digest: Equatable {
         )
         return LiftPreview(
             estimatedOneRepMaxKg: found.estimatedKg, ratio: found.ratio, level: level,
-            kgToNextLevel: needed, countToNextLevel: count
+            kgToNextLevel: needed, countToNextLevel: count,
+            score: Formulas.moveScore(move: move, ratio: found.ratio, sex: sex)
         )
     }
 
