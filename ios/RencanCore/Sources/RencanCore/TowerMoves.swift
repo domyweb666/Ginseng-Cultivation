@@ -1,7 +1,6 @@
 import Foundation
 
-// 練過的每一門功法都是一招，2026-12-22 多米定的。同一排輪流放，只影響畫面：傷害、冷卻、級數上限
-// 都還是一排算一份（Tower.swift、TowerBattle.swift），所以輪到哪一門不寫進存檔。
+// 每一門功法都是一招，2026-12-22 多米定的。大招從哪一門來、丟出去就是哪一門。
 
 public enum TowerMoves {
     /// 這一排練過的功法，照 Tables.moves 的順序。
@@ -10,10 +9,12 @@ public enum TowerMoves {
         return Tables.moves.filter { $0.group == group && keys.contains($0.key) }
     }
 
-    /// 已經放過 casts 次，接下來輪到哪一門；一門都沒練過是 nil。
-    public static func next(in moves: [Move], after casts: Int) -> Move? {
-        guard !moves.isEmpty else { return nil }
-        return moves[max(0, casts) % moves.count]
+    /// 存檔裡記的那一門（MoveKey 的 rawValue）是哪一門功法、哪一排；不認得的是 nil。
+    static func move(_ code: String) -> Move? { movesByCode[code] }
+    static func group(of code: String) -> MoveGroup? { movesByCode[code]?.group }
+
+    private static let movesByCode = Tables.moves.reduce(into: [String: Move]()) { table, move in
+        table[move.key.rawValue] = move
     }
 
     /// 圓鈕上那一個字，十九門都不一樣。

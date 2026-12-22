@@ -4,14 +4,15 @@ import XCTest
 
 // 開著畫面一拍一拍打的那一套，跟離線結算要是同一個結果。假資料。
 
-private func force(_ attack: Int, _ levels: [MoveGroup: Int] = [:]) -> TowerForce {
-    TowerForce(attack: attack, levels: levels)
+private func force(_ attack: Int) -> TowerForce {
+    TowerForce(attack: attack)
 }
 
-private func atBoss(zone: Int) -> TowerProgress {
+private func atBoss(zone: Int = 0, charges: [MoveKey]) -> TowerProgress {
     var progress = TowerProgress()
     progress.zone = zone
     progress.killsInFloor = TowerTables.killsPerFloor
+    progress.charges = charges.map(\.rawValue)
     return progress
 }
 
@@ -25,19 +26,21 @@ private func play(
     return events
 }
 
+/// 關主已經掉下來、可以丟了。
+private func facingBoss(_ progress: TowerProgress) -> TowerBattle {
+    var battle = TowerBattle(progress: progress, force: force(100))
+    _ = play(&battle, force(100), beats: TowerTables.entranceBeats)
+    return battle
+}
+
 private func isWin(_ event: TowerEvent) -> Bool {
     if case .bossDefeated = event { return true }
     return false
 }
 
-private func isLoss(_ event: TowerEvent) -> Bool {
-    if case .bossEscaped = event { return true }
-    return false
-}
-
 final class TowerBattleTests: XCTestCase {
-    func test揮一劍砍一下冷卻到了自動放招() {
-        let mine = force(100, [.legs: 10])
+    func test揮一劍砍一下() {
+        let mine = force(100)
         var progress = TowerProgress()
         progress.zone = 3
         var battle = TowerBattle(progress: progress, force: mine)
@@ -47,16 +50,14 @@ final class TowerBattleTests: XCTestCase {
         XCTAssertEqual(events.filter { $0 == .swung }.count, 3)
         let strikes = events.filter { $0 == .strike(damage: 120, isTap: false) }
         XCTAssertEqual(strikes.count, 3)
-        let target = battle.target
-        let damage = mine.skillDamage(.legs, against: target.weakness)
-        XCTAssertEqual(events.last, .skill(.legs, damage: damage))
-        XCTAssertEqual(battle.health, target.maximumHealth - 360 - damage, accuracy: 0.001)
+        XCTAssertNil(battle.target.weakness)
+        XCTAssertEqual(battle.health, battle.target.maximumHealth - 360, accuracy: 0.001)
     }
 
     func test打倒之後揮完那一劍等一下再換下一隻() {
         let mine = force(1000)
         var battle = TowerBattle(progress: TowerProgress(), force: mine)
-        XCTAssertEqual(play(&battle, mine, beats: 6).last, .defeated(stones: 2))
+        XCTAssertEqual(play(&battle, mine, beats: 6).last, .defeated(stones: 1))
         XCTAssertEqual(battle.healthFraction, 0)
         XCTAssertEqual(play(&battle, mine, beats: 5), [.appeared])
         XCTAssertEqual(battle.progress.killsInFloor, 1)
@@ -66,76 +67,131 @@ final class TowerBattleTests: XCTestCase {
         XCTAssertEqual(play(&battle, mine, beats: 1), [.swung])
     }
 
-    func test十隻之後出關主打贏進下一層() {
+    func test有大招打滿十隻關主才出來() {
         let mine = force(1000)
-        var battle = TowerBattle(progress: TowerProgress(), force: mine)
+        var progress = TowerProgress()
+        progress.charges = ["squat"]
+        var battle = TowerBattle(progress: progress, force: mine)
+        // 一隻一劍十二拍，第十隻倒下再停五拍
+        _ = play(&battle, mine, beats: 9 * 12 + 6 + TowerTables.respawnBeats)
+        XCTAssertTrue(battle.target.isBoss)
+        XCTAssertTrue(battle.isBossEntering)
+        XCTAssertEqual(battle.target.weakness, .pull)
+        XCTAssertEqual(battle.healthFraction, 1)
+        XCTAssertEqual(battle.throwCharge(.legs), [])
+        XCTAssertEqual(battle.progress.chargeTotal, 1)
+    }
+
+    func test沒有大招關主躲著接著打小怪() {
+        let mine = force(1000)
+        var battle = TowerBattle(progress: atBoss(charges: []), force: mine)
+        XCTAssertFalse(battle.target.isBoss)
+        _ = play(&battle, mine, beats: 12 * 30)
+        XCTAssertFalse(battle.target.isBoss)
+        XCTAssertEqual(battle.progress.totalKills, 30)
+        XCTAssertEqual(battle.progress.floorIndex, 0)
+        XCTAssertTrue(battle.progress.isBossReady)
+        XCTAssertEqual(battle.progress.seenCodes, ["m11", "m12", "m13"])
+        XCTAssertEqual(battle.throwCharge(.legs), [])
+    }
+
+    func test一發一格弱點兩格普通攻擊打不動() {
+        let start = atBoss(charges: [.squat, .dead, .frontSquat])
+        var battle = facingBoss(start)
+        XCTAssertEqual(battle.tap(force: force(100)), [])
+        XCTAssertEqual(play(&battle, force(100), beats: 600), [])
+        XCTAssertEqual(battle.progress.bossCells, 20)
+        let first = battle.throwCharge(.legs)
+        XCTAssertEqual(first, [.thrown(.squat, cells: 1, isWeakness: false)])
+        let second = battle.throwCharge(.pull)
+        XCTAssertEqual(second, [.thrown(.dead, cells: 2, isWeakness: true)])
+        XCTAssertEqual(battle.throwCharge(.pull), [])
+        XCTAssertEqual(battle.progress.bossCells, 17)
+        XCTAssertEqual(battle.healthFraction, 0.85, accuracy: 0.001)
+        XCTAssertEqual(battle.progress.charges, ["frontSquat"])
+        XCTAssertEqual(battle.progress.bossHits, ["squat": 1, "dead": 1])
+    }
+
+    func test丟完停一下躲起來血留著() {
+        let mine = force(100)
+        var battle = facingBoss(atBoss(charges: [.squat]))
+        _ = battle.throwCharge(.legs)
+        XCTAssertEqual(play(&battle, mine, beats: TowerTables.bossLeaveBeats - 1), [])
+        XCTAssertFalse(battle.isBossEntering)
+        XCTAssertEqual(play(&battle, mine, beats: 1), [.bossLeft, .appeared])
+        XCTAssertFalse(battle.target.isBoss)
+        XCTAssertEqual(battle.progress.bossCells, 19)
+        XCTAssertEqual(battle.progress.bossHits, ["squat": 1])
+        // 又練了一組：打完眼前這隻，關主帶著剩下的血回來
+        var more = battle.progress
+        more.charges = ["bench"]
+        more.granted = ["2026-03-10": ["bench": 1]]
+        battle.adoptCharges(from: more)
+        XCTAssertEqual(battle.progress, more)
         while !battle.target.isBoss {
             _ = play(&battle, mine, beats: 1)
         }
-        XCTAssertTrue(battle.isBossEntering)
-        XCTAssertNil(battle.target.weakness)
-        let events = play(&battle, mine, beats: 21)
-        XCTAssertTrue(events.contains(where: isWin))
+        XCTAssertEqual(battle.progress.bossCells, 19)
+    }
+
+    func test正要躲起來又拿到大招就留下來() {
+        let mine = force(100)
+        var battle = facingBoss(atBoss(charges: [.squat]))
+        _ = battle.throwCharge(.legs)
+        _ = play(&battle, mine, beats: 3)
+        var more = battle.progress
+        more.charges = ["squat"]
+        battle.adoptCharges(from: more)
+        XCTAssertEqual(play(&battle, mine, beats: TowerTables.bossLeaveBeats * 2), [])
+        XCTAssertEqual(battle.throwCharge(.legs).count, 1)
+    }
+
+    func test打倒就換層多丟的不浪費() {
+        let mine = force(100)
+        var start = atBoss(charges: Array(repeating: .dead, count: 5))
+        start.bossCells = 3
+        start.bossHits = ["squat": 17]
+        var battle = facingBoss(start)
+        XCTAssertEqual(battle.throwCharge(.pull).count, 1)
+        // 剩一格，弱點也只打掉一格
+        let last = battle.throwCharge(.pull)
+        XCTAssertEqual(last.first, .thrown(.dead, cells: 1, isWeakness: true))
+        guard case .bossDefeated(let cleared, let stones)? = last.last else {
+            return XCTFail("該打倒了")
+        }
+        XCTAssertEqual(cleared.bossHits, ["squat": 17, "dead": 2])
+        XCTAssertEqual(cleared.bossCells, 0)
+        XCTAssertEqual(cleared.floor, 0)
+        XCTAssertEqual(stones, 10)
+        XCTAssertEqual(battle.shownProgress, cleared)
+        XCTAssertEqual(battle.healthFraction, 0)
+        XCTAssertEqual(battle.throwCharge(.pull), [])
+        XCTAssertEqual(battle.progress.chargeTotal, 3)
+        XCTAssertEqual(play(&battle, mine, beats: TowerTables.respawnBeats), [.appeared])
+        XCTAssertEqual(battle.shownProgress, battle.progress)
+        XCTAssertFalse(battle.target.isBoss)
         XCTAssertEqual(battle.progress.floor, 1)
-        XCTAssertEqual(battle.progress.stones, 40)
-    }
-
-    func test剛好夠的傷害三十秒不管從哪一拍開始都打得贏() {
-        let levels: [MoveGroup: Int] = [.legs: 10, .push: 7, .pull: 5, .home: 3]
-        let enough = force(200, levels)
-        XCTAssertEqual(enough.damagePerSecond(against: nil), 250, accuracy: 0.001)
-        XCTAssertTrue(enough.canBeatBoss(floorIndex: 10))
-        // 先打幾拍小怪再叫關主，四招從不同的相位開始，結果都要一樣
-        for start in 0..<14 {
-            var early = TowerProgress()
-            early.zone = 1
-            var battle = TowerBattle(progress: early, force: enough)
-            _ = play(&battle, enough, beats: start)
-            _ = battle.callBoss()
-            let beats = TowerTables.entranceBeats + TowerTables.bossBeats
-            let events = play(&battle, enough, beats: beats)
-            XCTAssertTrue(events.contains(where: isWin))
-        }
-        // 揮一劍 0.7 秒，除不盡 30 秒，打得贏的照樣要贏
-        let uneven = TowerSwing(frameMilliseconds: [300, 400], hitFrame: 1)
-        var odd = TowerBattle(progress: atBoss(zone: 1), force: enough)
-        let whole = TowerTables.entranceBeats + TowerTables.bossBeats
-        let oddEvents = play(&odd, enough, beats: whole, swing: uneven)
-        XCTAssertTrue(oddEvents.contains(where: isWin))
-    }
-
-    func test差一點點時間到就跑掉什麼都不扣() {
-        let levels: [MoveGroup: Int] = [.legs: 10, .push: 7, .pull: 5, .home: 3]
-        let short = force(199, levels)
-        XCTAssertFalse(short.canBeatBoss(floorIndex: 10))
-        var battle = TowerBattle(progress: atBoss(zone: 1), force: short)
-        let beats = TowerTables.entranceBeats + TowerTables.bossBeats
-        let events = play(&battle, short, beats: beats)
-        XCTAssertTrue(events.contains(where: isLoss))
-        XCTAssertFalse(battle.target.isBoss)
-        XCTAssertTrue(battle.progress.hasLostToBoss)
         XCTAssertEqual(battle.progress.killsInFloor, 0)
+        XCTAssertEqual(battle.progress.bossCells, 20)
+        XCTAssertEqual(battle.progress.bossHits, [:])
+        XCTAssertEqual(battle.progress.bossWeakness, .legs)
     }
 
-    func test輸過之後要按才再打() {
-        let weak = force(100)
-        var progress = TowerProgress()
-        progress.zone = 1
-        progress.hasLostToBoss = true
-        progress.killsInFloor = 9
-        var battle = TowerBattle(progress: progress, force: weak)
-        while battle.progress.killsInFloor == 9 {
-            _ = play(&battle, weak, beats: 1)
+    func test十層換區六區換輪() {
+        for (zone, next) in [(1, (round: 0, zone: 2)), (5, (round: 1, zone: 0))] {
+            var start = atBoss(zone: zone, charges: [.squat])
+            start.floor = 9
+            start.bossCells = 1
+            var battle = facingBoss(start)
+            XCTAssertTrue(battle.throwCharge(.legs).contains(where: isWin))
+            XCTAssertEqual(battle.progress.round, next.round)
+            XCTAssertEqual(battle.progress.zone, next.zone)
+            XCTAssertEqual(battle.progress.floor, 0)
+            XCTAssertEqual(battle.progress.seenCodes, ["b" + String(zone + 1)])
         }
-        XCTAssertEqual(battle.progress.killsInFloor, 0)
-        _ = play(&battle, weak, beats: TowerTables.respawnBeats)
-        XCTAssertFalse(battle.target.isBoss)
-        XCTAssertEqual(battle.callBoss(), [.appeared])
-        XCTAssertTrue(battle.target.isBoss)
-        XCTAssertEqual(battle.callBoss(), [])
     }
 
-    func test點妖怪多打一下停著的時候沒用() {
+    func test點小怪多打一下() {
         let mine = force(100)
         var progress = TowerProgress()
         progress.zone = 1
@@ -143,34 +199,34 @@ final class TowerBattleTests: XCTestCase {
         let full = battle.health
         XCTAssertEqual(battle.tap(force: mine), [.strike(damage: 10, isTap: true)])
         XCTAssertEqual(battle.health, full - 10, accuracy: 0.001)
-        var boss = TowerBattle(progress: atBoss(zone: 1), force: mine)
-        XCTAssertEqual(boss.tap(force: mine), [])
     }
 
-    func test打到一半升招式不動戰況() {
-        let mine = force(100)
-        var battle = TowerBattle(progress: atBoss(zone: 1), force: mine)
-        _ = play(&battle, mine, beats: 50)
-        let health = battle.health
-        var spent = battle.progress
+    func test打到一半換擺設不動戰況() {
+        var battle = facingBoss(atBoss(charges: [.squat, .squat]))
+        _ = battle.throwCharge(.legs)
+        var spent = TowerProgress()
         spent.stones = 5
-        spent.skillLevels = ["腿": 4]
+        spent.ownedDecor = ["d01"]
         battle.adoptSpending(from: spent)
-        XCTAssertEqual(battle.health, health)
+        XCTAssertEqual(battle.progress.bossCells, 19)
+        XCTAssertEqual(battle.progress.chargeTotal, 1)
         XCTAssertEqual(battle.progress.stones, 5)
-        XCTAssertEqual(battle.progress.boughtLevel(.legs), 4)
+        XCTAssertEqual(battle.progress.ownedDecor, ["d01"])
     }
 
-    func test開著看跟離線算的進度差不多() {
-        let power = TowerPower(points: 300, trainDays: 0, stageByGroup: [.legs: 2, .push: 1])
-        let mine = TowerForce(power: power, progress: TowerProgress())
-        var battle = TowerBattle(progress: TowerProgress(), force: mine)
-        _ = play(&battle, mine, beats: 36_000)
-        var away = TowerProgress()
-        away.lastSettledAt = 0
-        let settled = TowerEngine.settle(away, power: power, now: 3600).progress
-        XCTAssertEqual(battle.progress.floorIndex, settled.floorIndex)
-        XCTAssertEqual(Double(battle.progress.stones), Double(settled.stones), accuracy: 400)
+    func test開著看跟離線打倒的隻數一樣() {
+        for (zone, attack) in [(0, 10), (0, 1000), (1, 700), (2, 300), (5, 2500)] {
+            var start = TowerProgress()
+            start.zone = zone
+            var battle = TowerBattle(progress: start, force: force(attack))
+            _ = play(&battle, force(attack), beats: 36_000)
+            start.lastSettledAt = 0
+            let power = TowerPower(points: attack, trainDays: 0)
+            let settled = TowerEngine.settle(start, power: power, now: 3600).progress
+            let watched = Double(battle.progress.totalKills)
+            XCTAssertEqual(watched, Double(settled.totalKills), accuracy: 1)
+            XCTAssertEqual(battle.progress.killsInFloor, settled.killsInFloor)
+        }
     }
 }
 

@@ -2,15 +2,13 @@ import XCTest
 
 @testable import RencanCore
 
-// 妖怪廚房（放置打怪，2026-12-22）：表、每秒傷害、離線整批結算、舊存檔。全部是假資料。
+// 妖怪廚房（2026-12-22）：表、每秒傷害、離線整批結算、舊存檔。全部是假資料。
 
 private let startTime: Double = 1_000_000
 private let hour = TowerTables.secondsPerHour
 
-private func power(
-    _ points: Int, trainDays: Int = 0, stages: [MoveGroup: Int] = [:]
-) -> TowerPower {
-    TowerPower(points: points, trainDays: trainDays, stageByGroup: stages)
+private func power(_ points: Int, trainDays: Int = 0) -> TowerPower {
+    TowerPower(points: points, trainDays: trainDays)
 }
 
 private func started(zone: Int = 0, floor: Int = 0) -> TowerProgress {
@@ -35,7 +33,7 @@ final class TowerTablesTests: XCTestCase {
         XCTAssertEqual(Set(codes).count, 24)
     }
 
-    func test關主要的每秒傷害一層比一層高() {
+    func test小怪的血一層比一層厚() {
         let needs = (0..<130).map { TowerTables.requiredDamage(floorIndex: $0) }
         for (lower, higher) in zip(needs, needs.dropFirst()) {
             XCTAssertLessThan(lower, higher)
@@ -46,26 +44,24 @@ final class TowerTablesTests: XCTestCase {
         XCTAssertEqual(needs[61], 4896, accuracy: 0.001)
     }
 
-    func test血量從每秒傷害換算() {
-        XCTAssertEqual(TowerTables.monsterHealth(floorIndex: 10), 1625, accuracy: 0.001)
-        XCTAssertEqual(TowerTables.bossHealth(floorIndex: 10), 7500, accuracy: 0.001)
+    func test小怪的血照戰力封頂() {
+        XCTAssertEqual(TowerTables.monsterHealth(floorIndex: 10, attack: 9000), 1625)
+        XCTAssertEqual(TowerTables.monsterHealth(floorIndex: 10, attack: 100), 1200)
+        XCTAssertEqual(TowerTables.monsterHealth(floorIndex: 10, attack: 0), 120)
     }
 
-    func test四招的冷卻都除得盡關主限時() {
-        for group in MoveGroup.allCases {
-            let beats = TowerTables.cooldownBeats[group] ?? 0
-            XCTAssertGreaterThan(beats, 0)
-            XCTAssertEqual(TowerTables.bossBeats % beats, 0)
-        }
+    func test關主的弱點一層換一排() {
+        let row = (0..<5).map { TowerTables.bossWeakness(floorIndex: $0) }
+        XCTAssertEqual(row, [.pull, .legs, .push, .home, .pull])
     }
 
-    func test升級價遞增上限看階數() {
-        XCTAssertEqual(TowerTables.upgradeCost(level: 1), 40)
-        XCTAssertEqual(TowerTables.upgradeCost(level: 10), 40_000)
-        XCTAssertEqual(TowerTables.levelCap(stage: 0), 1)
-        XCTAssertEqual(TowerTables.levelCap(stage: 1), 10)
-        XCTAssertEqual(TowerTables.levelCap(stage: 5), 50)
-        XCTAssertEqual(TowerTables.highestLevel, 50)
+    func test升招式退多少靈石() {
+        XCTAssertEqual(TowerTables.upgradeRefund(level: 1), 0)
+        XCTAssertEqual(TowerTables.upgradeRefund(level: 3), 360)
+        XCTAssertEqual(TowerTables.upgradeRefund(level: -5), 0)
+        XCTAssertEqual(
+            TowerTables.upgradeRefund(level: 999), TowerTables.upgradeRefund(level: 50)
+        )
     }
 
     func test離線上限從八小時加到二十四() {
@@ -82,39 +78,16 @@ final class TowerTablesTests: XCTestCase {
 }
 
 final class TowerForceTests: XCTestCase {
-    func test戰力就是修為再加四招() {
-        let force = TowerForce(attack: 1000, levels: [.legs: 20, .push: 10])
-        XCTAssertEqual(force.damagePerSecond(against: nil), 1300, accuracy: 0.001)
-        XCTAssertEqual(force.damagePerSecond(against: .legs), 1500, accuracy: 0.001)
-        XCTAssertEqual(force.damagePerSecond(against: .home), 1300, accuracy: 0.001)
+    func test每秒傷害就是戰力() {
+        let force = TowerForce(attack: 1000)
+        XCTAssertEqual(force.damagePerSecond, 1000, accuracy: 0.001)
         XCTAssertEqual(force.strike(.standard), 1200, accuracy: 0.001)
         XCTAssertEqual(force.tap, 100, accuracy: 0.001)
     }
 
-    func test一招傷害是戰力乘等級乘冷卻() {
-        let force = TowerForce(attack: 1000, levels: [.pull: 10])
-        XCTAssertEqual(force.skillDamage(.pull, against: nil), 600, accuracy: 0.001)
-        XCTAssertEqual(force.skillDamage(.pull, against: .pull), 1200, accuracy: 0.001)
-        XCTAssertEqual(force.skillDamage(.legs, against: nil), 0, accuracy: 0.001)
-    }
-
     func test修為零也打得動() {
         XCTAssertEqual(power(0).attack, TowerTables.minimumAttack)
-    }
-
-    func test練過就有一級沒練過沒有() {
-        let force = TowerForce(power: power(100, stages: [.legs: 0]), progress: TowerProgress())
-        XCTAssertEqual(force.levels[.legs], 1)
-        XCTAssertNil(force.levels[.push])
-    }
-
-    func test階數上限變低級數夾住但不扣() {
-        var progress = TowerProgress()
-        progress.skillLevels["腿"] = 28
-        let low = TowerForce(power: power(100, stages: [.legs: 2]), progress: progress)
-        XCTAssertEqual(low.levels[.legs], 20)
-        let back = TowerForce(power: power(100, stages: [.legs: 3]), progress: progress)
-        XCTAssertEqual(back.levels[.legs], 28)
+        XCTAssertEqual(TowerForce(power: power(0)).attack, TowerTables.minimumAttack)
     }
 }
 
@@ -131,34 +104,28 @@ final class TowerSettleTests: XCTestCase {
         XCTAssertEqual(result.progress.totalKills, 0)
     }
 
-    func test打得贏就一直往上過層() {
-        let result = settle(started(), power(200), seconds: hour)
-        XCTAssertGreaterThan(result.run.floorsCleared, 5)
-        XCTAssertEqual(result.progress.floorIndex, result.run.floorsCleared)
-        XCTAssertGreaterThanOrEqual(result.run.kills, result.run.floorsCleared * 10)
-    }
-
-    func test打不贏留在原層賺靈石什麼都不扣() {
+    func test離線只打小怪不打關主() {
         var progress = started(zone: 2)
         progress.stones = 77
+        progress.bossCells = 7
+        progress.charges = ["dead", "dead"]
         let result = settle(progress, power(300), seconds: hour)
-        XCTAssertEqual(result.progress.zone, 2)
-        XCTAssertEqual(result.progress.floor, 0)
-        XCTAssertTrue(result.progress.hasLostToBoss)
-        XCTAssertEqual(result.run.floorsCleared, 0)
-        XCTAssertGreaterThan(result.run.kills, 100)
+        // 戰力 300 在第三區第一層：血封頂在 12 秒，一小時 300 隻
+        XCTAssertEqual(result.run.kills, 300)
+        XCTAssertEqual(result.run.stones, 300 * TowerTables.stonesPerKill[2])
         XCTAssertEqual(result.progress.stones, 77 + result.run.stones)
-        XCTAssertEqual(result.run.stones, result.run.kills * 4)
+        XCTAssertEqual(result.run.floorsCleared, 0)
+        XCTAssertEqual(result.progress.floorIndex, 20)
+        XCTAssertTrue(result.progress.isBossReady)
+        XCTAssertEqual(result.progress.bossCells, 7)
+        XCTAssertEqual(result.progress.charges, ["dead", "dead"])
+        XCTAssertEqual(result.progress.seenCodes, ["m31", "m32", "m33"])
     }
 
-    func test輸過之後變強會自己再打關主() {
-        var progress = started(zone: 1)
-        progress.hasLostToBoss = true
-        let weak = settle(progress, power(200), seconds: hour)
-        XCTAssertEqual(weak.run.floorsCleared, 0)
-        let strong = settle(progress, power(280), seconds: hour)
-        XCTAssertGreaterThan(strong.run.floorsCleared, 0)
-        XCTAssertGreaterThan(strong.progress.floorIndex, 10)
+    func test時間不夠打倒一隻什麼都沒有() {
+        let result = settle(started(zone: 2), power(300), seconds: 11)
+        XCTAssertTrue(result.run.isEmpty)
+        XCTAssertEqual(result.progress.killsInFloor, 0)
     }
 
     func test離開再久最多算到上限() {
@@ -169,34 +136,27 @@ final class TowerSettleTests: XCTestCase {
         XCTAssertEqual(result.run.kills, capped.run.kills)
     }
 
-    func test整批算的隻數跟一隻一隻算差不多() {
-        var progress = started(zone: 2)
-        progress.hasLostToBoss = true
-        let force = TowerForce(power: power(300), progress: progress)
-        let each = TowerEngine.killSeconds(
-            TowerEngine.monster(of: progress), progress: progress, force: force
-        )
-        let result = settle(progress, power(300), seconds: hour * 8)
-        let expected = hour * 8 / each
-        XCTAssertEqual(Double(result.run.kills), expected, accuracy: 2)
-    }
-
-    func test六區打完接第二輪() {
-        let result = settle(started(zone: 5, floor: 9), power(9000), seconds: 300)
-        XCTAssertEqual(result.progress.round, 1)
-        XCTAssertEqual(result.progress.zone, 0)
-        XCTAssertGreaterThanOrEqual(result.progress.floorIndex, 60)
-        XCTAssertTrue(result.progress.seenCodes.contains("b6"))
-    }
-
     func test壞掉的數字不會當掉() {
         var progress = started(zone: 99, floor: -4)
         progress.round = 1_000_000
         progress.killsInFloor = 500
-        progress.stones = -9
+        progress.stones = Int.max
+        progress.totalKills = Int.max
+        progress.bossCells = -3
+        progress.charges = ["dead", "sword"]
+        progress.bossHits = ["dead": 99, "sword": 1]
+        progress.granted = ["2026-03-10": ["dead": Int.max], "壞日期": ["sword": 2]]
         let result = settle(progress, power(300), seconds: hour)
         XCTAssertEqual(result.progress.zone, 5)
-        XCTAssertGreaterThanOrEqual(result.progress.stones, 0)
+        XCTAssertGreaterThan(result.progress.stones, 0)
+        XCTAssertEqual(result.progress.bossCells, 1)
+        XCTAssertEqual(result.progress.charges, ["dead"])
+        XCTAssertEqual(result.progress.bossHits, ["dead": 20])
+        XCTAssertEqual(result.progress.granted["2026-03-10"], ["dead": 12])
+        progress.bossCells = 500
+        XCTAssertEqual(progress.sanitized().bossCells, 20)
+        progress.charges = Array(repeating: "dead", count: 5000)
+        XCTAssertEqual(progress.sanitized().chargeTotal, 999)
         XCTAssertEqual(settle(progress, power(300), seconds: .nan).run.kills, 0)
     }
 
@@ -233,12 +193,13 @@ final class TowerSaveTests: XCTestCase {
         XCTAssertEqual(progress.round, 0)
         XCTAssertEqual(progress.floor, 0)
         XCTAssertEqual(progress.killsInFloor, 0)
-        XCTAssertEqual(progress.boughtLevel(.legs), 1)
+        XCTAssertEqual(progress.bossCells, 20)
+        XCTAssertEqual(progress.charges, [])
     }
 
     func test舊存檔接著打靈石不會變少進度往前走() throws {
         let old = try JSONDecoder().decode(TowerProgress.self, from: Data(oldSave.utf8))
-        let power = TowerPower(points: 3000, trainDays: 40, stageByGroup: [.legs: 2, .push: 1])
+        let power = TowerPower(points: 3000, trainDays: 40)
         let hours: Double = 9 * 3600
         let settled = TowerEngine.settle(old, power: power, now: 1_000_000 + hours)
         XCTAssertGreaterThan(settled.run.kills, 0)
@@ -263,20 +224,53 @@ final class TowerSaveTests: XCTestCase {
         XCTAssertEqual(progress.floor, 0)
         XCTAssertEqual(progress.stones, 50_000)
         XCTAssertNil(progress.lastSettledAt)
-        let force = TowerForce(attack: 100, levels: [:])
+        let force = TowerForce(attack: 100)
         XCTAssertFalse(TowerBattle(progress: progress, force: force).target.isBoss)
+    }
+
+    /// TestFlight 1.2（56）存下來的樣子：有輪數與招式等級，沒有大招。
+    private let upgradeSave = """
+        {"round":0,"zone":2,"floor":6,"killsInFloor":4,"hasLostToBoss":true,"stones":500,
+        "totalKills":3210,"seenCodes":["m11","b1"],"ownedDecor":["d01"],
+        "skillLevels":{"腿":12,"居家":3},"lastSettledAt":1000000}
+        """
+
+    func test升招式花掉的靈石退回來只退一次() throws {
+        let data = Data(upgradeSave.utf8)
+        let progress = try JSONDecoder().decode(TowerProgress.self, from: data)
+        XCTAssertEqual(progress.floorIndex, 26)
+        XCTAssertEqual(progress.killsInFloor, 4)
+        XCTAssertEqual(progress.totalKills, 3210)
+        XCTAssertEqual(progress.seenCodes, ["m11", "b1"])
+        XCTAssertEqual(progress.ownedDecor, ["d01"])
+        XCTAssertEqual(progress.lastSettledAt, 1_000_000)
+        XCTAssertEqual(progress.bossCells, 20)
+        // 腿升到 12 級花 174240，居家升到 3 級花 360
+        XCTAssertEqual(progress.stones, 500 + 174_240 + 360)
+        let saved = try JSONEncoder().encode(progress)
+        let back = try JSONDecoder().decode(TowerProgress.self, from: saved)
+        XCTAssertEqual(back, progress)
+    }
+
+    func test舊存檔的離譜數字不會加到爆掉() throws {
+        let broken = """
+            {"round":0,"stones":9223372036854775807,"skillLevels":{"腿":9223372036854775807}}
+            """
+        let progress = try JSONDecoder().decode(TowerProgress.self, from: Data(broken.utf8))
+        XCTAssertGreaterThan(progress.stones, 0)
     }
 
     func test新存檔存了讀回來一樣() throws {
         var progress = started(zone: 2, floor: 6)
         progress.round = 1
         progress.killsInFloor = 4
-        progress.hasLostToBoss = true
-        progress.skillLevels = ["腿": 12, "居家": 3]
+        progress.bossCells = 9
+        progress.charges = ["squat", "plank"]
+        progress.bossHits = ["bench": 3]
+        progress.granted = ["2026-03-10": ["squat": 5]]
         let data = try JSONEncoder().encode(progress)
         let back = try JSONDecoder().decode(TowerProgress.self, from: data)
         XCTAssertEqual(back, progress)
-        XCTAssertEqual(back.boughtLevel(.home), 3)
     }
 
     func test舊的閉關成果少欄位也讀得出來() throws {
