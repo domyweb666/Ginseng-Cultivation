@@ -178,7 +178,6 @@ public enum TowerTables {
     private static let upperDecor = [decor(7, "葫蘆", 1_800_000), decor(8, "屏風", 2_500_000)]
     private static let topDecor = [decor(9, "煉丹爐", 3_500_000), decor(10, "聚靈陣石", 6_000_000)]
 
-
     private static func zone(
         _ index: Int, place: (name: String, boss: String), first: String, second: String,
         third: String

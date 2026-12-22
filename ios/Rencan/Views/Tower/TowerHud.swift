@@ -137,7 +137,8 @@ struct TowerHud: View {
                 Text(TowerText.hunt(progress))
                     .font(RencanType.footnote.weight(.semibold))
                     .lineLimit(2)
-                    .minimumScaleFactor(RencanLayout.minimumTextScale)
+                    // 高度不讓：不然版面一擠，字會先被縮小
+                    .fixedSize(horizontal: false, vertical: true)
                 cellBar(Metrics.smallCells)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

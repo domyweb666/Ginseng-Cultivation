@@ -64,6 +64,8 @@ struct TowerControls: View {
                 .foregroundStyle(Color.rencan.towerInk)
                 .lineLimit(1)
                 .minimumScaleFactor(RencanLayout.minimumTextScale)
+                // 高度不讓：小螢幕上字才不會先被縮小
+                .fixedSize(horizontal: false, vertical: true)
         }
         .buttonStyle(TowerSlotButtonStyle(slot: slot, isHot: isBoss && slot.isWeakness))
         .disabled(slot.next == nil)

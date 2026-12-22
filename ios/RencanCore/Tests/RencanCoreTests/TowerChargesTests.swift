@@ -79,7 +79,7 @@ final class TowerChargesTests: XCTestCase {
         let lifts = [
             lift(.dead, sets: 2, on: "2026-03-10"), lift(.squat, sets: 3, on: "2026-03-05"),
             lift(.bench, sets: 4, on: "2026-03-04"), lift(.ohp, sets: 4, on: "2026-03-12"),
-            lift(.row, sets: 4, on: "昨天"),
+            lift(.row, sets: 4, on: "昨天")
         ]
         XCTAssertEqual(collect(&progress, lifts), 5)
         XCTAssertEqual(progress.charges, ["squat", "squat", "squat", "dead", "dead"])
