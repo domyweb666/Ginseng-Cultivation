@@ -62,11 +62,9 @@ enum GardenArtName {
     static func monster(_ code: String) -> String { "tower-" + code }
 
     /// 小怪的圖下面空幾成。多半一樣，矮胖的那幾隻空得多，不補會浮在影子上面。
-    static func monsterGap(_ code: String) -> CGFloat { wideGaps[code] ?? usualGap }
-    private static let usualGap: CGFloat = 0.098
-    private static let wideGaps: [String: CGFloat] = [
-        "m11": 0.162, "m13": 0.152, "m22": 0.188, "m33": 0.156, "m51": 0.125, "m52": 0.125,
-    ]
+    static func monsterGap(_ code: String) -> CGFloat { CGFloat(wideGaps[code] ?? usualGap) }
+    private static let usualGap = 0.1
+    private static let wideGaps = ["m11": 0.16, "m13": 0.15, "m22": 0.19, "m33": 0.16]
 
     static func mound(_ soil: Int) -> String { "mound-" + String(soil) }
     static func top(_ soil: Int) -> String { "top-" + String(soil) }
