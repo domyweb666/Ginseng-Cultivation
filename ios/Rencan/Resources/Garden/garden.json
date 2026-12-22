@@ -1,0 +1,187 @@
+{
+  "unit": {
+    "faceSize": [
+      80,
+      56
+    ],
+    "topperSize": [
+      136,
+      112
+    ],
+    "topperRoot": 14,
+    "mound": [
+      270,
+      92
+    ]
+  },
+  "kinds": {
+    "legs0": {
+      "face": [
+        120,
+        116
+      ],
+      "faceTurned": false,
+      "top": [
+        120,
+        78
+      ],
+      "topRotation": 0,
+      "topScale": 0.9,
+      "pullTop": 78
+    },
+    "legs1": {
+      "face": [
+        120,
+        94
+      ],
+      "faceTurned": false,
+      "top": [
+        120,
+        60
+      ],
+      "topRotation": 0,
+      "topScale": 0.9,
+      "pullTop": 60
+    },
+    "legs2": {
+      "face": [
+        120,
+        136
+      ],
+      "faceTurned": false,
+      "top": [
+        120,
+        96
+      ],
+      "topRotation": 0,
+      "topScale": 0.9,
+      "pullTop": 96
+    },
+    "push0": {
+      "face": [
+        120,
+        112
+      ],
+      "faceTurned": false,
+      "top": [
+        120,
+        84
+      ],
+      "topRotation": 0,
+      "topScale": 0.9,
+      "pullTop": 84
+    },
+    "push1": {
+      "face": [
+        120,
+        158
+      ],
+      "faceTurned": false,
+      "top": [
+        120,
+        120
+      ],
+      "topRotation": 0,
+      "topScale": 0.9,
+      "pullTop": 120
+    },
+    "push2": {
+      "face": [
+        120,
+        154
+      ],
+      "faceTurned": false,
+      "top": [
+        120,
+        112
+      ],
+      "topRotation": 0,
+      "topScale": 0.9,
+      "pullTop": 112
+    },
+    "pull0": {
+      "face": [
+        120,
+        128
+      ],
+      "faceTurned": false,
+      "top": [
+        120,
+        90
+      ],
+      "topRotation": 0,
+      "topScale": 0.9,
+      "pullTop": 90
+    },
+    "pull1": {
+      "face": [
+        120,
+        134
+      ],
+      "faceTurned": false,
+      "top": [
+        120,
+        90
+      ],
+      "topRotation": 0,
+      "topScale": 0.9,
+      "pullTop": 90
+    },
+    "pull2": {
+      "face": [
+        104,
+        156
+      ],
+      "faceTurned": false,
+      "top": [
+        104,
+        116
+      ],
+      "topRotation": 0,
+      "topScale": 0.9,
+      "pullTop": 116
+    },
+    "home0": {
+      "face": [
+        120,
+        160
+      ],
+      "faceTurned": false,
+      "top": [
+        120,
+        104
+      ],
+      "topRotation": 0,
+      "topScale": 0.9,
+      "pullTop": 104
+    },
+    "home1": {
+      "face": [
+        120,
+        162
+      ],
+      "faceTurned": true,
+      "top": [
+        120,
+        204
+      ],
+      "topRotation": 180,
+      "topScale": 0.62,
+      "pullTop": 48
+    },
+    "home2": {
+      "face": [
+        156,
+        190
+      ],
+      "faceTurned": false,
+      "top": [
+        182,
+        168
+      ],
+      "topRotation": 28,
+      "topScale": 0.9,
+      "pullTop": 168
+    }
+  }
+}

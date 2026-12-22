@@ -1,7 +1,7 @@
 import Foundation
 
-// 主角揮劍的節奏，2026-12-22。普通攻擊跟揮劍同步：揮一次打一下，傷害 = 戰力 × 揮一次的秒數，
-// 所以每秒傷害不管一劍揮多久都一樣。圖在 app 那邊，這裡只有時間，才測得到。
+// 主角揮劍的節奏，2026-12-22。丟大招時揮一次，砍到的那一格大招打中；12-23 起沒有普通攻擊了。
+// 圖在 app 那邊，這裡只有時間，才測得到。
 
 /// 揮一次劍：每一格停多久、第幾格砍到。每一境可以不一樣，換動畫時改 byRealm 那張表。
 public struct TowerSwing: Equatable {
@@ -46,10 +46,10 @@ public struct TowerSwing: Equatable {
     /// 揮一次佔幾拍；砍到落在第幾拍（從 0 起，不滿一拍的零頭由畫面自己等）。
     public var beats: Int { max(1, milliseconds / TowerSwing.beatMilliseconds) }
     public var hitBeat: Int {
-        min(beats - 1, Int(hitSeconds / TowerTables.beatSeconds + TowerForce.tolerance))
+        min(beats - 1, Int(hitSeconds / TowerTables.beatSeconds + TowerSwing.tolerance))
     }
 
-    /// 戰鬥算到砍中的那一拍，比動畫砍到的那一格早幾秒（拍子只到 0.1 秒）。
+    /// 砍中的那一拍，比動畫砍到的那一格早幾秒（拍子只到 0.1 秒）。
     /// 畫面把揮劍的起點往前挪這麼多，扣血、數字、砍到的那一格就在同一刻。
     public var headStart: Double {
         max(0, hitSeconds - Double(hitBeat) * TowerTables.beatSeconds)
@@ -67,6 +67,8 @@ public struct TowerSwing: Equatable {
     }
 
     private static let beatMilliseconds = 100
+    /// 浮點數除出來的誤差放這麼寬，剛好整拍的時候才不會少算一拍。
+    private static let tolerance = 1e-9
     private static let millisecondsPerSecond: Double = 1000
 }
 

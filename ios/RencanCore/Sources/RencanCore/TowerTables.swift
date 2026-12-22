@@ -1,9 +1,8 @@
 import Foundation
 
-// 妖怪廚房的表與數值。2026-12-20 是慢速爬塔，2026-12-22 改成放置打怪。
-// 數值是 .vibe/tools/tower_sim.py 用假資料跑一年調出來的，要改先改那邊重跑，再改這裡。
-// 只讀修為、修煉天數、練了幾組，修為規則一條都不改。
-// 戰力就是修為，只管打小怪；關主只吃大招，練幾組就有幾發（TowerCharges.swift）。靈石只換擺設。
+// 關主、擺設與大招的表與數值，2026-12-23 改版：小怪不用打了，偶爾從園子的土裡拔出來（Garden.swift）；
+// 靈石也拿掉了，只留著算舊存檔要退多少的表。修為規則一條都不改。
+// 關主只吃大招，練幾組就有幾發（TowerCharges.swift）。一年會打倒幾隻看 .vibe/tools/garden_sim.py。
 
 /// 一種小怪。
 public struct TowerMonster: Equatable {
@@ -12,7 +11,7 @@ public struct TowerMonster: Equatable {
     public let name: String
 }
 
-/// 一區：三種小怪輪著出，每一層最後是這一區的關主。
+/// 一區：每一層都是這一區的關主；走到過這一區，三種小怪才會偷睡在土裡。
 public struct TowerZone: Equatable {
     /// 第幾區，從 0 起。
     public let index: Int
@@ -25,17 +24,17 @@ public struct TowerZone: Equatable {
     public var number: Int { index + 1 }
 }
 
-/// 一件洞府擺設：只能用靈石換，不影響傷害。
+/// 一件擺設，放在園子裡：每打倒 5 隻關主送一件，不影響傷害。
 public struct TowerDecor: Equatable {
     public let code: String
     public let name: String
-    public let price: Int
 }
 
 public enum TowerTables {
-    /// 一區幾層；一層打倒幾隻小怪之後出關主。
+    /// 一區幾層，一層一隻關主。
     public static let floorsPerZone = 10
-    public static let killsPerFloor = 10
+    /// 每打倒幾隻關主送一件擺設。
+    public static let bossesPerDecor = 5
     /// 一拍幾秒。整場戰鬥照拍子走。
     public static let beatSeconds: Double = 0.1
     /// 關主有幾格血。一發大招一格，打中弱點 weaknessCells 格。
@@ -44,60 +43,14 @@ public enum TowerTables {
     /// 同一天最多拿幾發；最近幾天（含今天）的紀錄算數。
     public static let dailyCharges = 12
     public static let chargeDays = 7
-    /// 關主掉下來、大招丟完關主躲起來、換下一隻小怪，各停幾拍。
+    /// 關主掉下來、倒下之後換下一隻，各停幾拍。
     public static let entranceBeats = 15
-    public static let bossLeaveBeats = 15
     public static let respawnBeats = 5
-    /// 戰力最少算這麼多（一個修煉日的道行），修為 0 的人也打得動。
-    public static let minimumAttack = Tables.pointsPerTrainDay
-    /// 每一區第一層的小怪，戰力要多少才會在 monsterSeconds 秒打倒；同一區裡一層一層等比例往上，
-    /// 最後一格是第二輪的起點。第二輪起每一層多 2%。
-    public static let zoneEntryDamage: [Double] = [10, 250, 650, 1250, 2200, 3500, 4800]
-    public static let nextRoundGrowth = 1.02
-    public static let monsterSeconds = 6.5
-    /// 小怪最多撐幾秒：關主靠大招打，戰力低的人也會走到後面，不能卡在小怪上。
-    public static let monsterMaximumSeconds: Double = 12
-    /// 點一下妖怪，打掉戰力的幾成。
-    public static let tapShare = 0.1
-    /// 離線上限（小時）：8 小時起，每 10 個修煉日加 1 小時，最多 24 小時。
-    public static let seclusionBaseHours = 8
-    public static let seclusionTrainDaysPerHour = 10
-    public static let seclusionMaximumHours = 24
-    public static let secondsPerHour: Double = 3600
-    /// 每一區打倒一隻小怪給幾顆靈石，每多一輪再多 16 顆；關主給 bossStoneKills 隻的份。
-    /// 越後面一隻打越久，給的要多得夠，往上走每小時的靈石才不會變少。
-    public static let stonesPerKill = [1, 3, 6, 12, 14, 16]
-    public static let stonesPerRound = 16
-    public static let bossStoneKills = 10
-    /// 離開這麼久（含）以上再回來，才出「你回來了」。
-    public static let returnReportMinimumSeconds: Double = 1800
 
     public static let zones = [zone0, zone1, zone2, zone3, zone4, zone5]
     public static var zoneCount: Int { zones.count }
-    /// 十件擺設，由便宜到貴。價格：普通人第一週換到兩件，一年換到九件左右。
-    public static let decor = cheapDecor + middleDecor + dearDecor
-
-    /// 一輪有幾層。
-    public static var floorsPerRound: Int { zoneCount * floorsPerZone }
-
-    /// 從頭數下來第 index 層（0 起，60 是第二輪第一層）的小怪，戰力多少會在 monsterSeconds 秒打倒。
-    static func requiredDamage(floorIndex index: Int) -> Double {
-        let floor = max(0, index)
-        guard floor < floorsPerRound else {
-            let extra = Double(floor - floorsPerRound)
-            return zoneEntryDamage[zoneCount] * pow(nextRoundGrowth, extra)
-        }
-        let zone = floor / floorsPerZone
-        let share = Double(floor % floorsPerZone) / Double(floorsPerZone)
-        let entry = zoneEntryDamage[zone]
-        return entry * pow(zoneEntryDamage[zone + 1] / entry, share)
-    }
-
-    /// 這一層的小怪有多少血；照戰力封頂，一隻最多打 monsterMaximumSeconds 秒。
-    public static func monsterHealth(floorIndex index: Int, attack: Int) -> Double {
-        let table = requiredDamage(floorIndex: index) * monsterSeconds
-        return min(table, Double(max(minimumAttack, attack)) * monsterMaximumSeconds)
-    }
+    /// 十件擺設，照送的先後。
+    public static let decor = firstDecor + middleDecor + lastDecor
 
     /// 這一層的關主怕哪一排，一層換一排輪著來。
     public static func bossWeakness(floorIndex index: Int) -> MoveGroup {
@@ -105,11 +58,6 @@ public enum TowerTables {
     }
 
     private static let bossWeaknesses: [MoveGroup] = [.pull, .legs, .push, .home]
-
-    /// 打倒一隻小怪給幾顆靈石。
-    public static func stones(zone: Int, round: Int) -> Int {
-        stonesPerKill[clampedZone(zone)] + stonesPerRound * max(0, round)
-    }
 
     /// 1.2（56）的升招式：從 level 級升到下一級花 40 × 級數三次方，最高 50 級。
     /// 規則拿掉了，只留著算要退多少靈石。
@@ -120,12 +68,6 @@ public enum TowerTables {
     static func upgradeRefund(level: Int) -> Int {
         let paid = max(1, min(oldHighestLevel, level))
         return (1..<paid).reduce(0) { $0 + oldUpgradeCostBase * $1 * $1 * $1 }
-    }
-
-    /// 離線最多算幾小時。
-    public static func seclusionHours(trainDays: Int) -> Int {
-        let bonus = max(0, trainDays) / seclusionTrainDaysPerHour
-        return min(seclusionMaximumHours, seclusionBaseHours + bonus)
     }
 
     /// 區的序號夾在表裡，壞掉的存檔才不會查表查出界。
@@ -170,13 +112,10 @@ public enum TowerTables {
         third: "一串花椒精"
     )
 
-    private static let cheapDecor = [decor(1, "蒲團", 10_000), decor(2, "小香爐", 30_000)]
-    private static let middleDecor = lowerMiddleDecor + upperMiddleDecor
-    private static let lowerMiddleDecor = [decor(3, "靈芝盆栽", 120_000), decor(4, "茶几", 240_000)]
-    private static let upperMiddleDecor = [decor(5, "紙燈籠", 500_000), decor(6, "書卷架", 1_000_000)]
-    private static let dearDecor = upperDecor + topDecor
-    private static let upperDecor = [decor(7, "葫蘆", 1_800_000), decor(8, "屏風", 2_500_000)]
-    private static let topDecor = [decor(9, "煉丹爐", 3_500_000), decor(10, "聚靈陣石", 6_000_000)]
+    private static let firstDecor = [decor(1, "蒲團"), decor(2, "小香爐"), decor(3, "靈芝盆栽")]
+    private static let middleDecor = [decor(4, "茶几"), decor(5, "紙燈籠"), decor(6, "書卷架")]
+    private static let lastDecor = [decor(7, "葫蘆"), decor(8, "屏風")] + finalDecor
+    private static let finalDecor = [decor(9, "煉丹爐"), decor(10, "聚靈陣石")]
 
     private static func zone(
         _ index: Int, place: (name: String, boss: String), first: String, second: String,
@@ -192,9 +131,9 @@ public enum TowerTables {
     }
 
     /// 代號補成兩位數（d01 到 d10），圖檔名照這個排。
-    private static func decor(_ number: Int, _ name: String, _ price: Int) -> TowerDecor {
+    private static func decor(_ number: Int, _ name: String) -> TowerDecor {
         let digits = number < twoDigits ? "0" + String(number) : String(number)
-        return TowerDecor(code: "d" + digits, name: name, price: price)
+        return TowerDecor(code: "d" + digits, name: name)
     }
 
     private static let twoDigits = 10

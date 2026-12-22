@@ -1,7 +1,7 @@
 import Foundation
 
-// 妖怪廚房畫面要的東西，一次算好（2026-12-22 改版）。畫面只排版，不自己算。
-// 打怪的算法在 Tower.swift 與 TowerBattle.swift；這裡是大招圓鈕、打贏的卡、換擺設。
+// 戰場畫面要的東西，一次算好（2026-12-23 拿掉換擺設）。畫面只排版，不自己算。
+// 打關主的算法在 Tower.swift 與 TowerBattle.swift；這裡是大招圓鈕、打贏的卡。
 
 /// 畫面底下的一顆圓鈕，一排一顆。
 public struct TowerSlot: Equatable {
@@ -12,15 +12,6 @@ public struct TowerSlot: Equatable {
     public let count: Int
     /// 眼前這隻關主怕這一排。
     public let isWeakness: Bool
-}
-
-/// 換擺設的結果。
-public enum TowerPurchase: Equatable {
-    case bought(TowerProgress)
-    case alreadyOwned
-    /// 靈石不夠，還差幾顆。
-    case notEnough(missing: Int)
-    case unknown
 }
 
 public enum TowerReporter {
@@ -41,20 +32,5 @@ public enum TowerReporter {
             guard let count = progress.bossHits[move.key.rawValue], count > 0 else { return nil }
             return (move: move, count: count)
         }
-    }
-
-    /// 用靈石換一件擺設。只扣靈石、記下換到了，不碰其他進度。
-    public static func buy(_ code: String, progress: TowerProgress) -> TowerPurchase {
-        guard let item = TowerTables.decor.first(where: { $0.code == code }) else {
-            return .unknown
-        }
-        guard !progress.ownedDecor.contains(code) else { return .alreadyOwned }
-        guard progress.stones >= item.price else {
-            return .notEnough(missing: item.price - progress.stones)
-        }
-        var next = progress
-        next.stones -= item.price
-        next.ownedDecor.append(code)
-        return .bought(next)
     }
 }

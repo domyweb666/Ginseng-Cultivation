@@ -2,7 +2,7 @@ import XCTest
 
 @testable import RencanCore
 
-// 妖怪廚房畫面要的東西：大招圓鈕、打贏的卡、換擺設。全部是假資料。
+// 戰場畫面要的東西：大招圓鈕、打贏的卡。全部是假資料。
 
 final class TowerSlotTests: XCTestCase {
     func test四顆照順序先拿到的先丟() {
@@ -24,38 +24,5 @@ final class TowerSlotTests: XCTestCase {
         let hits = TowerReporter.hits(progress)
         XCTAssertEqual(hits.map { $0.move.key }, [.squat, .plank])
         XCTAssertEqual(hits.map { $0.count }, [4, 1])
-    }
-}
-
-final class TowerShopTests: XCTestCase {
-    func test靈石夠就換到扣掉價錢() {
-        var progress = TowerProgress()
-        progress.stones = 10_300
-        progress.totalKills = 77
-        guard case .bought(let next) = TowerReporter.buy("d01", progress: progress) else {
-            return XCTFail("應該換得到")
-        }
-        XCTAssertEqual(next.stones, 300)
-        XCTAssertEqual(next.ownedDecor, ["d01"])
-        XCTAssertEqual(next.totalKills, 77)
-    }
-
-    func test靈石不夠告訴你還差幾顆() {
-        var progress = TowerProgress()
-        progress.stones = 250
-        XCTAssertEqual(TowerReporter.buy("d01", progress: progress), .notEnough(missing: 9750))
-    }
-
-    func test換過的不會再扣一次() {
-        var progress = TowerProgress()
-        progress.stones = 50_000
-        progress.ownedDecor = ["d01"]
-        XCTAssertEqual(TowerReporter.buy("d01", progress: progress), .alreadyOwned)
-    }
-
-    func test不認得的代號換不到() {
-        var progress = TowerProgress()
-        progress.stones = 99_999
-        XCTAssertEqual(TowerReporter.buy("sword", progress: progress), .unknown)
     }
 }

@@ -1,6 +1,6 @@
 import Foundation
 
-// 妖怪廚房的存檔，2026-12-22 改成「練幾組，就有幾發大招」。只會往前走，沒有輸。
+// 關主、大招與園子的存檔，2026-12-23 改成「練完種下、隔天收成」。只會往前走，沒有輸。
 // 存檔是外面進來的東西，用之前先過 sanitized()。
 
 /// 存下來的進度。
@@ -11,8 +11,6 @@ public struct TowerProgress: Equatable, Codable {
     public var zone = 0
     /// 這一區的第幾層，從 0 起。
     public var floor = 0
-    /// 這一層打倒幾隻了，數到 TowerTables.killsPerFloor 就停，關主在等。
-    public var killsInFloor = 0
     /// 這一層的關主剩幾格血。不會補回去。
     public var bossCells = TowerTables.bossCells
     /// 還沒丟的大招，記的是哪一門功法（MoveKey 的 rawValue），先拿到的先丟。
@@ -21,20 +19,22 @@ public struct TowerProgress: Equatable, Codable {
     public var bossHits: [String: Int] = [:]
     /// 哪一天的哪一門已經發過幾發，改組數、刪掉重記才不會重複發。只留最近幾天。
     public var granted: [String: [String: Int]] = [:]
+    /// 12-23 起沒有靈石了，畫面不顯示；數字留著不刪。
     public var stones = 0
-    public var totalKills = 0
-    /// 圖鑑：打倒過的小怪與關主的代號，照打倒的先後。
+    /// 打倒過的關主代號（舊存檔裡還有小怪），照打倒的先後。
     public var seenCodes: [String] = []
-    /// 換到的擺設代號，照換的先後。
+    /// 拿到的擺設代號，照拿的先後。
     public var ownedDecor: [String] = []
-    /// 上次結算的時間（1970 年起的秒數）；還沒開始是 nil。
-    public var lastSettledAt: Double?
+    /// 園子裡拔過的，照拔的先後。哪一天拔過了也看這個，所以不能刪。
+    public var picked: [GardenSprout] = []
+    /// 使用者自己選的土：哪一天練的，睡在第幾種土。沒選的不在裡面。
+    public var soilChoices: [String: Int] = [:]
 
     public init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case round, zone, floor, killsInFloor, bossCells, charges, bossHits, granted
-        case stones, totalKills, seenCodes, ownedDecor, lastSettledAt
+        case round, zone, floor, bossCells, charges, bossHits, granted
+        case stones, seenCodes, ownedDecor, picked, soilChoices
     }
 
     /// 1.2（56）存檔裡才有的欄位：每一排升到幾級。
@@ -49,14 +49,13 @@ public struct TowerProgress: Equatable, Codable {
         let box = try decoder.container(keyedBy: CodingKeys.self)
         zone = try box.decodeIfPresent(Int.self, forKey: .zone) ?? 0
         stones = try box.decodeIfPresent(Int.self, forKey: .stones) ?? 0
-        totalKills = try box.decodeIfPresent(Int.self, forKey: .totalKills) ?? 0
         seenCodes = try box.decodeIfPresent([String].self, forKey: .seenCodes) ?? []
         ownedDecor = try box.decodeIfPresent([String].self, forKey: .ownedDecor) ?? []
-        lastSettledAt = try box.decodeIfPresent(Double.self, forKey: .lastSettledAt)
+        picked = try box.decodeIfPresent([GardenSprout].self, forKey: .picked) ?? []
+        soilChoices = try box.decodeIfPresent([String: Int].self, forKey: .soilChoices) ?? [:]
         guard let savedRound = try box.decodeIfPresent(Int.self, forKey: .round) else { return }
         round = savedRound
         floor = try box.decodeIfPresent(Int.self, forKey: .floor) ?? 0
-        killsInFloor = try box.decodeIfPresent(Int.self, forKey: .killsInFloor) ?? 0
         try decodeCharges(from: box)
         let oldBox = try decoder.container(keyedBy: OldKeys.self)
         let levels = try oldBox.decodeIfPresent([String: Int].self, forKey: .skillLevels) ?? [:]
@@ -79,13 +78,10 @@ public struct TowerProgress: Equatable, Codable {
         }
     }
 
-    /// 從頭數下來是第幾層，小怪的血與關主的弱點照這個算。
+    /// 從頭數下來是第幾層，也就是打倒過幾隻關主；弱點與送擺設照這個算。
     public var floorIndex: Int {
         (round * TowerTables.zoneCount + zone) * TowerTables.floorsPerZone + floor
     }
-
-    /// 這一層的小怪打夠了，關主在等。
-    public var isBossReady: Bool { killsInFloor >= TowerTables.killsPerFloor }
 
     /// 這一層的關主怕哪一排。
     public var bossWeakness: MoveGroup { TowerTables.bossWeakness(floorIndex: floorIndex) }
@@ -106,13 +102,12 @@ public struct TowerProgress: Equatable, Codable {
         max(0, min(maximumCount, count))
     }
 
-    /// 先夾回合理範圍，壞掉的數字才不會讓結算查表出界或加到爆掉。
+    /// 先夾回合理範圍，壞掉的數字才不會查表出界或加到爆掉。
     func sanitized() -> TowerProgress {
         var clean = self
         clean.round = max(0, min(TowerProgress.maximumRound, round))
         clean.zone = TowerTables.clampedZone(zone)
         clean.floor = max(0, min(TowerTables.floorsPerZone - 1, floor))
-        clean.killsInFloor = max(0, min(TowerTables.killsPerFloor, killsInFloor))
         clean.bossCells = max(1, min(TowerTables.bossCells, bossCells))
         let known = charges.filter { TowerMoves.group(of: $0) != nil }
         clean.charges = Array(known.prefix(TowerProgress.maximumCharges))
@@ -121,9 +116,9 @@ public struct TowerProgress: Equatable, Codable {
             TowerProgress.knownCounts(counts, most: TowerTables.dailyCharges)
         }
         clean.stones = TowerProgress.clampedCount(stones)
-        clean.totalKills = TowerProgress.clampedCount(totalKills)
-        if let last = lastSettledAt, !last.isFinite {
-            clean.lastSettledAt = nil
+        clean.picked = picked.map { $0.sanitized() }
+        clean.soilChoices = soilChoices.filter { day, soil in
+            GardenTables.soils.indices.contains(soil) && TowerCharges.daysAgo(day, from: day) != nil
         }
         return clean
     }

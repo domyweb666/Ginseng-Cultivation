@@ -63,8 +63,8 @@ public enum TowerCharges {
         return abs(days) < TowerTables.chargeDays
     }
 
-    /// day 是 today 的幾天前；壞日期是 nil，那一天就當作沒有。
-    private static func daysAgo(_ day: String, from today: String) -> Int? {
+    /// day 是 today 的幾天前；壞日期是 nil，那一天就當作沒有。園子（Garden.swift）也用這個。
+    static func daysAgo(_ day: String, from today: String) -> Int? {
         do {
             return try Formulas.daysBetween(day, today)
         } catch {
