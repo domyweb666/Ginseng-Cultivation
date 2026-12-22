@@ -18,8 +18,8 @@ import SwiftData
 ///   -rencanHoldCelebration 全螢幕慶祝不自己關，等測試點掉（XCUITest 用；Limrun 走流程不帶）
 ///   -rencanUpdateNoticeTools 設定頁最下面放更新提示的測試開關（測試模式預設不放）
 ///   -rencanTower away      妖怪廚房：離開了九小時（配 -rencanSeed demo，下面三個也是，hit 配 realm0 到 5）
-///   -rencanTower boss      妖怪廚房：一打開就在關主戰，打到一半
-///   -rencanTower lost      妖怪廚房：關主剛跑掉，打不過的卡
+///   -rencanTower boss      妖怪廚房：一打開就在關主戰，滿血，有大招可以丟
+///   -rencanTower spent     妖怪廚房：大招丟完了，關主躲著剩 7 格，在打小怪
 ///   -rencanTower won       妖怪廚房：剛打贏關主的卡
 ///   -rencanTower hit       妖怪廚房：停在第一劍打中的那一格，看六境的動畫
 ///   -rencanTower skill     妖怪廚房：停在坐馬樁打中的那一格，點妖怪換下一門，十九門輪著看
@@ -226,7 +226,7 @@ extension UITestSupport {
     enum TowerScene: String {
         case away
         case boss
-        case lost
+        case spent
         case won
         case hit
         case skill
@@ -254,11 +254,11 @@ extension UITestSupport {
         #endif
     }
 
-    /// 跳到指定那一刻最多走幾拍：十隻小怪加一場關主戰綽綽有餘。
-    static let towerJumpBeats = 4000
+    /// 跳到指定那一刻最多走幾拍：打倒一隻小怪、等關主落地都綽綽有餘。
+    static let towerJumpBeats = 200
 
     /// 帶 -rencanTower（off 以外）時把一份進度寫進測試用的存檔，TowerCenter 建起來就讀到它。
-    /// 要在示範資料塞完之後叫：停在哪一層是照那份資料的戰力算的。
+    /// 要在示範資料塞完之後叫：大招是照那份資料的組數發的。
     static func seedTowerIfAsked(_ services: AppServices) throws {
         #if DEBUG
             guard let scene = towerScene, scene != .off else { return }
@@ -275,8 +275,9 @@ extension UITestSupport {
         private static let towerSeedStones = 2600
         /// 九小時沒結算：比離線上限（八小時起）久。
         private static let towerSeedAwaySeconds: Double = 32_400
-        /// 打不過的那幾張，停在打得贏的最後一層再往上幾層，剩的血才看得出來。
-        private static let towerSeedExtraFloors = 3
+        /// 大招丟完那一張關主剩的格數；打贏那一張只剩幾格，丟幾發就倒。
+        private static let towerSpentCells = 7
+        private static let towerWonCells = 3
 
         private static func argument(after name: String) -> String? {
             let arguments = ProcessInfo.processInfo.arguments
@@ -284,22 +285,22 @@ extension UITestSupport {
             return arguments.indices.contains(index + 1) ? arguments[index + 1] : nil
         }
 
-        /// 照示範資料的戰力找出第一層打不贏的，再看要停在哪一刻。
+        /// 照示範資料的組數發大招，再擺成要停的那一刻。
         private static func towerProgress(_ scene: TowerScene, digest: Digest) -> TowerProgress {
             var progress = TowerProgress()
             progress.stones = towerSeedStones
             progress.ownedDecor = [TowerTables.decor[0].code]
-            progress.skillLevels = [MoveGroup.legs.rawValue: 8, MoveGroup.push.rawValue: 3]
-            let force = TowerForce(power: TowerPower(digest: digest), progress: progress)
-            let floors = 0..<TowerTables.floorsPerRound
-            let last = floors.upperBound - 1
-            let blocked = floors.first { !force.canBeatBoss(floorIndex: $0) } ?? last
-            let isBeatable = scene != .boss && scene != .lost
-            let index = isBeatable ? max(0, blocked - 1) : min(last, blocked + towerSeedExtraFloors)
-            progress.zone = index / TowerTables.floorsPerZone
-            progress.floor = index % TowerTables.floorsPerZone
-            let isAtBoss = [.boss, .lost, .won].contains(scene)
-            progress.killsInFloor = isAtBoss ? TowerTables.killsPerFloor : 0
+            _ = TowerCharges.collect(&progress, lifts: digest.lifts, today: digest.today)
+            if [.boss, .spent, .won].contains(scene) {
+                progress.killsInFloor = TowerTables.killsPerFloor
+            }
+            if scene == .spent {
+                progress.charges = []
+                progress.bossCells = towerSpentCells
+            }
+            if scene == .won {
+                progress.bossCells = towerWonCells
+            }
             let away = scene == .away ? towerSeedAwaySeconds : 0
             progress.lastSettledAt = Date().timeIntervalSince1970 - away
             return progress

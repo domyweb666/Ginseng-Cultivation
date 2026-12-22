@@ -1,192 +1,167 @@
 import RencanCore
 import SwiftUI
 
-/// 戰場下面那一塊的版面常數，照介面稿。
+/// 戰場下面那一塊的版面常數，照網頁稿。
 private enum Metrics {
     static let margin: CGFloat = 16
-    static let ringSize: CGFloat = 62
-    static let ringWidth: CGFloat = 4
-    static let coreSize: CGFloat = 52
-    static let glyphSize: CGFloat = 26
-    static let trackOpacity: Double = 0.55
-    /// 妖怪怕的那一招外面多一圈
-    static let hotGap: CGFloat = 4
-    static let hotWidth: CGFloat = 2
-    static let captionGap: CGFloat = 4
-    static let ringTurn: Double = -90
-    static let retryShadow: CGFloat = 6
+    static let circleSize: CGFloat = 76
+    static let circleLine: CGFloat = 4
+    static let glyphSize: CGFloat = 36
+    /// 關主怕的那一排外面多一圈淡金色
+    static let hotWidth: CGFloat = 4
+    static let hotOpacity: Double = 0.4
+    /// 右上角的發數
+    static let badgeSize: CGFloat = 30
+    static let badgeInset: CGFloat = 6
+    static let badgeOffset = CGSize(width: 7, height: -7)
+    /// 按下去往下沉多少；底下那片影子
+    static let pressDepth: CGFloat = 4
+    static let shadowOpacity: Double = 0.35
+    static let captionGap: CGFloat = 8
+    static let emptyGlyphOpacity: Double = 0.7
+    static let pressSeconds: Double = 0.1
+    static let badgeSeconds: Double = 0.2
 }
 
-/// 戰場下面那一塊：四招（冷卻圈自己轉、時間到自己放）、每秒打掉多少、升招式與記修煉兩顆鈕。
-/// 四招點了打開升招式清單，不用點也會自己放。
+/// 戰場下面那一塊：一行提示、四顆圓鈕（腿、推、拉、居家，按一下丟一發大招）、記修煉。
 struct TowerControls: View {
-    let battle: TowerBattle
-    let force: TowerForce
-    let skills: [TowerSkill]
-    /// 那一排現在輪到哪一門
-    let currentMove: (MoveGroup) -> Move?
-    let isPlaying: Bool
-    let onList: () -> Void
+    let slots: [TowerSlot]
+    /// 眼前是不是關主。只有這時候才標出牠怕哪一排
+    let isBoss: Bool
+    let tip: String
+    let onThrow: (MoveGroup) -> Void
     let onLog: () -> Void
 
     var body: some View {
         VStack(spacing: RencanLayout.groupSpacing) {
-            HStack(spacing: 0) {
-                ForEach(skills, id: \.group) { skill in
-                    skillButton(skill)
+            // 沒有提示時留一個空格，圓鈕才不會上下跳
+            Text(tip.isEmpty ? " " : tip)
+                .font(RencanType.callout)
+                .foregroundStyle(Color.rencan.towerInk)
+                .lineLimit(1)
+                .minimumScaleFactor(RencanLayout.minimumTextScale)
+                .accessibilityHidden(tip.isEmpty)
+                .accessibilityIdentifier("tower-tip")
+            HStack(alignment: .top, spacing: 0) {
+                ForEach(slots, id: \.group) { slot in
+                    slotButton(slot)
                         .frame(maxWidth: .infinity)
                 }
             }
-            perSecond
-            HStack(spacing: RencanLayout.groupSpacing) {
-                Button(TowerText.upgradeButton, action: onList)
-                    .buttonStyle(TowerPlateButtonStyle(isPrimary: false))
-                    .accessibilityIdentifier("tower-list-button")
-                Button(TowerText.logButton, action: onLog)
-                    .buttonStyle(TowerPlateButtonStyle(isPrimary: true))
-                    .accessibilityIdentifier("tower-log-button")
-            }
+            Button(TowerText.logButton, action: onLog)
+                .buttonStyle(TowerPlateButtonStyle())
+                .accessibilityIdentifier("tower-log-button")
         }
         .padding(.horizontal, Metrics.margin)
     }
 
-    private var perSecond: some View {
-        HStack(alignment: .firstTextBaseline, spacing: RencanLayout.itemSpacing) {
-            Text(TowerText.perSecondCaption)
-                .font(RencanType.subheadline)
-            Text(TowerText.number(force.damagePerSecond(against: battle.target.weakness)))
-                .font(RencanType.towerPerSecond)
+    private func slotButton(_ slot: TowerSlot) -> some View {
+        Button {
+            onThrow(slot.group)
+        } label: {
+            Text(TowerText.caption(slot))
+                .font(RencanType.caption)
+                .foregroundStyle(Color.rencan.towerInk)
+                .lineLimit(1)
+                .minimumScaleFactor(RencanLayout.minimumTextScale)
         }
-        .foregroundStyle(Color.rencan.towerInk)
-        .lineLimit(1)
-        .minimumScaleFactor(RencanLayout.minimumTextScale)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("tower-per-second")
+        .buttonStyle(TowerSlotButtonStyle(slot: slot, isHot: isBoss && slot.isWeakness))
+        .disabled(slot.next == nil)
+        .accessibilityLabel(TowerText.slotSpoken(slot))
+        .accessibilityIdentifier("tower-slot-" + slot.group.rawValue)
     }
+}
 
-    private func skillButton(_ skill: TowerSkill) -> some View {
-        let current = currentMove(skill.group)
-        let isTrained = current != nil
-        let isHot = isTrained && battle.target.weakness == skill.group
-        return Button(action: onList) {
-            VStack(spacing: Metrics.captionGap) {
-                TowerSkillBadge(
-                    group: skill.group, move: current, size: Metrics.coreSize,
-                    glyphSize: Metrics.glyphSize
-                )
-                .frame(width: Metrics.ringSize, height: Metrics.ringSize)
+/// 一排大招的圓鈕：底色照哪一排，上面一個楷體字是接下來丟的那一門，右上角還有幾發。
+/// 沒有大招的是灰的。按下去整顆往下沉一點。
+private struct TowerSlotButtonStyle: ButtonStyle {
+    let slot: TowerSlot
+    let isHot: Bool
+
+    private var hasCharge: Bool { slot.next != nil }
+
+    func makeBody(configuration: Configuration) -> some View {
+        let depth = configuration.isPressed ? Metrics.pressDepth : 0
+        return VStack(spacing: Metrics.captionGap) {
+            circle
+                .offset(y: depth)
                 .background {
-                    if isTrained {
-                        ring(battle.cooldownFraction(skill.group))
-                    }
-                }
-                .overlay {
-                    if isHot {
+                    if hasCharge {
                         Circle()
-                            .strokeBorder(Color.rencan.towerInk, lineWidth: Metrics.hotWidth)
-                            .padding(-Metrics.hotGap)
+                            .fill(Color.rencan.shadow.opacity(Metrics.shadowOpacity))
+                            .offset(y: Metrics.pressDepth)
                     }
                 }
-                Text(isTrained ? TowerText.level(skill.level) : TowerText.untrained)
-                    .font(RencanType.caption)
-                    .foregroundStyle(Color.rencan.towerInk)
-                    .lineLimit(1)
-                    .minimumScaleFactor(RencanLayout.minimumTextScale)
-            }
-            .contentShape(Rectangle())
+                .animation(.snappy(duration: Metrics.pressSeconds), value: depth)
+            configuration.label
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(TowerText.skillSpoken(skill, current: current))
-        .accessibilityIdentifier("tower-skill-" + skill.group.rawValue)
+        .contentShape(Rectangle())
     }
 
-    private func ring(_ share: Double) -> some View {
-        ZStack {
-            Circle()
-                .stroke(
-                    Color.rencan.towerPlate.opacity(Metrics.trackOpacity),
-                    lineWidth: Metrics.ringWidth
-                )
-            Circle()
-                .trim(from: 0, to: share)
-                .stroke(Color.rencan.bright, lineWidth: Metrics.ringWidth)
-                .rotationEffect(.degrees(Metrics.ringTurn))
-                .animation(
-                    isPlaying && share > 0 ? .linear(duration: TowerTables.beatSeconds) : nil,
-                    value: share
-                )
-        }
-        .padding(Metrics.ringWidth / 2)
-    }
-}
-
-/// 一招的圓形標記：底色照哪一排，上面一個楷體字；還沒練的是灰的。
-struct TowerSkillBadge: View {
-    let group: MoveGroup
-    /// 沒練過是 nil
-    let move: Move?
-    let size: CGFloat
-    let glyphSize: CGFloat
-
-    var body: some View {
-        Circle()
-            .fill(
-                move == nil ? Color.rencan.towerSkillLocked : Color.rencan.towerSkill(group)
+    private var circle: some View {
+        Text(TowerText.glyph(slot.group, move: slot.next))
+            .font(RencanType.towerGlyph(Metrics.glyphSize))
+            .foregroundStyle(Color.rencan.towerInk)
+            .opacity(hasCharge ? 1 : Metrics.emptyGlyphOpacity)
+            .frame(width: Metrics.circleSize, height: Metrics.circleSize)
+            .background(
+                hasCharge
+                    ? Color.rencan.towerSkill(slot.group) : Color.rencan.towerSkillLocked,
+                in: Circle()
             )
-            .frame(width: size, height: size)
+            .overlay(Circle().strokeBorder(edge, lineWidth: Metrics.circleLine))
             .overlay {
-                Text(TowerText.glyph(group, move: move))
-                    .font(RencanType.towerGlyph(glyphSize))
-                    .foregroundStyle(Color.rencan.towerInk)
+                if isHot, hasCharge {
+                    Circle()
+                        .strokeBorder(
+                            Color.rencan.towerCrit.opacity(Metrics.hotOpacity),
+                            lineWidth: Metrics.hotWidth
+                        )
+                        .padding(-Metrics.hotWidth)
+                }
             }
-            .accessibilityHidden(true)
+            .overlay(alignment: .topTrailing) {
+                if hasCharge {
+                    badge
+                }
+            }
+    }
+
+    private var edge: Color {
+        guard hasCharge else { return Color.rencan.towerInk.opacity(Metrics.shadowOpacity) }
+        return isHot ? Color.rencan.towerCrit : Color.rencan.towerInk
+    }
+
+    private var badge: some View {
+        Text(TowerText.badge(slot.count))
+            .font(RencanType.towerBadge)
+            .foregroundStyle(Color.rencan.cardText)
+            .contentTransition(.numericText())
+            .animation(.snappy(duration: Metrics.badgeSeconds), value: slot.count)
+            .padding(.horizontal, Metrics.badgeInset)
+            .frame(minWidth: Metrics.badgeSize, minHeight: Metrics.badgeSize)
+            .background(Color.rencan.cardBase, in: Capsule())
+            .offset(Metrics.badgeOffset)
     }
 }
 
-/// 戰場上的兩種大按鈕：奶油底（升招式）、金棕底（記修煉）。
+/// 戰場上金棕底的大按鈕（記修煉）。
 struct TowerPlateButtonStyle: ButtonStyle {
-    let isPrimary: Bool
     private static let pressedScale: CGFloat = 0.96
     private static let pressSeconds: Double = 0.15
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(RencanType.headline)
-            .foregroundStyle(isPrimary ? Color.rencan.towerInk : Color.rencan.cardText)
+            .foregroundStyle(Color.rencan.towerInk)
             .lineLimit(1)
             .minimumScaleFactor(RencanLayout.minimumTextScale)
             .frame(maxWidth: .infinity, minHeight: RencanLayout.buttonHeight)
             .background(
-                isPrimary ? Color.rencan.cardTitle : Color.rencan.cardBase,
+                Color.rencan.cardTitle,
                 in: RoundedRectangle(cornerRadius: RencanLayout.buttonCornerRadius)
             )
             .scaleEffect(configuration.isPressed ? Self.pressedScale : 1)
             .animation(.snappy(duration: Self.pressSeconds), value: configuration.isPressed)
-    }
-}
-
-/// 紅色的「再打一次關主」，輸過才有。
-struct TowerRetryButton: View {
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Text(TowerText.retryBoss)
-                .font(RencanType.headline)
-                .foregroundStyle(Color.rencan.towerInk)
-                .lineLimit(1)
-                .padding(.horizontal, RencanLayout.sectionSpacing)
-                .frame(minHeight: RencanLayout.secondaryButtonHeight)
-                .background(
-                    Color.rencan.towerHealthBottom,
-                    in: RoundedRectangle(cornerRadius: RencanLayout.buttonCornerRadius)
-                )
-                .shadow(
-                    color: Color.rencan.shadow.opacity(RencanLayout.floatingShadowOpacity),
-                    radius: Metrics.retryShadow
-                )
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("tower-retry-boss")
     }
 }

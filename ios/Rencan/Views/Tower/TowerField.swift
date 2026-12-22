@@ -21,18 +21,21 @@ private enum Metrics {
 }
 
 /// 戰場上每樣東西的位置，從中間那塊空地（上面的資訊與下面的按鈕之間）算出來。
-/// 螢幕矮、字放大、升招式清單打開時空地變小，妖怪跟著縮，不會跟按鈕疊在一起。
+/// 螢幕矮、字放大時空地變小，妖怪跟著縮，不會跟按鈕疊在一起。
 struct TowerPlaces: Equatable {
     let size: CGSize
     let monsterSize: CGFloat
     let floorY: CGFloat
     let heroFootY: CGFloat
+    /// 空地的上緣
+    let topY: CGFloat
 
     init(arena: CGRect, size: CGSize) {
         let room = arena.height - Metrics.topGap - Metrics.bottomGap
         let widest = size.width * Metrics.monsterWidthRatio
         let side = max(Metrics.minimumMonster, min(widest, room / (1 + Metrics.heroDropRatio)))
         self.size = size
+        topY = arena.minY + Metrics.topGap
         monsterSize = side
         heroFootY = arena.maxY - Metrics.bottomGap
         floorY = heroFootY - side * Metrics.heroDropRatio
@@ -60,9 +63,9 @@ struct TowerField: View {
                 monster(now)
                 effects(now, layer: .skills)
                 TowerHero(
-                    clips: stage.clips, swing: stage.swing, now: now, swungAt: stage.swungAt,
-                    monsterSize: places.monsterSize, footY: places.heroFootY,
-                    isStill: !isShowing
+                    clips: stage.show.clips, swing: stage.swing, now: now,
+                    swungAt: stage.show.swungAt, monsterSize: places.monsterSize,
+                    footY: places.heroFootY, isStill: !isShowing
                 )
                 effects(now, layer: .numbers)
             }
@@ -78,8 +81,8 @@ struct TowerField: View {
 
     private func effects(_ now: Double, layer: TowerEffectsCanvas.Layer) -> some View {
         TowerEffectsCanvas(
-            effects: stage.effects, sheets: stage.skillSheets, places: places, now: now,
-            layer: layer, isCalm: isCalm
+            effects: stage.show.effects, sheets: stage.show.skillSheets, places: places,
+            now: now, layer: layer, isCalm: isCalm
         )
     }
 
@@ -94,7 +97,7 @@ struct TowerField: View {
     }
 
     private func monster(_ now: Double) -> some View {
-        let target = stage.battle.target
+        let target = stage.shownTarget
         let pose = isShowing ? pose(now, isBoss: target.isBoss) : stillPose
         return TowerArt(code: target.code, name: target.name, size: places.monsterSize)
             .scaleEffect(x: pose.scaleX, y: pose.scaleY, anchor: .bottom)
@@ -109,12 +112,12 @@ struct TowerField: View {
 
     private func pose(_ now: Double, isBoss: Bool) -> TowerPose {
         TowerMotion.pose(
-            now, moments: stage.moments, isBoss: isBoss, side: places.monsterSize
+            now, moments: stage.show.moments, isBoss: isBoss, side: places.monsterSize
         )
     }
 
     /// 停住的時候：打倒了就不見，其他照原樣站著。
     private var stillPose: TowerPose {
-        TowerPose(opacity: stage.battle.health > 0 ? 1 : 0)
+        TowerPose(opacity: stage.isMonsterDown ? 0 : 1)
     }
 }

@@ -1,10 +1,10 @@
 import XCTest
 
-// 妖怪廚房（放置打怪，2026-12-22）：分頁列 → 你回來了 → 戰場 → 升招式清單 → 洞府 → 記修煉，
-// 關主戰、打不過的卡、打贏的卡各開一次，再到設定頁把遊戲層關掉。
+// 妖怪廚房（練幾組就有幾發大招，2026-12-22）：分頁列 → 你回來了 → 戰場 → 洞府 → 記修煉再回戰場，
+// 丟大招、大招丟完、打贏的卡各開一次，再到設定頁把遊戲層關掉。
 // UI 測試模式下戰場不走時間（TowerScreen.fight），要看哪一刻用 -rencanTower 指定（UITestSupport）：
-// hit 停在第一劍打中的那一格、skill 停在一門功法打中的那一格、away 離開九小時、boss 關主戰打到一半、lost 關主剛跑掉、won 剛打贏。停在哪一層照示範資料的戰力算，
-// 這裡不寫死區名與數字。
+// hit 停在第一劍打中的那一格、skill 停在一門功法打中的那一格、away 離開九小時、boss 關主在場而且有招可丟、
+// spent 招丟完了、關主躲著剩 7 格、won 剛打贏。大招是照示範資料的組數發的。
 
 final class TowerUITests: RencanUITestCase {
     private func openTower(_ scene: String, extra: [String] = []) {
@@ -23,11 +23,14 @@ final class TowerUITests: RencanUITestCase {
         XCTAssertTrue(isGone, "\(what)沒有收掉")
     }
 
-    func test分頁列進去看離線成果進戰場升招式洞府記修煉() {
+    func test分頁列進去看離線成果進洞府記修煉() {
         launch(["-rencanSeed", "demo", "-rencanTower", "away"])
         seeStele(timeout: 30)
+        let tab = requireVisible(idQuery("tab-妖怪廚房"), "分頁列的妖怪廚房")
+        let hasCount = waitUntil(timeout: 10) { self.spokenValue(tab).contains("發大招") }
+        XCTAssertTrue(hasCount, "分頁列沒有寫還有幾發：\(spokenValue(tab))")
         shot("分頁列的妖怪廚房")
-        tapTowerTab()
+        tab.tap()
         let title = requireVisible(idQuery("tower-card-title"), "「你回來了」", timeout: 20)
         XCTAssertEqual(title.label, "你回來了")
         requireVisible(anyElements(containing: "離開 9 小時"), "離開多久那一行")
@@ -36,46 +39,21 @@ final class TowerUITests: RencanUITestCase {
         requireVisible(idQuery("tower-card-close"), "「收下」").tap()
         waitGone("tower-card-title", "「你回來了」")
 
-        checkField()
-        checkList()
+        let place = requireVisible(idQuery("tower-place"), "打到哪一層")
+        XCTAssertTrue(place.label.contains("層"), "打到哪一層寫的是：\(place.label)")
+        shot("戰場")
         checkShop()
 
         requireVisible(idQuery("tower-log-button"), "「記修煉」").tap()
-        requireVisible(anyElements(containing: "記下"), "記一筆的表單", timeout: 20)
+        requireVisible(app.buttons.matching(named("記下")), "記一筆的表單", timeout: 20)
         tapVisibleButton("取消")
+        requireVisible(idQuery("tower-place"), "取消之後回到戰場", timeout: 20)
+        requireVisible(idQuery("tower-back"), "返回鈕").tap()
         seeStele()
     }
 
-    /// 戰場：打到哪、眼前這一隻、血量、每秒打掉多少；點妖怪血會少。
-    private func checkField() {
-        let place = requireVisible(idQuery("tower-place"), "打到哪一層")
-        XCTAssertTrue(place.label.contains("層"), "打到哪一層寫的是：\(place.label)")
-        requireVisible(idQuery("tower-per-second"), "「每秒打掉」")
-        shot("戰場")
-        let health = requireVisible(idQuery("tower-health"), "血條")
-        let before = health.label
-        for _ in 0..<3 {
-            requireVisible(idQuery("tower-monster"), "妖怪").tap()
-        }
-        let isHurt = waitUntil(timeout: 5) { health.label != before }
-        XCTAssertTrue(isHurt, "點了妖怪，血沒有少：\(before)")
-    }
-
-    /// 升招式清單：靈石夠的那一招升一級，等級真的加一。
-    private func checkList() {
-        requireVisible(idQuery("tower-list-button"), "「升招式」").tap()
-        requireVisible(idQuery("tower-list-title"), "清單的標題")
-        let upgrade = requireVisible(idQuery("tower-upgrade-推"), "推那一排的升級鈕")
-        let before = upgrade.label
-        XCTAssertTrue(upgrade.isEnabled, "靈石該夠升推那一招：\(before)")
-        upgrade.tap()
-        let isUpgraded = waitUntil(timeout: 5) { upgrade.label != before }
-        XCTAssertTrue(isUpgraded, "按了升級，等級沒有變：\(before)")
-        requireVisible(anyElements(containing: "會放推山掌"), "這一排會放哪幾招")
-        requireVisible(idQuery("tower-upgrade-居家"), "沒練過的居家那一排")
-        shot("升招式清單")
-        requireVisible(idQuery("tower-list-close"), "「收起」").tap()
-        waitGone("tower-list-title", "升招式清單")
+    private func spokenValue(_ element: XCUIElement) -> String {
+        element.value as? String ?? ""
     }
 
     /// 洞府：靈石數、十件擺設；點一件還沒換的，底下出那一顆鈕。
@@ -90,36 +68,66 @@ final class TowerUITests: RencanUITestCase {
         waitGone("tower-shop-stones", "洞府")
     }
 
-    func test關主戰打到一半() {
+    /// 第一層的關主怕拉：丟拉那一排少兩格，丟腿那一排少一格。
+    func test丟大招關主少幾格() {
         openTower("boss")
         let target = requireVisible(idQuery("tower-target"), "關主的名字", timeout: 20)
-        XCTAssertTrue(target.label.contains("限時 30 秒"), "關主那一行寫的是：\(target.label)")
+        XCTAssertTrue(target.label.contains("怕拉，一發兩格"), "關主那一行：\(target.label)")
+        let cells = requireVisible(idQuery("tower-cells"), "關主的血格")
+        XCTAssertEqual(cells.label, "還剩 20 格")
         shot("關主戰")
+        let pull = requireVisible(idQuery("tower-slot-拉"), "拉那一顆圓鈕")
+        XCTAssertTrue(pull.label.contains("拉還有 3 發"), "拉那一顆寫的是：\(pull.label)")
+        pull.tap()
+        expectLabel(cells, "還剩 18 格")
+        requireVisible(idQuery("tower-slot-腿"), "腿那一顆圓鈕").tap()
+        expectLabel(cells, "還剩 17 格")
+        XCTAssertTrue(pull.label.contains("拉還有 2 發"), "丟過之後寫的是：\(pull.label)")
+        shot("丟了兩發")
         requireVisible(idQuery("tower-back"), "返回鈕").tap()
         seeStele()
+        tapTowerTab()
+        let kept = requireVisible(idQuery("tower-cells"), "再進來的血格", timeout: 20)
+        XCTAssertEqual(kept.label, "還剩 17 格", "離開再進來，血格不該補回去")
     }
 
-    func test打不過的卡收掉之後可以再打一次關主() {
-        openTower("lost")
-        let title = requireVisible(idQuery("tower-card-title"), "打不過的卡", timeout: 20)
-        XCTAssertTrue(title.label.contains("跑掉了"), "卡的標題寫的是：\(title.label)")
-        requireVisible(anyElements(containing: "戰力再多"), "還差多少戰力")
-        requireVisible(anyElements(containing: "最快的一步"), "最接近升階的那一門")
-        shot("打不過的卡")
-        requireVisible(idQuery("tower-card-close"), "「先回去打小怪」").tap()
-        waitGone("tower-card-title", "打不過的卡")
-        let retry = requireVisible(idQuery("tower-retry-boss"), "「再打一次關主」")
-        shot("輸過之後的戰場")
-        retry.tap()
-        requireVisible(idQuery("tower-boss-sign"), "關主登場的木牌")
-        shot("關主登場")
+    private func expectLabel(_ element: XCUIElement, _ label: String) {
+        let isSame = waitUntil(timeout: 5) { element.label == label }
+        XCTAssertTrue(isSame, "應該是「\(label)」，寫的是：\(element.label)")
+    }
+
+    /// 大招丟完，關主躲著、換小怪；記一筆之後回到戰場，大招補回來了。
+    func test大招丟完關主躲起來記一筆就補回來() {
+        openTower("spent")
+        let hunt = requireVisible(idQuery("tower-hunt"), "關主躲著那張小卡", timeout: 20)
+        XCTAssertTrue(hunt.label.contains("躲著，還剩 7 格"), "小卡寫的是：\(hunt.label)")
+        requireVisible(anyElements(containing: "練腿就有"), "沒有大招的圓鈕")
+        shot("大招丟完")
+        let health = requireVisible(idQuery("tower-health"), "小怪的血條")
+        let before = health.label
+        for _ in 0..<3 {
+            requireVisible(idQuery("tower-monster"), "小怪").tap()
+        }
+        let isHurt = waitUntil(timeout: 5) { health.label != before }
+        XCTAssertTrue(isHurt, "點了小怪，血沒有少：\(before)")
+
+        requireVisible(idQuery("tower-log-button"), "「記修煉」").tap()
+        let submit = app.buttons.matching(named("記下"))
+        requireVisible(submit, "記一筆的表單", timeout: 20).tap()
+        requireVisible(anyElements(containing: "還有 3 發"), "記完回戰場，補了 3 發", timeout: 20)
+        let cells = requireVisible(idQuery("tower-cells"), "關主出來了")
+        XCTAssertEqual(cells.label, "還剩 7 格")
+        shot("記完回戰場")
     }
 
     func test打贏的卡() {
         openTower("won")
         let title = requireVisible(idQuery("tower-card-title"), "打贏的卡", timeout: 20)
-        XCTAssertTrue(title.label.contains("打贏"), "卡的標題寫的是：\(title.label)")
+        XCTAssertTrue(title.label.contains("倒了"), "卡的標題寫的是：\(title.label)")
+        requireVisible(anyElements(containing: "下一隻"), "下一隻是誰")
         shot("打贏的卡")
+        requireVisible(idQuery("tower-card-close"), "「收下靈石」").tap()
+        waitGone("tower-card-title", "打贏的卡")
     }
 
     /// 六境各開一次，畫面停在第一劍打中的那一格。
@@ -156,26 +164,29 @@ final class TowerUITests: RencanUITestCase {
         requireVisible(idQuery("tower-target"), "關主的名字", timeout: 20)
         shot("小螢幕關主戰")
         let monster = requireVisible(idQuery("tower-monster"), "妖怪").frame
-        let skill = requireVisible(idQuery("tower-skill-腿"), "腿那一招").frame
-        let health = requireVisible(idQuery("tower-health"), "血條").frame
-        XCTAssertLessThanOrEqual(monster.maxY, skill.minY, "妖怪跟四招疊在一起")
-        XCTAssertGreaterThanOrEqual(monster.minY, health.maxY, "妖怪跟血條疊在一起")
-        requireVisible(idQuery("tower-list-button"), "「升招式」").tap()
-        requireVisible(idQuery("tower-list-title"), "清單的標題")
-        shot("小螢幕升招式清單")
+        let slot = requireVisible(idQuery("tower-slot-腿"), "腿那一顆圓鈕").frame
+        let cells = requireVisible(idQuery("tower-cells"), "血格").frame
+        XCTAssertLessThanOrEqual(monster.maxY, slot.minY, "妖怪跟圓鈕疊在一起")
+        XCTAssertGreaterThanOrEqual(monster.minY, cells.maxY, "妖怪跟血格疊在一起")
+    }
+
+    func test小螢幕打小怪() {
+        openTower("spent", extra: ["-rencanTowerSmall"])
+        let health = requireVisible(idQuery("tower-health"), "小怪的血條", timeout: 20).frame
+        shot("小螢幕打小怪")
+        let monster = requireVisible(idQuery("tower-monster"), "小怪").frame
+        XCTAssertGreaterThanOrEqual(monster.minY, health.maxY, "小怪跟血條疊在一起")
     }
 
     func test字體放到最大戰場不破版() {
         let size = "UICTContentSizeCategoryAccessibilityXXXL"
-        openTower("lost", extra: ["-UIPreferredContentSizeCategoryName", size])
-        requireVisible(idQuery("tower-card-title"), "打不過的卡", timeout: 20)
-        shot("大字打不過的卡")
-        scrollToSee(idQuery("tower-card-close"), "「先回去打小怪」").tap()
-        waitGone("tower-card-title", "打不過的卡")
+        openTower("won", extra: ["-UIPreferredContentSizeCategoryName", size])
+        requireVisible(idQuery("tower-card-title"), "打贏的卡", timeout: 20)
+        shot("大字打贏的卡")
+        scrollToSee(idQuery("tower-card-close"), "「收下靈石」").tap()
+        waitGone("tower-card-title", "打贏的卡")
+        requireVisible(idQuery("tower-log-button"), "「記修煉」")
         shot("大字戰場")
-        requireVisible(idQuery("tower-list-button"), "「升招式」").tap()
-        requireVisible(idQuery("tower-list-title"), "清單的標題")
-        shot("大字升招式清單")
     }
 
     func test設定頁關掉之後分頁列換回週報() {

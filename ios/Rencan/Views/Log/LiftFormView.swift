@@ -10,6 +10,8 @@ import SwiftUI
 struct LiftFormView: View {
     @Environment(AppFlow.self) private var flow
     @Environment(StoreService.self) private var store
+    @Environment(TowerCenter.self) private var towers
+    @AppStorage(TowerCenter.enabledKey) private var isTowerOn = true
     let digest: Digest
     let lifts: [LiftRecord]
 
@@ -215,7 +217,7 @@ struct LiftFormView: View {
                 // 這條路不震：慶祝畫面出來時自己震，這裡再震就是兩次。
                 flow.celebration = celebration
             } else {
-                flow.showToast(Celebration.toast(for: judgement, move: move))
+                flow.showToast(Celebration.toast(for: judgement, move: move) + gainedCharges())
                 // 破紀錄重震一下，其他輕點一下；兩個只會叫一個。
                 if judgement.outcome == .personalBest {
                     HapticsService.heavy()
@@ -225,6 +227,18 @@ struct LiftFormView: View {
             }
         } catch {
             errorMessage = RencanError.message(for: error)
+        }
+    }
+
+    /// 「，大招多 4 發」。遊戲層關著、今天拿滿了是空的。
+    private func gainedCharges() -> String {
+        guard isTowerOn else { return "" }
+        do {
+            let gained = towers.collectCharges(digest: try store.digest(today: digest.today))
+            return gained > 0 ? TowerText.gainedCharges(gained) : ""
+        } catch {
+            // 這一筆已經存好了。摘要算不出來時三頁會自己顯示錯誤，這裡只是少寫半句。
+            return ""
         }
     }
 }

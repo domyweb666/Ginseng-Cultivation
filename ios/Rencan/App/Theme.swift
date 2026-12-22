@@ -146,6 +146,8 @@ enum RencanType {
     static let caption = Font.system(.caption).weight(.medium)
     /// 底部分頁列的圖示
     static let tabIcon = Font.system(.title3)
+    /// 分頁列圖示右上角的數字，固定大小
+    static let tabBadge = Font.system(size: 11, weight: .bold).monospacedDigit()
 
     private static func display(_ size: CGFloat, relativeTo style: Font.TextStyle) -> Font {
         .custom(displayFontName, size: size, relativeTo: style)
@@ -308,7 +310,7 @@ extension RencanPalette {
     var towerOutline: Color { Color("TowerOutline") }
     var towerHealthTop: Color { Color("TowerHealthTop") }
     var towerHealthBottom: Color { Color("TowerHealthBottom") }
-    /// 招式傷害的金色數字
+    /// 打中弱點的金色數字、弱點那顆圓鈕的外圈
     var towerCrit: Color { Color("TowerCrit") }
     var towerStoneLight: Color { Color("TowerStoneLight") }
     var towerStoneDark: Color { Color("TowerStoneDark") }
@@ -319,7 +321,7 @@ extension RencanPalette {
     var towerInk: Color { Color("TowerSteam") }
     var towerSkillLocked: Color { Color("TowerSkillLocked") }
 
-    /// 四招的底色。
+    /// 四排大招的底色。
     func towerSkill(_ group: MoveGroup) -> Color {
         switch group {
         case .legs:
@@ -341,10 +343,10 @@ extension RencanPalette {
 extension RencanType {
     /// 戰場頂上的「灶台 3 層」
     static var towerPlace: Font { display(20, relativeTo: .title3) }
-    /// 招式圓鈕上的一個字。圓鈕是固定大小，字不跟著放大。
+    /// 大招圓鈕上的一個字。圓鈕是固定大小，字不跟著放大。
     static func towerGlyph(_ size: CGFloat) -> Font { .custom(displayFontName, fixedSize: size) }
     /// 跳出來的傷害數字，固定大小
     static func towerDamage(_ size: CGFloat) -> Font { .system(size: size, weight: .black) }
-    /// 「每秒打掉 1,240」的大數字
-    static let towerPerSecond = Font.system(.largeTitle).weight(.heavy).monospacedDigit()
+    /// 圓鈕右上角還有幾發，固定大小
+    static let towerBadge = Font.system(size: 17, weight: .black).monospacedDigit()
 }

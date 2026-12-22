@@ -15,7 +15,7 @@ private enum Metrics {
     /// 牆腳那一條的厚度
     static let skirtRise: CGFloat = 6
     static let skirtHeight: CGFloat = 10
-    /// 畫布在地板線下面多留幾成螢幕高：升招式清單打開時整張往上移，下面才不會露空
+    /// 畫布在地板線下面多留幾成螢幕高：下面那一塊按鈕多高都不會露空
     static let belowFloorRatio: CGFloat = 0.7
     /// 頂上壓一層深色，白字才讀得到
     static let shadeHeight: CGFloat = 240

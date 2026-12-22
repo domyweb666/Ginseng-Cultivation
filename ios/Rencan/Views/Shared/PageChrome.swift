@@ -45,6 +45,8 @@ struct RencanTabBar: View {
     var hasNewAchievement = false
     /// 遊戲層開著沒有
     let isTowerOn: Bool
+    /// 還沒丟的大招有幾發，寫在妖怪廚房那格的右上角；0 不寫
+    let chargeCount: Int
     /// 點了中間的加號、妖怪廚房、週報
     let onLog: () -> Void
     let onTower: () -> Void
@@ -66,6 +68,10 @@ struct RencanTabBar: View {
     /// 成就小紅點的直徑，與它往圖示右上角挪多少
     private static let badgeSize: CGFloat = 8
     private static let badgeOffset = CGSize(width: 4, height: -2)
+    /// 大招發數那顆數字：直徑、左右內距、從那一格的上緣正中間往右上挪多少
+    private static let countSize: CGFloat = 18
+    private static let countInset: CGFloat = 5
+    private static let countOffset = CGSize(width: 17, height: 2)
     /// 設定那格前面隔了幾格（加號不算）、中間留給加號多寬
     private static let slotsBeforeSettings: CGFloat = 3
     private static let plusSlotWidth: CGFloat = 72
@@ -96,7 +102,9 @@ struct RencanTabBar: View {
                 .frame(width: Self.plusSlotWidth, height: Self.itemHeight)
                 .accessibilityHidden(true)
             if isTowerOn {
-                opener(TowerText.title, symbol: "frying.pan", action: onTower)
+                opener(
+                    TowerText.title, symbol: "frying.pan", charges: chargeCount, action: onTower
+                )
             } else {
                 opener(WeeklyReportText.pageTitle, symbol: "doc.text", action: onWeekly)
             }
@@ -180,14 +188,31 @@ struct RencanTabBar: View {
 
     /// 點了是打開東西的那一格（妖怪廚房、週報），不換頁，所以沒有選中的樣子。
     private func opener(
-        _ title: String, symbol: String, action: @escaping () -> Void
+        _ title: String, symbol: String, charges: Int = 0, action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
             itemLabel(title, symbol: symbol, isSelected: false, hasBadge: false)
+                .overlay(alignment: .top) {
+                    if charges > 0 {
+                        countBadge(charges)
+                    }
+                }
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
+        .accessibilityValue(charges > 0 ? TowerText.chargesSpoken(charges) : "")
         .accessibilityIdentifier("tab-\(title)")
+    }
+
+    /// 圖示右上角的數字。
+    private func countBadge(_ count: Int) -> some View {
+        Text(TowerText.badge(count))
+            .font(RencanType.tabBadge)
+            .foregroundStyle(Color.rencan.onAccent)
+            .padding(.horizontal, Self.countInset)
+            .frame(minWidth: Self.countSize, minHeight: Self.countSize)
+            .background(Color.rencan.accent, in: Capsule())
+            .offset(Self.countOffset)
     }
 
     private func itemLabel(

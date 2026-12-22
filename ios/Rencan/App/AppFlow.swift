@@ -55,6 +55,8 @@ final class AppFlow {
     var isTowerOpen = false
     /// 在戰場上按了「記修煉」：戰場收完再開記一筆的表單，兩個不能同時疊。
     private var wantsLogAfterTower = false
+    /// 這一筆是從戰場記的：表單收掉（存好或取消）就回戰場。
+    private var returnsToTower = false
     var toast: Toast?
     var celebration: Celebration?
     var undo: LiftSnapshot?
@@ -75,7 +77,15 @@ final class AppFlow {
     func towerDidClose() {
         guard wantsLogAfterTower else { return }
         wantsLogAfterTower = false
+        returnsToTower = true
         sheet = .liftForm
+    }
+
+    /// 表單收完、慶祝關掉時各叫一次：從戰場記的那一筆，放完慶祝才回戰場。
+    func returnToTowerIfNeeded() {
+        guard returnsToTower, sheet == nil, celebration == nil else { return }
+        returnsToTower = false
+        isTowerOpen = true
     }
 
     func showToast(_ text: String) {

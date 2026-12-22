@@ -1,9 +1,10 @@
 import Foundation
 import RencanCore
 
-/// 妖怪廚房畫面上的字（2026-12-22 改成放置打怪）。打到哪、打多快、還差多少由 RencanCore 決定，
+/// 妖怪廚房畫面上的字（2026-12-22 改成放置打怪，同一天再改成練幾組就有幾發大招）。
+/// 打到哪、還有幾發、關主怕什麼由 RencanCore 決定，
 /// 這裡只把結果組成句子。語氣照週報那頁：白話、不用驚嘆號、不催人回來。
-/// 能用的詞只有：妖怪廚房、區、層、關主、小怪、靈石、招式、戰力、每秒打掉、洞府、擺設。
+/// 能用的詞只有：妖怪廚房、區、層、關主、小怪、靈石、大招、發、格、戰力、洞府、擺設。
 /// 戰力就是修為；不用「突破」「晉升」這些境界與宗門已經在用的字。
 enum TowerText {
     static let title = "妖怪廚房"
@@ -38,16 +39,9 @@ enum TowerText {
         return rest == 0 ? "\(hours) 小時" : "\(hours) 小時 \(rest) 分鐘"
     }
 
-    /// 「坐馬樁（深蹲）」
-    static func moveName(_ move: Move) -> String {
-        move.artName + "（" + move.name + "）"
-    }
-
     /// 「灶台 3 層」；第二輪起前面加「第 2 輪」。
     static func place(_ progress: TowerProgress) -> String {
-        let zones = TowerTables.zones
-        let zone = zones[max(0, min(zones.count - 1, progress.zone))]
-        let floor = zone.name + " \(progress.floor + 1) 層"
+        let floor = zone(of: progress).name + " \(progress.floor + 1) 層"
         return progress.round > 0 ? "第 \(progress.round + 1) 輪 " + floor : floor
     }
 
@@ -70,50 +64,101 @@ enum TowerText {
 // MARK: 戰場
 
 extension TowerText {
-    static let back = "回境界頁"
-    static let perSecondCaption = "每秒打掉"
-    static let upgradeButton = "升招式"
+    static let back = "返回"
     static let logButton = "記修煉"
-    static let retryBoss = "再打一次關主"
     static let bossSign = "關主來了"
-    static let untrained = "還沒練"
     static let shopTitle = "洞府"
 
-    static var bossLimit: String {
-        let seconds = Int(Double(TowerTables.bossBeats) * TowerTables.beatSeconds)
-        return "限時 \(seconds) 秒"
+    static func bossName(_ progress: TowerProgress) -> String {
+        zone(of: progress).bossName
     }
 
-    /// 「怕推，傷害兩倍」
-    static func weakness(_ group: MoveGroup) -> String {
-        "怕" + group.rawValue + "，傷害兩倍"
+    static func zone(of progress: TowerProgress) -> TowerZone {
+        let zones = TowerTables.zones
+        return zones[max(0, min(zones.count - 1, progress.zone))]
     }
 
-    static func tag(_ target: TowerTarget) -> String {
-        target.weakness.map { weakness($0) } ?? bossLimit
+    /// 「怕拉」
+    static func fears(_ progress: TowerProgress) -> String {
+        "怕" + progress.bossWeakness.rawValue
     }
 
-    static func level(_ level: Int) -> String {
-        "\(level) 級"
+    /// 「怕拉，一發兩格」
+    static func weakness(_ progress: TowerProgress) -> String {
+        fears(progress) + "，一發兩格"
     }
 
-    /// 圓鈕上的一個字，一門功法一個；還沒練的寫那一排的第一個字。
+    /// 「還剩 7 格」
+    static func cellsLeft(_ cells: Int) -> String {
+        "還剩 \(cells) 格"
+    }
+
+    /// 打小怪時上面那一塊：「再打 3 隻就遇到鐵鍋大王，牠怕拉」「鐵鍋大王躲著，還剩 7 格，怕拉」
+    static func hunt(_ progress: TowerProgress) -> String {
+        let name = bossName(progress)
+        guard !progress.isBossReady else {
+            return name + "躲著，" + cellsLeft(progress.bossCells) + "，" + fears(progress)
+        }
+        let left = max(1, TowerTables.killsPerFloor - progress.killsInFloor)
+        return "再打 \(left) 隻就遇到" + name + "，牠" + fears(progress)
+    }
+
+    // MARK: 大招
+
+    /// 圓鈕上的一個字，一門功法一個；沒有大招的寫那一排的第一個字。
     static func glyph(_ group: MoveGroup, move: Move?) -> String {
         move.map { TowerMoves.glyph($0.key) } ?? String(group.rawValue.prefix(1))
     }
 
+    /// 圓鈕下面：接下來丟哪一招；沒有的寫「練腿就有」。
+    static func caption(_ slot: TowerSlot) -> String {
+        slot.next?.artName ?? "練" + slot.group.rawValue + "就有"
+    }
+
+    /// 圓鈕上面那一行提示。關主出來、已經丟過一發就不用再教，是空的。
+    static func tip(_ progress: TowerProgress, isBoss: Bool, roomToday: Int) -> String {
+        guard progress.chargeTotal > 0 else {
+            return roomToday > 0 ? "記一次修煉，練幾組就有幾發大招" : "今天的大招拿滿了，明天練完再補"
+        }
+        guard isBoss else {
+            return progress.isBossReady ? "打完這一隻，關主就出來" : "大招留著，等關主出來"
+        }
+        return progress.bossHits.isEmpty ? "點圓圈，把大招丟出去" : ""
+    }
+
+    static let weakHit = "弱點！"
+
+    /// 「−2 格」
+    static func lostCells(_ cells: Int) -> String {
+        "−\(cells) 格"
+    }
+
+    /// 分頁列與圓鈕右上角的數字，太多就寫 99。
+    static func badge(_ count: Int) -> String {
+        String(min(maximumBadge, count))
+    }
+
+    private static let maximumBadge = 99
+
+    /// 記完一筆的小提示後面多這半句。
+    static func gainedCharges(_ count: Int) -> String {
+        "，大招多 \(count) 發"
+    }
+
     // MARK: 旁白唸的
+
+    /// 「還有 5 發大招」
+    static func chargesSpoken(_ count: Int) -> String {
+        "還有 \(count) 發大招"
+    }
 
     static func purseSpoken(_ stones: Int) -> String {
         "靈石 \(number(stones)) 顆，打開洞府"
     }
 
-    static func killsSpoken(_ progress: TowerProgress) -> String {
-        "這一層打倒 \(progress.killsInFloor) 隻，滿 \(TowerTables.killsPerFloor) 隻出關主"
-    }
-
-    static func targetSpoken(_ target: TowerTarget) -> String {
-        "正在打" + target.name + "，" + tag(target)
+    static func targetSpoken(_ target: TowerTarget, progress: TowerProgress) -> String {
+        let lead = "正在打" + target.name
+        return target.isBoss ? lead + "，" + weakness(progress) : lead
     }
 
     static func healthSpoken(_ battle: TowerBattle) -> String {
@@ -121,10 +166,14 @@ extension TowerText {
     }
 
     static let tapHint = "點兩下多打一下"
+    static let bossHint = "用下面的圓圈丟大招"
 
-    static func skillSpoken(_ skill: TowerSkill, current: Move?) -> String {
-        guard let current else { return skill.group.rawValue + "，" + untrained }
-        return "接下來放" + current.artName + "，" + level(skill.level) + "，看升級"
+    /// 「丟推山掌，推還有 3 發」「推沒有大招，練推就有」
+    static func slotSpoken(_ slot: TowerSlot) -> String {
+        guard let next = slot.next else {
+            return slot.group.rawValue + "沒有大招，" + caption(slot)
+        }
+        return "丟" + next.artName + "，" + slot.group.rawValue + "還有 \(slot.count) 發"
     }
 
     /// 剩下幾成血，不到 1% 也寫 1%。
@@ -134,101 +183,37 @@ extension TowerText {
     }
 }
 
-// MARK: 升招式清單
+// MARK: 兩張卡
 
 extension TowerText {
-    static let collapse = "收起"
-    static let goLog = "去記"
-    static let fullLevel = "滿級"
-    static let listFootnote = "戰力就是修為，只能靠真的練。靈石只能升招式。"
-
-    /// 「戰力 1,150，每秒打掉 1,530」
-    static func listTitle(_ force: TowerForce) -> String {
-        let perSecond = number(force.damagePerSecond(against: nil))
-        return "戰力 \(number(force.attack))，" + perSecondCaption + " " + perSecond
-    }
-
-    /// 「坐馬樁 38 級」「居家」
-    static func skillTitle(_ skill: TowerSkill) -> String {
-        guard let move = skill.move else { return skill.group.rawValue }
-        return move.artName + " " + level(skill.level)
-    }
-
-    /// 「圓滿，最高 40 級」；沒練過的寫怎麼學會。
-    static func skillDetail(_ skill: TowerSkill) -> String {
-        guard let stageName = skill.stageName else {
-            return "練一次" + skill.group.rawValue + "的功法就學會"
-        }
-        return stageName + "，最高 \(skill.levelCap) 級"
-    }
-
-    /// 「輪流放坐馬樁、抱鼎樁」；只練一門寫「會放坐馬樁」，沒練過沒有這一行。
-    static func rotation(_ skill: TowerSkill) -> String? {
-        guard !skill.moves.isEmpty else { return nil }
-        let names = skill.moves.map(\.artName).joined(separator: "、")
-        return (skill.moves.count > 1 ? "輪流放" : "會放") + names
-    }
-
-    /// 升級鈕的兩行字。
-    static func upgradeLines(_ upgrade: TowerSkill.Upgrade) -> (title: String, detail: String?) {
-        switch upgrade {
-        case .ready(let cost), .short(let cost, _):
-            return ("升級", number(cost) + " 靈石")
-        case .needsStage(let nextStage):
-            return ("練到" + nextStage, "再升")
-        case .full:
-            return (fullLevel, nil)
-        case .untrained:
-            return (goLog, nil)
-        }
-    }
-}
-
-// MARK: 三張卡
-
-extension TowerText {
-    static let keepGoing = "繼續打"
-    static let backToMonsters = "先回去打小怪"
+    static let wonNote = "是你這幾組打倒的"
     static let returnTitle = "你回來了"
     static let collect = "收下"
     static let killsCaption = "打倒妖怪"
     static let killsUnit = "隻"
     static let stonesCaption = "靈石"
-    static let floorsCaption = "往上打了"
-    static let floorsUnit = "層"
 
+    /// 「鐵鍋大王倒了」
     static func wonTitle(_ cleared: TowerProgress) -> String {
-        let zones = TowerTables.zones
-        return "打贏" + zones[max(0, min(zones.count - 1, cleared.zone))].bossName
+        bossName(cleared) + "倒了"
     }
 
-    /// 「靈石 +60，接著打灶台 4 層。」
-    static func wonBody(_ stones: Int, next: TowerProgress) -> String {
-        "靈石 +\(number(stones))，接著打" + place(next) + "。"
+    /// 「4 組」
+    static func setCount(_ count: Int) -> String {
+        "\(count) 組"
     }
 
-    static func lostTitle(_ target: TowerTarget) -> String {
-        target.name + "跑掉了"
+    /// 「下一隻蒸籠塔主，怕腿」
+    static func nextBoss(_ progress: TowerProgress) -> String {
+        "下一隻" + bossName(progress) + "，" + fears(progress)
     }
 
-    /// 「時間到，牠還剩 32% 的血。戰力再多 180 就打得贏。」
-    static func lostBody(healthLeft: Double, hint: TowerBossHint) -> String {
-        let left = "時間到，牠還剩 " + percent(healthLeft) + " 的血。"
-        return left + "戰力再多 \(number(hint.attackNeeded)) 就打得贏。"
+    static func leftForNext(_ charges: Int) -> String {
+        charges > 0 ? "還有 \(charges) 發，留給牠" : "下次練完再來"
     }
 
-    /// 「最快的一步：坐馬樁（深蹲）的估計 1RM 再多 3 公斤就到化境，戰力加 250。」
-    static func stepLine(_ step: TowerMoveStep) -> String {
-        let gain = "就到" + step.nextLevelName + "，戰力加 \(number(step.points))。"
-        return "最快的一步：" + moveName(step.move) + stepGap(step) + gain
-    }
-
-    static let upgradeToo = "靈石也夠升招式了。"
-
-    private static func stepGap(_ step: TowerMoveStep) -> String {
-        if let kgNeeded = step.kgNeeded { return "的估計 1RM 再多 \(kgNeeded) 公斤" }
-        guard let count = step.countNeeded else { return "再練一點" }
-        return step.move.unit == .seconds ? "再多撐 \(count) 秒" : "再多做 \(count) 下"
+    static func collectStones(_ stones: Int) -> String {
+        collect + " " + number(stones) + " 顆靈石"
     }
 
     /// 「離開 9 小時」

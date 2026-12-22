@@ -11,7 +11,7 @@ enum TowerStorageIssue: Equatable {
     case unwritable
 }
 
-/// 妖怪廚房（放置打怪，2026-12-22 改版）這邊 app 自己要記的事：打到哪、還沒看的離線成果。
+/// 妖怪廚房（放置打怪，2026-12-22 改版）這邊 app 自己要記的事：打到哪、還沒看的離線成果、還沒丟的大招。
 /// 怎麼打、打多快、換不換得到擺設都是 RencanCore 算的（TowerEngine、TowerBattle、TowerReporter），
 /// 這裡只負責把結果存起來。分頁列、戰場、洞府看同一份，所以是從 environment 注入的服務。
 /// 只在 UserDefaults 存兩份 JSON，不動 SwiftData 模型，資料庫不用遷移。
@@ -54,7 +54,8 @@ final class TowerCenter {
         !pendingRun.isEmpty && pendingRun.awaySeconds >= TowerTables.returnReportMinimumSeconds
     }
 
-    /// 把上次結算到現在這段時間打完。戰場開著的時候什麼都不做。
+    /// 把上次結算到現在這段時間打完，再照修煉紀錄補發大招。戰場開著的時候什麼都不做，
+    /// 那時由戰場自己補（TowerStage.update），才不會被它存的那一份蓋掉。
     func settle(digest: Digest, now: Date) {
         guard !isWatching else { return }
         let settlement = TowerEngine.settle(
@@ -62,7 +63,18 @@ final class TowerCenter {
         )
         progress = settlement.progress
         pendingRun = pendingRun.merged(with: settlement.run)
+        _ = collectCharges(digest: digest)
         save(isUserAction: false)
+    }
+
+    /// 剛記完一筆，照修煉紀錄補發大招，回傳多了幾發。進度讀不出來的時候不補，等使用者決定要不要重來。
+    func collectCharges(digest: Digest) -> Int {
+        guard issue != .unreadable else { return 0 }
+        let gained = TowerCharges.collect(&progress, lifts: digest.lifts, today: digest.today)
+        if gained > 0 {
+            save(isUserAction: false)
+        }
+        return gained
     }
 
     /// 戰場打開：先把離開的時間打完，之後換戰場自己一拍一拍打。
@@ -71,7 +83,7 @@ final class TowerCenter {
         isWatching = true
     }
 
-    /// 戰場把打到哪交回來存（離開、進背景、升招式、關主戰結束）。
+    /// 戰場把打到哪交回來存（離開、進背景、每丟一發大招）。
     func keep(_ latest: TowerProgress, now: Date) {
         progress = latest
         progress.lastSettledAt = now.timeIntervalSince1970

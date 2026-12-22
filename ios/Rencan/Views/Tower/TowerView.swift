@@ -3,7 +3,6 @@ import SwiftUI
 
 /// 戰場整頁的版面常數。
 private enum Metrics {
-    static let listSeconds: Double = 0.32
     static let cardSeconds: Double = 0.25
     static let signSeconds: Double = 0.3
     static let signEdge: CGFloat = 4
@@ -12,13 +11,15 @@ private enum Metrics {
     static let signGap: CGFloat = 20
     /// 上面的資訊離安全區多遠
     static let topGap: CGFloat = 4
-    /// 空地比這矮就不放「再打一次關主」，免得蓋到上面的血條
-    static let retryMinimumArena: CGFloat = 180
+    /// 震一下：來回幾步，每步走到震幅的幾成；上下只有左右的六成
+    static let shakeStepSeconds: Double = 0.043
+    static let shakeRise: Double = -0.6
     static let space = "tower"
 }
 
-/// 妖怪廚房（全螢幕，2026-12-22 改成放置打怪，照介面稿 A 版）：妖怪站正中間，戰力自動變成每秒傷害，
-/// 不按也會打。開著的時候照拍子打（TowerStage），離開、進背景、打開洞府就停，那段時間回來一次算完。
+/// 妖怪廚房（全螢幕，2026-12-22 改成放置打怪，同一天再照網頁稿改成練幾組就有幾發大招）：妖怪站
+/// 正中間，小怪不按也會自動打；關主只吃大招，點下面的圓圈丟。
+/// 開著的時候照拍子打（TowerStage），離開、進背景、打開洞府就停，那段時間回來一次算完。
 struct TowerView: View {
     @Environment(TowerCenter.self) private var towers
     let digest: Digest
@@ -44,11 +45,9 @@ private struct TowerScreen: View {
     @Environment(AppFlow.self) private var flow
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverOn
     let stage: TowerStage
     let digest: Digest
     @State private var arena = CGRect.zero
-    @State private var isListOpen = false
     @State private var isShopOpen = false
     @State private var isLowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
 
@@ -66,21 +65,16 @@ private struct TowerScreen: View {
         }
         .task(id: isFighting) { await fight() }
         .task(id: artID) { await loadArt() }
-        .task(id: stage.card) {
-            // 開著旁白或跑自動測試時不自己收，讀到一半不會不見
-            guard !isVoiceOverOn, !UITestSupport.isUITest else { return }
-            await stage.closeWonCardLater()
-        }
         .onChange(of: digest) { _, latest in stage.update(digest: latest) }
         .onChange(of: scenePhase) { _, _ in
             isLowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
         }
         .onChange(of: isCalm) { _, isCalm in
-            stage.isStill = isCalm || UITestSupport.isUITest
+            stage.show.isStill = isCalm || UITestSupport.isUITest
         }
         .onDisappear {
             stage.suspend()
-            stage.releaseArt()
+            stage.show.releaseArt()
         }
     }
 
@@ -99,7 +93,7 @@ private struct TowerScreen: View {
     }
 
     private func loadArt() async {
-        await stage.loadArt()
+        await stage.show.loadArt(digest: digest, swing: stage.swing)
         #if DEBUG
             if UITestSupport.towerScene == .skill {
                 await stage.freezeAtSkill(MoveKey.allCases[0])
@@ -124,7 +118,7 @@ private struct TowerScreen: View {
             stage.suspend()
             return
         }
-        stage.isStill = isCalm || UITestSupport.isUITest
+        stage.show.isStill = isCalm || UITestSupport.isUITest
         stage.resume()
         #if DEBUG
             if let scene = UITestSupport.towerScene {
@@ -142,34 +136,29 @@ private struct TowerScreen: View {
             if arena.height > 0 {
                 Group {
                     TowerBackdrop(
-                        zone: stage.battle.progress.zone, floorY: places.floorY, size: size
+                        zone: stage.battle.shownProgress.zone, floorY: places.floorY, size: size
                     )
                     TowerField(
                         stage: stage, places: places, isPlaying: isPlaying, isCalm: isCalm
                     )
                 }
-                .animation(listAnimation, value: isListOpen)
+                .modifier(
+                    TowerShaking(count: stage.show.shakeCount, strength: stage.show.shakeStrength)
+                )
             }
             VStack(spacing: 0) {
                 TowerHud(
-                    battle: stage.battle, health: stage.shownHealth,
+                    battle: stage.battle, target: stage.shownTarget, cells: stage.shownCells,
+                    flashedCells: stage.show.flashedCells,
                     onBack: { flow.isTowerOpen = false },
                     onShop: { isShopOpen = true }
                 )
                 .padding(.top, insets.top + Metrics.topGap)
                 .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 arenaSpace(places)
-                bottom(size: size, insets: insets)
+                bottom(insets: insets)
             }
-            if let card = stage.card {
-                TowerCardOverlay(
-                    card: card, progress: stage.battle.progress, trainDays: digest.trainDays,
-                    onClose: { stage.closeCard() }, onLog: openLog
-                )
-                .padding(.top, insets.top)
-                .padding(.bottom, insets.bottom)
-                .transition(.opacity)
-            }
+            cardOverlay(insets: insets)
         }
         .animation(reduceMotion ? nil : .easeOut(duration: Metrics.cardSeconds), value: stage.card)
         .frame(width: size.width, height: size.height)
@@ -177,13 +166,22 @@ private struct TowerScreen: View {
         .coordinateSpace(name: Metrics.space)
     }
 
-    private var listAnimation: Animation? {
-        reduceMotion ? nil : .smooth(duration: Metrics.listSeconds)
+    @ViewBuilder
+    private func cardOverlay(insets: EdgeInsets) -> some View {
+        if let card = stage.card {
+            TowerCardOverlay(
+                card: card, progress: stage.battle.progress, trainDays: digest.trainDays,
+                onClose: { stage.closeCard() }
+            )
+            .padding(.top, insets.top)
+            .padding(.bottom, insets.bottom)
+            .transition(.opacity)
+        }
     }
 
     // MARK: 中間那塊空地
 
-    /// 上面的資訊與下面的按鈕之間：量出來給戰場排位置，上面放點妖怪的範圍、木牌、再打一次關主。
+    /// 上面的資訊與下面的按鈕之間：量出來給戰場排位置，上面放點妖怪的範圍、木牌。
     private func arenaSpace(_ places: TowerPlaces) -> some View {
         Color.clear
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -201,9 +199,9 @@ private struct TowerScreen: View {
                 .buttonStyle(.plain)
                 .frame(width: places.monsterSize, height: places.monsterSize)
                 .offset(y: places.floorY - places.monsterSize - arena.minY)
-                .accessibilityLabel(TowerText.targetSpoken(stage.battle.target))
-                .accessibilityValue(TowerText.healthSpoken(stage.battle))
-                .accessibilityHint(TowerText.tapHint)
+                .accessibilityLabel(monsterSpoken)
+                .accessibilityValue(healthSpoken)
+                .accessibilityHint(isBoss ? TowerText.bossHint : TowerText.tapHint)
                 .accessibilityIdentifier("tower-monster")
             }
             .overlay(alignment: .top) {
@@ -216,19 +214,16 @@ private struct TowerScreen: View {
                 reduceMotion ? nil : .bouncy(duration: Metrics.signSeconds),
                 value: stage.battle.isBossEntering
             )
-            .overlay(alignment: .bottomTrailing) {
-                if canRetryBoss {
-                    TowerRetryButton { stage.callBoss() }
-                        .padding(.trailing, RencanLayout.screenMargin)
-                        .padding(.bottom, RencanLayout.groupSpacing)
-                        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-                }
-            }
     }
 
-    private var canRetryBoss: Bool {
-        guard arena.height >= Metrics.retryMinimumArena else { return false }
-        return stage.battle.progress.hasLostToBoss && !stage.battle.target.isBoss
+    private var isBoss: Bool { stage.shownTarget.isBoss }
+
+    private var monsterSpoken: String {
+        TowerText.targetSpoken(stage.shownTarget, progress: stage.battle.shownProgress)
+    }
+
+    private var healthSpoken: String {
+        isBoss ? TowerText.cellsLeft(stage.shownCells) : TowerText.healthSpoken(stage.battle)
     }
 
     /// 關主登場的木牌。
@@ -254,7 +249,7 @@ private struct TowerScreen: View {
 
     /// UI 測試用：停在打中那一刻時，讓測試知道這一境的逐格圖共幾格、停在哪一門的特效。
     @ViewBuilder private var artMark: some View {
-        if stage.frozenAt != nil, let clips = stage.clips {
+        if stage.frozenAt != nil, let clips = stage.show.clips {
             Color.clear
                 .frame(width: RencanLayout.tapTarget, height: RencanLayout.tapTarget)
                 .accessibilityElement()
@@ -268,40 +263,51 @@ private struct TowerScreen: View {
 
     // MARK: 下面那一塊
 
-    @ViewBuilder
-    private func bottom(size: CGSize, insets: EdgeInsets) -> some View {
-        let skills = TowerReporter.skills(stage.battle.progress, digest: digest)
-        if isListOpen {
-            TowerSkillList(
-                skills: skills, force: stage.force, screenHeight: size.height,
-                bottomInset: insets.bottom, onUpgrade: { stage.upgrade($0) }, onLog: openLog,
-                onClose: { setList(false) }
-            )
-            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-            .transition(.move(edge: .bottom))
-        } else {
-            TowerControls(
-                battle: stage.battle, force: stage.force, skills: skills,
-                currentMove: { stage.currentMove($0) },
-                isPlaying: isPlaying && !isCalm,
-                onList: { setList(true) }, onLog: openLog
-            )
-            .padding(.bottom, max(RencanLayout.groupSpacing, insets.bottom))
-            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-            .transition(.opacity)
-        }
+    private func bottom(insets: EdgeInsets) -> some View {
+        let progress = stage.battle.shownProgress
+        let room = TowerCharges.roomToday(progress, today: digest.today)
+        return TowerControls(
+            slots: TowerReporter.slots(progress), isBoss: isBoss,
+            tip: TowerText.tip(progress, isBoss: isBoss, roomToday: room),
+            onThrow: { stage.throwCharge($0) }, onLog: openLog
+        )
+        .padding(.bottom, max(RencanLayout.groupSpacing, insets.bottom))
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
-    private func setList(_ isOpen: Bool) {
-        withAnimation(listAnimation) {
-            isListOpen = isOpen
-        }
-    }
-
-    /// 收掉戰場，收完再開記一筆（AppFlow.openLogAfterTower）。
+    /// 收掉戰場，收完再開記一筆；存好或取消都會回到這裡（AppFlow.openLogAfterTower）。
     private func openLog() {
         stage.closeCard()
         flow.openLogAfterTower()
+    }
+}
+
+/// 震一下的進度：這一刻在震幅的幾成，正的往右。
+private struct TowerShakeStep {
+    var share: Double = 0
+}
+
+/// 打中關主、關主落地時整個戰場左右晃幾下（0.26 秒）。後面墊的是深棕色，露出來的邊不顯眼。
+/// 減少動態、低耗電時 TowerShow 不會加 count，這裡就不動。
+private struct TowerShaking: ViewModifier {
+    let count: Int
+    let strength: Double
+
+    func body(content: Content) -> some View {
+        content.keyframeAnimator(initialValue: TowerShakeStep(), trigger: count) { view, step in
+            view.offset(
+                x: strength * step.share, y: strength * step.share * Metrics.shakeRise
+            )
+        } keyframes: { _ in
+            KeyframeTrack(\.share) {
+                LinearKeyframe(1, duration: Metrics.shakeStepSeconds)
+                LinearKeyframe(-1, duration: Metrics.shakeStepSeconds)
+                LinearKeyframe(0.7, duration: Metrics.shakeStepSeconds)
+                LinearKeyframe(-0.6, duration: Metrics.shakeStepSeconds)
+                LinearKeyframe(0.3, duration: Metrics.shakeStepSeconds)
+                LinearKeyframe(0, duration: Metrics.shakeStepSeconds)
+            }
+        }
     }
 }
 

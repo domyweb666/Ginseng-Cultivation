@@ -217,10 +217,10 @@ struct PagesView: View {
             pages(safeAreaBottom: proxy.safeAreaInsets.bottom)
         }
         .ignoresSafeArea(.keyboard)
-        .sheet(item: $flow.sheet) { sheet in
-            sheetContent(sheet)
-                .presentationDragIndicator(.visible)
-        }
+        .sheet(
+            item: $flow.sheet, onDismiss: { flow.returnToTowerIfNeeded() },
+            content: { sheetContent($0).presentationDragIndicator(.visible) }
+        )
         .fullScreenCover(
             isPresented: $flow.isTowerOpen,
             onDismiss: {
@@ -248,6 +248,9 @@ struct PagesView: View {
             }
         }
         .animation(.easeOut(duration: RencanLayout.fadeSeconds), value: flow.celebration)
+        .onChange(of: flow.celebration) {
+            flow.returnToTowerIfNeeded()
+        }
         // 拿到新成就的橫幅掛在三頁上面、慶祝下面（慶祝開著時本來就不出）。
         .overlay(alignment: .top) {
             AchievementBanner()
@@ -311,6 +314,7 @@ struct PagesView: View {
         .overlay(alignment: .bottom) {
             RencanTabBar(
                 page: $flow.page, hasNewAchievement: hasNewAchievement, isTowerOn: isTowerOn,
+                chargeCount: towers.progress.chargeTotal,
                 onLog: { flow.sheet = .liftForm }, onTower: { openTower() },
                 onWeekly: { flow.sheet = .weekly }
             )
