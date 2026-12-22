@@ -3,7 +3,7 @@ import Observation
 import RencanCore
 import SwiftUI
 
-/// 妖怪廚房的存檔出了什麼事。入口卡照實寫出來，不默默當作沒事。
+/// 妖怪廚房的存檔出了什麼事。畫面照實寫出來，不默默當作沒事。
 enum TowerStorageIssue: Equatable {
     /// 存下來的進度讀不出來。壞的那一份先不動，等使用者自己點了才換掉。
     case unreadable
@@ -13,7 +13,7 @@ enum TowerStorageIssue: Equatable {
 
 /// 妖怪廚房（放置打怪，2026-12-22 改版）這邊 app 自己要記的事：打到哪、還沒看的離線成果。
 /// 怎麼打、打多快、換不換得到擺設都是 RencanCore 算的（TowerEngine、TowerBattle、TowerReporter），
-/// 這裡只負責把結果存起來。入口卡、戰場、洞府看同一份，所以是從 environment 注入的服務。
+/// 這裡只負責把結果存起來。分頁列、戰場、洞府看同一份，所以是從 environment 注入的服務。
 /// 只在 UserDefaults 存兩份 JSON，不動 SwiftData 模型，資料庫不用遷移。
 /// 戰力只來自修為（TowerPower 從 Digest 算），這裡沒有任何一條路會改到修煉紀錄。
 @MainActor
@@ -163,7 +163,7 @@ private struct TowerSettleTrigger: Equatable {
     let isOn: Bool
 }
 
-/// 掛在四頁那一層：遊戲層開著、app 在前景才結算；關著就完全不動。
+/// 掛在三頁那一層：遊戲層開著、app 在前景才結算；關著就完全不動。
 /// 只是把時間算掉、把進度存起來，不跳任何畫面（「你回來了」等使用者自己點開戰場才出）。戰場開著時不結算。
 struct TowerSettling: ViewModifier {
     @Environment(\.scenePhase) private var scenePhase

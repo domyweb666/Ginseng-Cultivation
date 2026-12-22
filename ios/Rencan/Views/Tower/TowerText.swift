@@ -51,21 +51,13 @@ enum TowerText {
         return progress.round > 0 ? "第 \(progress.round + 1) 輪 " + floor : floor
     }
 
-    // MARK: 境界頁入口卡
+    // MARK: 存檔出了事
 
     static let unreadable = "進度讀不出來"
-    static let unreadableHint = "點一下，從第一區重新開始。"
-    static let unwritable = "這一次的進度沒存進去。"
-
-    /// 「灶台 3 層，每秒打掉 1,240」
-    static func entryLine(_ progress: TowerProgress, force: TowerForce) -> String {
-        place(progress) + "，" + perSecondCaption + " " + number(force.damagePerSecond(against: nil))
-    }
-
-    /// 「你不在的時候打倒 46 隻，靈石 +820」
-    static func entryReturn(_ run: TowerRun) -> String {
-        "你不在的時候打倒 \(number(run.kills)) 隻，靈石 +\(number(run.stones))"
-    }
+    static let unreadableHint = "要玩的話，得從第一區重新開始。"
+    static let restart = "重新開始"
+    static let keepForNow = "先不要"
+    static let unwritable = "妖怪廚房這一次的進度沒存進去。"
 
     // MARK: 記一筆表單的刻度尺
 

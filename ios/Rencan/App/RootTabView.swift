@@ -2,13 +2,12 @@ import RencanCore
 import SwiftData
 import SwiftUI
 
-/// 四頁哪一頁。順序就是底部分頁列由左到右：境界、分析、週報、設定，記一筆的加號夾在分析與週報中間
-/// （2026-12-15 多米定：左兩格、右兩格；同一天成就那格換成週報，成就回到設定頁最上面的入口卡）。
+/// 三頁哪一頁：境界、分析、設定，左右滑照這個順序。底部分頁列在分析與設定中間還有加號與妖怪廚房，
+/// 那兩格點了是打開東西，不是換頁（2026-12-22 多米定：妖怪廚房取代週報那格，週報搬進境界頁）。
 /// 深連結（通知、小工具、Siri）只准帶境界、分析、設定這三個值（標準清單 I2）。
 enum RencanPage: Int, CaseIterable {
     case realm
     case analysis
-    case weekly
     case settings
 }
 
@@ -40,9 +39,9 @@ struct AchievementCheckTrigger: Equatable {
     let isCelebrating: Bool
 }
 
-/// 最外層：讀資料、拿畫面摘要、決定顯示第一次打開那頁還是四頁。
+/// 最外層：讀資料、拿畫面摘要、決定顯示第一次打開那頁還是三頁。
 /// 量測、修煉、設定在這裡用 @Query 讀一次；Digest 從 StoreService 的快取拿（資料沒變不重算），
-/// 往下傳一份，四頁拿到的是同一份數字。
+/// 往下傳一份，三頁拿到的是同一份數字。
 struct RootTabView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(AppFlow.self) private var flow
@@ -190,24 +189,21 @@ struct RootTabView: View {
     }
 }
 
-/// 看過的最新週報存在 UserDefaults 的哪個鍵。
-private enum WeeklySeen {
-    static let key = "weeklyReportSeenWeekStart"
-}
-
-/// 四頁可以左右滑，也可以點底部的分頁列，預設停在最左邊的境界。
+/// 三頁可以左右滑，也可以點底部的分頁列，預設停在最左邊的境界。
 /// 2026-11-16 多米要原生分頁列，那時左右滑被拿掉；2026-11-18 他又要能滑。系統分頁列跟左右滑不能並存，
 /// 所以改回翻頁式的 TabView，分頁列自己畫（RencanTabBar），樣子照原生的浮動膠囊，
 /// 代價是沒有 iOS 26 的液態玻璃折射，改用系統的半透明材質。
-/// 表單、慶祝掛在這一層，四頁共用；小提示與復原掛在目前那一頁上，才不會蓋住分頁列。
+/// 表單、慶祝掛在這一層，三頁共用；小提示與復原掛在目前那一頁上，才不會蓋住分頁列。
 struct PagesView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(AppFlow.self) private var flow
     @Environment(StoreService.self) private var store
     @Environment(AchievementCenter.self) private var achievements
-    /// 看過的最新一份週報是哪一週（那週週一）。新的一週出來、還沒點進週報那頁，週報那格掛小紅點。
-    /// 只存一個日期字串，不動 SwiftData 模型（跟 AchievementCenter 存看過的成就同一個做法）。
-    @AppStorage(WeeklySeen.key) private var weeklySeenStart = ""
+    @Environment(TowerCenter.self) private var towers
+    /// 遊戲層開著，分頁列第四格是妖怪廚房；關掉就換回週報。
+    @AppStorage(TowerCenter.enabledKey) private var isTowerOn = true
+    /// 妖怪廚房的進度讀不出來，正在問要不要從第一區重新開始。
+    @State private var isAskingTowerReset = false
     let digest: Digest
     let lifts: [LiftRecord]
     let latestSource: RecordSource?
@@ -226,9 +222,25 @@ struct PagesView: View {
                 .presentationDragIndicator(.visible)
         }
         .fullScreenCover(
-            isPresented: $flow.isTowerOpen, onDismiss: { flow.towerDidClose() },
+            isPresented: $flow.isTowerOpen,
+            onDismiss: {
+                flow.towerDidClose()
+                warnTowerUnsaved()
+            },
             content: { TowerView(digest: digest) }
         )
+        .alert(TowerText.unreadable, isPresented: $isAskingTowerReset) {
+            Button(TowerText.restart, role: .destructive) {
+                towers.reset()
+                flow.isTowerOpen = true
+            }
+            Button(TowerText.keepForNow, role: .cancel) {}
+        } message: {
+            Text(TowerText.unreadableHint)
+        }
+        .onChange(of: towers.issue) {
+            warnTowerUnsaved()
+        }
         .overlay {
             if let celebration = flow.celebration {
                 CelebrationView(celebration: celebration)
@@ -236,7 +248,7 @@ struct PagesView: View {
             }
         }
         .animation(.easeOut(duration: RencanLayout.fadeSeconds), value: flow.celebration)
-        // 拿到新成就的橫幅掛在四頁上面、慶祝下面（慶祝開著時本來就不出）。
+        // 拿到新成就的橫幅掛在三頁上面、慶祝下面（慶祝開著時本來就不出）。
         .overlay(alignment: .top) {
             AchievementBanner()
         }
@@ -265,11 +277,25 @@ struct PagesView: View {
         }
     }
 
-    /// 四頁翻頁加浮在上面的分頁列。分頁列中間的加號開記一筆修煉，哪一頁都按得到。
+    /// 分頁列的「妖怪廚房」。進度讀不出來時先問過，使用者答應了才把壞的那一份換掉。
+    private func openTower() {
+        if towers.issue == .unreadable {
+            isAskingTowerReset = true
+        } else {
+            flow.isTowerOpen = true
+        }
+    }
+
+    /// 打怪的進度沒存進去，照實說一聲。戰場開著時小提示會被蓋住，等收起來再說。
+    private func warnTowerUnsaved() {
+        guard towers.issue == .unwritable, !flow.isTowerOpen else { return }
+        flow.showToast(TowerText.unwritable)
+    }
+
+    /// 三頁翻頁加浮在上面的分頁列。分頁列中間的加號開記一筆修煉，哪一頁都按得到。
     private func pages(safeAreaBottom: CGFloat) -> some View {
         @Bindable var flow = flow
         let clearance = RencanTabBar.clearance(safeAreaBottom: safeAreaBottom)
-        let weeklyStart = latestWeeklyStart
         return TabView(selection: $flow.page) {
             RealmView(digest: digest, latestSource: latestSource, healthStatus: healthStatus)
                 .tabPage(.realm, current: flow.page, clearance: clearance)
@@ -277,9 +303,6 @@ struct PagesView: View {
             AnalysisView(digest: digest)
                 .tabPage(.analysis, current: flow.page, clearance: clearance)
                 .tag(RencanPage.analysis)
-            WeeklyReportView(digest: digest)
-                .tabPage(.weekly, current: flow.page, clearance: clearance)
-                .tag(RencanPage.weekly)
             SettingsView(digest: digest)
                 .tabPage(.settings, current: flow.page, clearance: clearance)
                 .tag(RencanPage.settings)
@@ -287,17 +310,11 @@ struct PagesView: View {
         .tabViewStyle(.page(indexDisplayMode: .never))
         .overlay(alignment: .bottom) {
             RencanTabBar(
-                page: $flow.page, hasNewAchievement: hasNewAchievement,
-                hasNewWeekly: hasNewWeekly(weeklyStart),
-                onLog: { flow.sheet = .liftForm }
+                page: $flow.page, hasNewAchievement: hasNewAchievement, isTowerOn: isTowerOn,
+                onLog: { flow.sheet = .liftForm }, onTower: { openTower() },
+                onWeekly: { flow.sheet = .weekly }
             )
             .offset(y: RencanTabBar.sink(safeAreaBottom: safeAreaBottom))
-        }
-        .onChange(of: flow.page) { _, page in
-            markWeeklySeen(on: page, weekStart: weeklyStart)
-        }
-        .onChange(of: weeklyStart) { _, start in
-            markWeeklySeen(on: flow.page, weekStart: start)
         }
     }
 
@@ -310,31 +327,6 @@ struct PagesView: View {
             // 算不出來的錯誤由設定頁的入口卡照實顯示，這裡只是不掛紅點。
             return false
         }
-    }
-
-    /// 最新一份週報是哪一週（週一）；新手還沒有週報是 nil。
-    private var latestWeeklyStart: String? {
-        do {
-            let report = try WeeklyReporter.report(
-                lifts: digest.lifts, measurements: digest.measurements, today: digest.today
-            )
-            return report?.weekStart
-        } catch {
-            // 算不出來的錯誤由週報那頁照實顯示，這裡只是不掛紅點。
-            return nil
-        }
-    }
-
-    /// 有一份還沒看過的週報，而且現在不在週報那頁。
-    private func hasNewWeekly(_ weekStart: String?) -> Bool {
-        guard let weekStart, flow.page != .weekly else { return false }
-        return weekStart != weeklySeenStart
-    }
-
-    /// 停在週報那頁就算看過這一週的。
-    private func markWeeklySeen(on page: RencanPage, weekStart: String?) {
-        guard page == .weekly, let weekStart else { return }
-        weeklySeenStart = weekStart
     }
 
     @ViewBuilder
@@ -354,6 +346,8 @@ struct PagesView: View {
             AchievementsView(digest: digest)
         case .achievement(let code):
             AchievementDetailView(code: code, digest: digest)
+        case .weekly:
+            WeeklyReportView(digest: digest)
         }
     }
 }

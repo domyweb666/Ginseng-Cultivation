@@ -68,7 +68,7 @@ struct SettingsSupportSection: View {
     }
 
     /// 支援對話：點了用表單彈出「我的回報」清單，表單裡再推進對話頁。
-    /// 設定頁沒有導覽層（四頁是翻頁），所以照「關於」那幾頁的做法用表單，表單蓋住分頁列，不用另外藏。
+    /// 設定頁沒有導覽層（三頁是翻頁），所以照「關於」那幾頁的做法用表單，表單蓋住分頁列，不用另外藏。
     /// 有新回覆時右邊寫「2 則新回覆」。原本寄信的「意見回饋」留在下面。
     private func chatRow(_ chat: SupportChatConfig) -> some View {
         Button {

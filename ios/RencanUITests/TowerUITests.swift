@@ -1,6 +1,6 @@
 import XCTest
 
-// 妖怪廚房（放置打怪，2026-12-22）：境界頁的入口卡 → 你回來了 → 戰場 → 升招式清單 → 洞府 → 記修煉，
+// 妖怪廚房（放置打怪，2026-12-22）：分頁列 → 你回來了 → 戰場 → 升招式清單 → 洞府 → 記修煉，
 // 關主戰、打不過的卡、打贏的卡各開一次，再到設定頁把遊戲層關掉。
 // UI 測試模式下戰場不走時間（TowerScreen.fight），要看哪一刻用 -rencanTower 指定（UITestSupport）：
 // hit 停在第一劍打中的那一格、skill 停在一門功法打中的那一格、away 離開九小時、boss 關主戰打到一半、lost 關主剛跑掉、won 剛打贏。停在哪一層照示範資料的戰力算，
@@ -10,7 +10,11 @@ final class TowerUITests: RencanUITestCase {
     private func openTower(_ scene: String, extra: [String] = []) {
         launch(["-rencanSeed", "demo", "-rencanTower", scene] + extra)
         seeStele(timeout: 30)
-        scrollToPlace(idQuery("realm-tower-card"), "境界頁的妖怪廚房入口卡").tap()
+        tapTowerTab()
+    }
+
+    private func tapTowerTab() {
+        requireVisible(idQuery("tab-妖怪廚房"), "分頁列的妖怪廚房").tap()
     }
 
     private func waitGone(_ identifier: String, _ what: String) {
@@ -19,16 +23,11 @@ final class TowerUITests: RencanUITestCase {
         XCTAssertTrue(isGone, "\(what)沒有收掉")
     }
 
-    func test入口卡看離線成果進戰場升招式洞府記修煉() {
+    func test分頁列進去看離線成果進戰場升招式洞府記修煉() {
         launch(["-rencanSeed", "demo", "-rencanTower", "away"])
         seeStele(timeout: 30)
-        let card = scrollToPlace(idQuery("realm-tower-card"), "境界頁的妖怪廚房入口卡")
-        let hasReturn = waitUntil(timeout: 10) { card.label.contains("你不在的時候打倒") }
-        XCTAssertTrue(hasReturn, "入口卡沒寫離線成果：\(card.label)")
-        XCTAssertTrue(card.label.contains("每秒打掉"), "入口卡沒寫每秒打掉多少：\(card.label)")
-        shot("入口卡")
-
-        card.tap()
+        shot("分頁列的妖怪廚房")
+        tapTowerTab()
         let title = requireVisible(idQuery("tower-card-title"), "「你回來了」", timeout: 20)
         XCTAssertEqual(title.label, "你回來了")
         requireVisible(anyElements(containing: "離開 9 小時"), "離開多久那一行")
@@ -128,7 +127,7 @@ final class TowerUITests: RencanUITestCase {
         for (index, realm) in ["築基", "金丹", "元嬰", "化神", "渡劫", "飛升"].enumerated() {
             launch(["-rencanSeed", "realm\(index)", "-rencanTower", "hit"])
             seeStele(timeout: 30)
-            scrollToPlace(idQuery("realm-tower-card"), "境界頁的妖怪廚房入口卡").tap()
+            tapTowerTab()
             let mark = requireVisible(idQuery("tower-hero-frames"), realm + "的逐格圖", timeout: 20)
             XCTAssertEqual(mark.label, "29 格", realm)
             shot("打中那一刻-" + realm)
@@ -179,7 +178,7 @@ final class TowerUITests: RencanUITestCase {
         shot("大字升招式清單")
     }
 
-    func test設定頁關掉之後境界頁沒有入口卡() {
+    func test設定頁關掉之後分頁列換回週報() {
         launch(["-rencanSeed", "demo"])
         seeStele(timeout: 30)
         openTab("設定")
@@ -191,15 +190,11 @@ final class TowerUITests: RencanUITestCase {
 
         openTab("境界")
         seeStele()
-        let isGone = waitUntil(timeout: 5) { !self.element(id: "realm-tower-card").exists }
-        XCTAssertTrue(isGone, "遊戲層關掉了，境界頁還有入口卡")
+        let isGone = waitUntil(timeout: 5) { !self.element(id: "tab-妖怪廚房").exists }
+        XCTAssertTrue(isGone, "遊戲層關掉了，分頁列還有妖怪廚房")
+        requireVisible(idQuery("tab-週報"), "分頁列換回的週報")
+        XCTAssertFalse(element(id: "realm-weekly-card").exists, "週報在分頁列，境界頁不該重複放")
         scrollToPlace(anyElements(containing: "累計修煉"), "關掉之後還在的「累計修煉」")
         shot("關掉後境界頁")
-    }
-
-    func test帶關掉的參數開起來境界頁沒有入口卡() {
-        launch(["-rencanSeed", "demo", "-rencanTower", "off"])
-        seeStele(timeout: 30)
-        XCTAssertFalse(element(id: "realm-tower-card").exists, "遊戲層關著，境界頁不該有入口卡")
     }
 }

@@ -32,19 +32,23 @@ struct RencanSecondaryButtonStyle: ButtonStyle {
     }
 }
 
-/// 底部分頁列：浮在底部的半透明膠囊，由左到右是境界、分析、加號、週報、設定
+/// 底部分頁列：浮在底部的半透明膠囊，由左到右是境界、分析、加號、妖怪廚房、設定
 /// （2026-12-15 多米定：左兩格、右兩格，中間的加號就是記一筆修煉；原本三格設定、境界、分析，
-/// 記一筆是境界頁底下浮著的一顆膠囊。同一天成就那格換成週報）。選中那格墊一塊淺灰、字變產品色。
+/// 記一筆是境界頁底下浮著的一顆膠囊。同一天成就那格換成週報，12-22 再換成妖怪廚房）。
+/// 選中那格墊一塊淺灰、字變產品色。妖怪廚房是全螢幕打開，收起來回到原本那一頁，所以不會是選中的；
+/// 設定頁把遊戲層關掉，那一格換回週報。
 /// 樣子照 iOS 26 原生的浮動分頁列（2026-11-18 為了能左右滑改成自己畫，見 PagesView）。
 struct RencanTabBar: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Binding var page: RencanPage
     /// 有拿到還沒看過的成就：設定那格的圖示右上角掛一個小紅點（2026-12-10 加；成就入口卡在設定頁）。
     var hasNewAchievement = false
-    /// 有還沒看過的週報：週報那格掛同樣的小紅點（2026-12-15 加）。
-    var hasNewWeekly = false
-    /// 點了中間的加號
+    /// 遊戲層開著沒有
+    let isTowerOn: Bool
+    /// 點了中間的加號、妖怪廚房、週報
     let onLog: () -> Void
+    let onTower: () -> Void
+    let onWeekly: () -> Void
 
     /// 一格的寬高、膠囊的內距。四格加中間的加號共 336 寬，最窄的手機（375）左右還各剩 19。
     private static let itemWidth: CGFloat = 64
@@ -62,8 +66,8 @@ struct RencanTabBar: View {
     /// 成就小紅點的直徑，與它往圖示右上角挪多少
     private static let badgeSize: CGFloat = 8
     private static let badgeOffset = CGSize(width: 4, height: -2)
-    /// 加號前面有幾頁（左邊兩格）、中間留給加號多寬
-    private static let pagesBeforePlus = 2
+    /// 設定那格前面隔了幾格（加號不算）、中間留給加號多寬
+    private static let slotsBeforeSettings: CGFloat = 3
     private static let plusSlotWidth: CGFloat = 72
     /// 加號那顆圓的直徑（主要動作 60）、外面那圈白邊多粗、圓的下緣離分頁列的下緣多遠
     private static let plusSize: CGFloat = 60
@@ -91,7 +95,11 @@ struct RencanTabBar: View {
             Color.clear
                 .frame(width: Self.plusSlotWidth, height: Self.itemHeight)
                 .accessibilityHidden(true)
-            item(.weekly, title: "週報", symbol: "doc.text")
+            if isTowerOn {
+                opener(TowerText.title, symbol: "frying.pan", action: onTower)
+            } else {
+                opener(WeeklyReportText.pageTitle, symbol: "doc.text", action: onWeekly)
+            }
             item(.settings, title: "設定", symbol: "gearshape")
         }
         .background(alignment: .leading) { thumb }
@@ -111,14 +119,23 @@ struct RencanTabBar: View {
     }
 
     /// 選中那格的淺灰底。四格共用一塊、墊在字的後面，點的和左右滑的都會滑過去；
-    /// 右邊兩格要多跳過中間加號那一段。
+    /// 設定那格要多跳過中間的加號與妖怪廚房。
     private var thumb: some View {
-        let index = page.rawValue
-        let skipped = index >= Self.pagesBeforePlus ? Self.plusSlotWidth : 0
-        return Capsule()
+        Capsule()
             .fill(Color.rencan.surfaceMuted)
             .frame(width: Self.itemWidth, height: Self.itemHeight)
-            .offset(x: Self.itemWidth * CGFloat(index) + skipped)
+            .offset(x: thumbOffset)
+    }
+
+    private var thumbOffset: CGFloat {
+        switch page {
+        case .realm:
+            return 0
+        case .analysis:
+            return Self.itemWidth
+        case .settings:
+            return Self.itemWidth * Self.slotsBeforeSettings + Self.plusSlotWidth
+        }
     }
 
     /// 開了減少動態效果就直接換。
@@ -146,41 +163,56 @@ struct RencanTabBar: View {
 
     private func item(_ target: RencanPage, title: String, symbol: String) -> some View {
         let isSelected = page == target
+        let hasBadge = hasNewAchievement && target == .settings
         return Button {
             withAnimation(slide) {
                 page = target
             }
         } label: {
-            VStack(spacing: Self.iconLabelSpacing) {
-                Image(systemName: symbol)
-                    .symbolVariant(.fill)
-                    .font(RencanType.tabIcon)
-                    .overlay(alignment: .topTrailing) {
-                        if showsBadge(on: target) {
-                            Circle()
-                                .fill(Color.rencan.destructive)
-                                .frame(width: Self.badgeSize, height: Self.badgeSize)
-                                .offset(Self.badgeOffset)
-                        }
-                    }
-                Text(title)
-                    .font(RencanType.caption)
-                    .lineLimit(1)
-                    .minimumScaleFactor(RencanLayout.minimumTextScale)
-            }
-            .foregroundStyle(isSelected ? Color.rencan.accent : Color.rencan.textPrimary)
-            .frame(width: Self.itemWidth, height: Self.itemHeight)
-            .contentShape(Capsule())
+            itemLabel(title, symbol: symbol, isSelected: isSelected, hasBadge: hasBadge)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
-        .accessibilityValue(showsBadge(on: target) ? "有新成就" : "")
+        .accessibilityValue(hasBadge ? "有新成就" : "")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("tab-\(title)")
     }
 
-    private func showsBadge(on target: RencanPage) -> Bool {
-        (hasNewAchievement && target == .settings) || (hasNewWeekly && target == .weekly)
+    /// 點了是打開東西的那一格（妖怪廚房、週報），不換頁，所以沒有選中的樣子。
+    private func opener(
+        _ title: String, symbol: String, action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            itemLabel(title, symbol: symbol, isSelected: false, hasBadge: false)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityIdentifier("tab-\(title)")
+    }
+
+    private func itemLabel(
+        _ title: String, symbol: String, isSelected: Bool, hasBadge: Bool
+    ) -> some View {
+        VStack(spacing: Self.iconLabelSpacing) {
+            Image(systemName: symbol)
+                .symbolVariant(.fill)
+                .font(RencanType.tabIcon)
+                .overlay(alignment: .topTrailing) {
+                    if hasBadge {
+                        Circle()
+                            .fill(Color.rencan.destructive)
+                            .frame(width: Self.badgeSize, height: Self.badgeSize)
+                            .offset(Self.badgeOffset)
+                    }
+                }
+            Text(title)
+                .font(RencanType.caption)
+                .lineLimit(1)
+                .minimumScaleFactor(RencanLayout.minimumTextScale)
+        }
+        .foregroundStyle(isSelected ? Color.rencan.accent : Color.rencan.textPrimary)
+        .frame(width: Self.itemWidth, height: Self.itemHeight)
+        .contentShape(Capsule())
     }
 }
 
