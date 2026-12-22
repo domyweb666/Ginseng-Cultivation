@@ -2,8 +2,8 @@ import RencanCore
 import SwiftData
 import SwiftUI
 
-/// 三頁哪一頁：境界、分析、設定，左右滑照這個順序。底部分頁列在分析與設定中間還有加號與妖怪廚房，
-/// 那兩格點了是打開東西，不是換頁（2026-12-22 多米定：妖怪廚房取代週報那格，週報搬進境界頁）。
+/// 三頁哪一頁：境界、分析、設定，左右滑照這個順序。底部分頁列在分析與設定中間還有加號與園子，
+/// 那兩格點了是打開東西，不是換頁（2026-12-22 多米定：遊戲層取代週報那格，週報搬進境界頁）。
 /// 深連結（通知、小工具、Siri）只准帶境界、分析、設定這三個值（標準清單 I2）。
 enum RencanPage: Int, CaseIterable {
     case realm
@@ -32,11 +32,11 @@ struct HealthSyncTrigger: Equatable {
 }
 
 /// 什麼時候該看一次有沒有新拿到的成就：存完一筆（存檔次數變了）、回到前景、全螢幕慶祝收掉。
-/// 慶祝還開著就先不看，等它收掉這個值變了再看，橫幅才不會疊在慶祝上面。
+/// 慶祝或遊戲層還蓋著就先不看，等它收掉這個值變了再看，橫幅才不會疊在慶祝上面、或被戰場蓋掉。
 struct AchievementCheckTrigger: Equatable {
     let revision: Int
     let isActive: Bool
-    let isCelebrating: Bool
+    let isCovered: Bool
 }
 
 /// 最外層：讀資料、拿畫面摘要、決定顯示第一次打開那頁還是三頁。
@@ -200,10 +200,12 @@ struct PagesView: View {
     @Environment(StoreService.self) private var store
     @Environment(AchievementCenter.self) private var achievements
     @Environment(TowerCenter.self) private var towers
-    /// 遊戲層開著，分頁列第四格是妖怪廚房；關掉就換回週報。
+    /// 遊戲層開著，分頁列第四格是園子；關掉就換回週報。
     @AppStorage(TowerCenter.enabledKey) private var isTowerOn = true
-    /// 妖怪廚房的進度讀不出來，正在問要不要從第一區重新開始。
-    @State private var isAskingTowerReset = false
+    /// 土裡有可以拔的，園子那格掛紅點（GardenWatching 算）。
+    @State private var hasRipe = false
+    /// 園子的進度讀不出來，正在問要不要重新開始（TowerCover）。
+    @State private var isAskingReset = false
     let digest: Digest
     let lifts: [LiftRecord]
     let latestSource: RecordSource?
@@ -221,26 +223,7 @@ struct PagesView: View {
             item: $flow.sheet, onDismiss: { flow.returnToTowerIfNeeded() },
             content: { sheetContent($0).presentationDragIndicator(.visible) }
         )
-        .fullScreenCover(
-            isPresented: $flow.isTowerOpen,
-            onDismiss: {
-                flow.towerDidClose()
-                warnTowerUnsaved()
-            },
-            content: { TowerView(digest: digest) }
-        )
-        .alert(TowerText.unreadable, isPresented: $isAskingTowerReset) {
-            Button(TowerText.restart, role: .destructive) {
-                towers.reset()
-                flow.isTowerOpen = true
-            }
-            Button(TowerText.keepForNow, role: .cancel) {}
-        } message: {
-            Text(TowerText.unreadableHint)
-        }
-        .onChange(of: towers.issue) {
-            warnTowerUnsaved()
-        }
+        .modifier(TowerCover(digest: digest, isAskingReset: $isAskingReset))
         .overlay {
             if let celebration = flow.celebration {
                 CelebrationView(celebration: celebration)
@@ -258,20 +241,20 @@ struct PagesView: View {
         .task(id: achievementCheck) {
             checkAchievements()
         }
-        .modifier(TowerSettling(digest: digest))
+        .modifier(GardenWatching(digest: digest, hasRipe: $hasRipe))
     }
 
     private var achievementCheck: AchievementCheckTrigger {
         AchievementCheckTrigger(
             revision: store.revision, isActive: scenePhase == .active,
-            isCelebrating: flow.celebration != nil
+            isCovered: flow.celebration != nil || flow.isTowerShowing
         )
     }
 
     /// 比對這次拿到的與以前出過橫幅的，新的才出橫幅（AchievementCenter.announce）。
     private func checkAchievements() {
         let check = achievementCheck
-        guard check.isActive, !check.isCelebrating else { return }
+        guard check.isActive, !check.isCovered else { return }
         do {
             let report = try achievements.report(for: digest, revision: check.revision)
             achievements.announce(report)
@@ -280,19 +263,15 @@ struct PagesView: View {
         }
     }
 
-    /// 分頁列的「妖怪廚房」。進度讀不出來時先問過，使用者答應了才把壞的那一份換掉。
-    private func openTower() {
+    /// 分頁列的「園子」。進度讀不出來時先問過，使用者答應了才把壞的那一份換掉。
+    private func openGarden() {
         if towers.issue == .unreadable {
-            isAskingTowerReset = true
+            isAskingReset = true
+        } else if UITestSupport.startsInFight {
+            flow.openFight()
         } else {
-            flow.isTowerOpen = true
+            flow.openGarden()
         }
-    }
-
-    /// 打怪的進度沒存進去，照實說一聲。戰場開著時小提示會被蓋住，等收起來再說。
-    private func warnTowerUnsaved() {
-        guard towers.issue == .unwritable, !flow.isTowerOpen else { return }
-        flow.showToast(TowerText.unwritable)
     }
 
     /// 三頁翻頁加浮在上面的分頁列。分頁列中間的加號開記一筆修煉，哪一頁都按得到。
@@ -314,8 +293,8 @@ struct PagesView: View {
         .overlay(alignment: .bottom) {
             RencanTabBar(
                 page: $flow.page, hasNewAchievement: hasNewAchievement, isTowerOn: isTowerOn,
-                chargeCount: towers.progress.chargeTotal,
-                onLog: { flow.sheet = .liftForm }, onTower: { openTower() },
+                hasRipe: hasRipe,
+                onLog: { flow.sheet = .liftForm }, onGarden: { openGarden() },
                 onWeekly: { flow.sheet = .weekly }
             )
             .offset(y: RencanTabBar.sink(safeAreaBottom: safeAreaBottom))

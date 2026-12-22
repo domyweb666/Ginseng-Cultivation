@@ -17,14 +17,17 @@ import SwiftData
 ///   -rencanPlayPortrait    境界碑的立繪照播動畫（測試模式預設不播）
 ///   -rencanHoldCelebration 全螢幕慶祝不自己關，等測試點掉（XCUITest 用；Limrun 走流程不帶）
 ///   -rencanUpdateNoticeTools 設定頁最下面放更新提示的測試開關（測試模式預設不放）
-///   -rencanTower away      妖怪廚房：離開了九小時（配 -rencanSeed demo，下面三個也是，hit 配 realm0 到 5）
-///   -rencanTower boss      妖怪廚房：一打開就在關主戰，滿血，有大招可以丟
-///   -rencanTower spent     妖怪廚房：大招丟完了，關主躲著剩 7 格，在打小怪
-///   -rencanTower won       妖怪廚房：剛打贏關主的卡
-///   -rencanTower hit       妖怪廚房：停在第一劍打中的那一格，看六境的動畫
-///   -rencanTower skill     妖怪廚房：停在坐馬樁打中的那一格，點妖怪換下一門，十九門輪著看
-///   -rencanTowerSmall      妖怪廚房：整頁框成 375×667，看小螢幕的排法
-///   -rencanTower off       妖怪廚房：遊戲層的開關先關掉
+///   -rencanTower boss      點分頁列的園子直接進戰場（下面三個也是）：關主滿血，有大招可以丟
+///                          （boss、spent、won、skill 配 -rencanSeed demo，hit 配 realm0 到 5）
+///   -rencanTower spent     大招丟完了，關主站著剩 7 格
+///   -rencanTower won       剛打贏關主的卡
+///   -rencanTower hit       停在主角打到的那一格，看六境的動畫
+///   -rencanTower skill     停在坐馬樁打中的那一格，點關主換下一門，十九門輪著看
+///   -rencanTower off       遊戲層的開關先關掉
+///   -rencanTowerSmall      戰場與園子整頁框成 375×667，看小螢幕的排法
+///   -rencanGarden          自己塞一套資料（不看 -rencanSeed）：昨天一筆腿、今天沒有紀錄，拔過 9 隻
+///                          （兩種土，一隻金的、一隻小怪），走到第二區
+///   -rencanGardenHour N    園子當作現在是 N 點（0 到 23）
 @MainActor
 enum UITestSupport {
     static var isUITest: Bool {
@@ -67,10 +70,12 @@ enum UITestSupport {
 
     static func seedIfAsked(_ services: AppServices) throws {
         #if DEBUG
-            let arguments = ProcessInfo.processInfo.arguments
-            guard isUITest, let index = arguments.firstIndex(of: "-rencanSeed") else { return }
-            guard arguments.indices.contains(index + 1) else { return }
-            try seed(arguments[index + 1], into: services)
+            guard isUITest else { return }
+            if isGardenSeed {
+                try seedGardenRecords(into: services)
+            } else if let name = argument(after: "-rencanSeed") {
+                try seed(name, into: services)
+            }
         #endif
     }
 
@@ -193,10 +198,10 @@ enum UITestSupport {
     #endif
 }
 
-// MARK: 妖怪廚房（2026-12-20 加在檔尾）
+// MARK: 遊戲層：關主與園子（2026-12-20 加在檔尾）
 
 extension UITestSupport {
-    /// 打怪的進度存在哪。UI 測試用另一份存檔，不碰平常那一份；每次開 app 先清空（prepareTower），
+    /// 關主與園子的進度存在哪。UI 測試用另一份存檔，不碰平常那一份；每次開 app 先清空（prepareTower），
     /// 所以每支測試都從全新的進度開始。存檔還是真的寫、真的讀，測試才走得到讀檔那條路。
     static var towerDefaults: UserDefaults? {
         #if DEBUG
@@ -224,7 +229,6 @@ extension UITestSupport {
 
     /// -rencanTower 後面那個字。
     enum TowerScene: String {
-        case away
         case boss
         case spent
         case won
@@ -243,7 +247,23 @@ extension UITestSupport {
         #endif
     }
 
-    /// 戰場要框成多大；平常是 nil，用整個螢幕。
+    /// 分頁列的園子要不要直接開戰場。平常只有記完一筆才會進戰場。
+    static var startsInFight: Bool {
+        guard let scene = towerScene else { return false }
+        return scene != .off
+    }
+
+    /// 園子當作現在幾點；平常是 nil，照手機的時間。
+    static var gardenHour: Int? {
+        #if DEBUG
+            guard isUITest else { return nil }
+            return argument(after: "-rencanGardenHour").flatMap(Int.init)
+        #else
+            return nil
+        #endif
+    }
+
+    /// 戰場與園子要框成多大；平常是 nil，用整個螢幕。
     static var towerFrame: CGSize? {
         #if DEBUG
             let arguments = ProcessInfo.processInfo.arguments
@@ -254,17 +274,18 @@ extension UITestSupport {
         #endif
     }
 
-    /// 跳到指定那一刻最多走幾拍：打倒一隻小怪、等關主落地都綽綽有餘。
+    /// 等關主落地最多走幾拍，綽綽有餘。
     static let towerJumpBeats = 200
 
-    /// 帶 -rencanTower（off 以外）時把一份進度寫進測試用的存檔，TowerCenter 建起來就讀到它。
+    /// 帶 -rencanTower（off 以外）或 -rencanGarden 時把一份進度寫進測試用的存檔，TowerCenter 建起來就讀到它。
     /// 要在示範資料塞完之後叫：大招是照那份資料的組數發的。
     static func seedTowerIfAsked(_ services: AppServices) throws {
         #if DEBUG
-            guard let scene = towerScene, scene != .off else { return }
+            guard isUITest, startsInFight || isGardenSeed else { return }
             guard let defaults = towerDefaults else { return }
             let digest = try services.store.digest(today: DayStamp.today)
-            let progress = towerProgress(scene, digest: digest)
+            let progress =
+                isGardenSeed ? gardenProgress() : towerProgress(towerScene, digest: digest)
             let data = try JSONEncoder().encode(progress)
             defaults.set(data, forKey: TowerCenter.progressKey)
         #endif
@@ -272,9 +293,6 @@ extension UITestSupport {
 
     #if DEBUG
         private static let towerSuiteName = "rencan.uitest.tower"
-        private static let towerSeedStones = 2600
-        /// 九小時沒結算：比離線上限（八小時起）久。
-        private static let towerSeedAwaySeconds: Double = 32_400
         /// 大招丟完那一張關主剩的格數；打贏那一張只剩幾格，丟幾發就倒。
         private static let towerSpentCells = 7
         private static let towerWonCells = 3
@@ -286,14 +304,9 @@ extension UITestSupport {
         }
 
         /// 照示範資料的組數發大招，再擺成要停的那一刻。
-        private static func towerProgress(_ scene: TowerScene, digest: Digest) -> TowerProgress {
+        private static func towerProgress(_ scene: TowerScene?, digest: Digest) -> TowerProgress {
             var progress = TowerProgress()
-            progress.stones = towerSeedStones
-            progress.ownedDecor = [TowerTables.decor[0].code]
             _ = TowerCharges.collect(&progress, lifts: digest.lifts, today: digest.today)
-            if [.boss, .spent, .won].contains(scene) {
-                progress.killsInFloor = TowerTables.killsPerFloor
-            }
             if scene == .spent {
                 progress.charges = []
                 progress.bossCells = towerSpentCells
@@ -301,9 +314,54 @@ extension UITestSupport {
             if scene == .won {
                 progress.bossCells = towerWonCells
             }
-            let away = scene == .away ? towerSeedAwaySeconds : 0
-            progress.lastSettledAt = Date().timeIntervalSince1970 - away
             return progress
+        }
+
+        private static var isGardenSeed: Bool {
+            isUITest && ProcessInfo.processInfo.arguments.contains("-rencanGarden")
+        }
+
+        /// 園子的示範紀錄：只有昨天一筆深蹲，今天還沒練。
+        private static func seedGardenRecords(into services: AppServices) throws {
+            let context = services.container.mainContext
+            try services.store.saveProfile(heightCm: seedHeightCm, sex: .male)
+            context.insert(measurement(70.4, 14.2, daysAgo: 9, lean: nil))
+            context.insert(
+                LiftRecord(
+                    day: DayStamp.day(offsetFromToday: -1), move: .squat, kg: 80, reps: 5,
+                    sets: 3, bodyweightKg: nil, source: .manual,
+                    createdAt: Date(timeIntervalSinceNow: -1)
+                )
+            )
+            try context.save()
+        }
+
+        /// 拔過的從幾天前開始排：在會長的那七天之外，不會擋到昨天那一塊。
+        private static let firstPickedDaysAgo = 28
+
+        /// 走到第二區（兩種土），拔過 9 隻、送過一件擺設。
+        private static func gardenProgress() -> TowerProgress {
+            var progress = TowerProgress()
+            progress.zone = 1
+            progress.ownedDecor = [TowerTables.decor[0].code]
+            for (index, kind) in gardenSeedKinds.enumerated() {
+                let isMonster = index == GardenTables.picksBeforeMonster
+                progress.picked.append(
+                    GardenSprout(
+                        day: DayStamp.day(offsetFromToday: index - firstPickedDaysAgo),
+                        group: kind.group, slot: kind.slot, soil: index % 2,
+                        face: index % GardenTables.faceCount,
+                        isGold: index == gardenSeedKinds.count - 1,
+                        monster: isMonster ? TowerTables.zones[0].monsters[0].code : nil
+                    )
+                )
+            }
+            return progress
+        }
+
+        /// 十二種裡的前九種：腿、推、拉各三種。
+        private static var gardenSeedKinds: ArraySlice<GardenKind> {
+            GardenTables.kinds.prefix(9)
         }
     #endif
 }

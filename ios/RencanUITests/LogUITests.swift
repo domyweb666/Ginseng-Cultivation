@@ -8,7 +8,7 @@ final class LogUITests: RencanUITestCase {
     private let emptyNote = "今天還沒記。練完記最重那一組就好，三十秒。"
 
     func test記一筆後今天的修煉多一行() {
-        launch(["-rencanSeed", "profile"])
+        launch(["-rencanSeed", "profile"] + Self.gameOff)
         seeText("還沒開始修煉", timeout: 30)
         waitForText(emptyNote)
         tapVisibleButton("記一筆修煉")
@@ -51,7 +51,7 @@ final class LogUITests: RencanUITestCase {
 /// 不放全螢幕慶祝（2026-12-20 手感層，原本是「功法精進」的全螢幕），清單多一行。
 final class LogPreviewUITests: RencanUITestCase {
     func test有體重時預覽跟著數字變() {
-        launch(["-rencanSeed", "demo"])
+        launch(["-rencanSeed", "demo"] + Self.gameOff)
         seeStele(timeout: 30)
         tapVisibleButton("記一筆修煉")
         let submit = require(app.buttons["記下"], "記一筆表單的「記下」按鈕")
@@ -101,7 +101,7 @@ final class LogPreviewUITests: RencanUITestCase {
 /// 這一筆多 10 點道行，離下一期還遠，不會變成境界突破；9 天、金丹是外門弟子，下一步是升內門。
 final class AwayUITests: RencanUITestCase {
     func test隔40天回來記一筆是出關() {
-        launch(["-rencanSeed", "away"])
+        launch(["-rencanSeed", "away"] + Self.gameOff)
         seeStele(timeout: 30)
         let stillHere = "9 天修煉都還在"
         let sect = requireVisible(idQuery("realm-sect"), "第一屏頂列的宗門身分")
@@ -154,7 +154,7 @@ final class LogHoldUITests: RencanUITestCase {
 /// 連點兩下「記下」：只存一筆（2026-11-25 手感審查）。這一筆破紀錄，2026-12-20 起是小提示不是全螢幕慶祝。
 final class LogDoubleTapUITests: RencanUITestCase {
     func test連點記下只存一筆() {
-        launch(["-rencanSeed", "demo"])
+        launch(["-rencanSeed", "demo"] + Self.gameOff)
         seeStele(timeout: 30)
         tapVisibleButton("記一筆修煉")
         let submit = require(app.buttons["記下"], "記一筆表單的「記下」按鈕")
@@ -203,7 +203,7 @@ final class LogHomeUITests: RencanUITestCase {
     /// 從只填了身高性別起手，記一筆伏地挺身：慶祝是引氣入體，清單那一列寫「6 下 × 3 組」，
     /// 功法頁的雷達圖預設看剛練的居家那一張（伏虎式在上面）、伏虎式那張卡攤開。
     func test記一筆伏地挺身功法頁多一張伏虎式() {
-        launch(["-rencanSeed", "profile"])
+        launch(["-rencanSeed", "profile"] + Self.gameOff)
         seeText("還沒開始修煉", timeout: 30)
         tapVisibleButton("記一筆修煉")
         let submit = require(app.buttons["記下"], "記一筆表單的「記下」按鈕")

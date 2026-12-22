@@ -5,21 +5,19 @@ private enum Metrics {
     static let scatter = 0.618_034
 }
 
-/// 戰場上一個會自己消失的東西：傷害數字、大招特效與招式名、「−1 格」、飛走的靈石。
+/// 戰場上一個會自己消失的東西：大招特效與招式名、「−1 格」。
 struct TowerEffect: Identifiable, Equatable {
     enum Kind: Equatable {
-        case number(Double)
         /// 大招打掉關主幾格
         case cells(Int, isWeakness: Bool)
         case skill(MoveKey)
         /// 直排的招式名
         case callout(String)
-        case stones(isBoss: Bool)
     }
 
     let id: Int
     let kind: Kind
-    /// 什麼時候開始（timeIntervalSinceReferenceDate），可以是稍後：等劍打中的那一格
+    /// 什麼時候開始（timeIntervalSinceReferenceDate）
     let start: Double
     let seconds: Double
 
@@ -29,8 +27,8 @@ struct TowerEffect: Identifiable, Equatable {
     }
 
     /// 0 到 1，每一個編號固定一個值，位置散開用。
-    func spread(_ salt: Int = 0) -> Double {
-        (Double(id * (salt + 1)) * Metrics.scatter).truncatingRemainder(dividingBy: 1)
+    var spread: Double {
+        (Double(id) * Metrics.scatter).truncatingRemainder(dividingBy: 1)
     }
 }
 
@@ -44,8 +42,8 @@ struct TowerBlow: Equatable {
     var won: TowerCard?
 }
 
-/// 疊在戰場上的卡。卡開著的時候後面照樣在打。
-enum TowerCard: Equatable {
-    case won(cleared: TowerProgress, stones: Int)
-    case returned(TowerRun)
+/// 打贏關主的卡：打倒那一刻的進度（哪幾門各打了幾發）、拿到什麼。
+struct TowerCard: Equatable {
+    let cleared: TowerProgress
+    let reward: TowerReward
 }

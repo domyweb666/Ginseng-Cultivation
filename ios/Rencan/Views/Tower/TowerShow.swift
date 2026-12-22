@@ -4,11 +4,8 @@ import RencanCore
 
 /// 特效的數字，照介面稿。
 private enum Metrics {
-    static let numberSeconds: Double = 0.72
     static let cellsSeconds: Double = 1
     static let calloutSeconds: Double = 0.82
-    static let stoneSeconds: Double = 1.2
-    static let strikeWeight: Double = 0.7
     static let skillWeight: Double = 1.6
     /// 剛掉的那幾格血先閃白多久
     static let flashSeconds: Double = 0.16
@@ -69,7 +66,7 @@ final class TowerShow {
         skillSheets = [:]
     }
 
-    // MARK: 普通攻擊與換人
+    // MARK: 換人
 
     /// 播完的特效拿掉。
     func clearEffects(before time: Double) {
@@ -82,33 +79,18 @@ final class TowerShow {
         flashedCells = 0
     }
 
-    func swing(at time: Double) {
-        swungAt = time
-    }
-
-    func strike(_ damage: Double, at time: Double) {
-        show(.number(damage), at: time)
-        react(at: time, weight: Metrics.strikeWeight)
-    }
-
-    func fall(at time: Double, isBoss: Bool) {
+    func fall(at time: Double) {
         moments.defeatedAt = time
-        show(.stones(isBoss: isBoss), at: time)
     }
 
-    /// 下一隻上場。關主是掉下來的，落地時震一下。
-    func appear(at time: Double, isBoss: Bool) {
+    /// 下一隻關主從上面掉下來，落地時震一下。
+    func appear(at time: Double) {
         moments = TowerMoments(appearedAt: time)
-        guard isBoss, !isStill else { return }
+        guard !isStill else { return }
         Task {
             guard await Task.pause(seconds: TowerMotion.dropSeconds) else { return }
             shake(Metrics.landShake)
         }
-    }
-
-    /// 大招丟完，關主滑出去。
-    func leave(at time: Double) {
-        moments.leftAt = time
     }
 
     // MARK: 大招
@@ -142,7 +124,7 @@ final class TowerShow {
     func showHit(_ blow: TowerBlow, at time: Double) {
         show(.cells(blow.cells, isWeakness: blow.isWeakness), at: time)
         if blow.won != nil {
-            fall(at: time, isBoss: true)
+            fall(at: time)
         } else {
             react(to: blow.key, at: time)
         }
@@ -164,29 +146,23 @@ final class TowerShow {
 
     private func react(to key: MoveKey, at time: Double) {
         guard !isStill, skillSheets[key] != nil, let art = TowerSkillArt.entry(key) else {
-            react(at: time, weight: Metrics.skillWeight)
+            squash(at: time)
             return
         }
         moments.reactedAt = time
         moments.reaction = art.reaction
     }
 
-    private func react(at time: Double, weight: Double) {
+    /// 沒有這一招的圖時，妖怪就壓扁一下。
+    private func squash(at time: Double) {
         guard !isStill else { return }
         moments.hitAt = time
-        moments.hitWeight = weight
+        moments.hitWeight = Metrics.skillWeight
         moments.hitLean = Double(nextId % 3 - 1)
     }
 
     private func show(_ kind: TowerEffect.Kind, at time: Double) {
-        if isStill {
-            switch kind {
-            case .number, .cells, .callout:
-                break
-            case .skill, .stones:
-                return
-            }
-        }
+        if isStill, case .skill = kind { return }
         nextId += 1
         effects.append(
             TowerEffect(id: nextId, kind: kind, start: time, seconds: seconds(of: kind))
@@ -195,16 +171,12 @@ final class TowerShow {
 
     private func seconds(of kind: TowerEffect.Kind) -> Double {
         switch kind {
-        case .number:
-            return Metrics.numberSeconds
         case .cells:
             return Metrics.cellsSeconds
         case .callout:
             return Metrics.calloutSeconds
         case .skill:
             return TowerSkillArt.timing.seconds
-        case .stones:
-            return Metrics.stoneSeconds
         }
     }
 }

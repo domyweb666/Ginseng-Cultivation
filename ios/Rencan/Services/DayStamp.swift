@@ -21,6 +21,18 @@ enum DayStamp {
         return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
     }
 
+    /// 現在幾點（0 到 23）。
+    static func hour(of date: Date) -> Int {
+        calendar.component(.hour, from: date)
+    }
+
+    /// 下一次到這個整點是什麼時候。
+    static func next(hour: Int, after date: Date) -> Date? {
+        calendar.nextDate(
+            after: date, matching: DateComponents(hour: hour), matchingPolicy: .nextTime
+        )
+    }
+
     /// 字串格式不對時回 nil。
     static func date(from day: String) -> Date? {
         let numbers = day.split(separator: "-").compactMap { Int($0) }

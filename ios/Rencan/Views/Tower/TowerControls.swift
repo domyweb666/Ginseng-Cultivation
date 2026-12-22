@@ -23,14 +23,15 @@ private enum Metrics {
     static let badgeSeconds: Double = 0.2
 }
 
-/// 戰場下面那一塊：一行提示、四顆圓鈕（腿、推、拉、居家，按一下丟一發大招）、記修煉。
+/// 戰場下面那一塊：一行提示、四顆圓鈕（腿、推、拉、居家，按一下丟一發大招）、去睡覺與記修煉。
 struct TowerControls: View {
     let slots: [TowerSlot]
-    /// 眼前是不是關主。只有這時候才標出牠怕哪一排
-    let isBoss: Bool
     let tip: String
     let onThrow: (MoveGroup) -> Void
+    let onSleep: () -> Void
     let onLog: () -> Void
+
+    private var hasCharge: Bool { slots.contains { $0.count > 0 } }
 
     var body: some View {
         VStack(spacing: RencanLayout.groupSpacing) {
@@ -48,9 +49,15 @@ struct TowerControls: View {
                         .frame(maxWidth: .infinity)
                 }
             }
-            Button(TowerText.logButton, action: onLog)
-                .buttonStyle(TowerPlateButtonStyle())
-                .accessibilityIdentifier("tower-log-button")
+            // 大招丟完了，下一步就是去睡覺，換它變主要的那一顆
+            HStack(spacing: RencanLayout.groupSpacing) {
+                Button(TowerText.sleepButton, action: onSleep)
+                    .buttonStyle(TowerPlateButtonStyle(isPrimary: !hasCharge))
+                    .accessibilityIdentifier("tower-sleep")
+                Button(TowerText.logButton, action: onLog)
+                    .buttonStyle(TowerPlateButtonStyle(isPrimary: hasCharge))
+                    .accessibilityIdentifier("tower-log-button")
+            }
         }
         .padding(.horizontal, Metrics.margin)
     }
@@ -67,7 +74,7 @@ struct TowerControls: View {
                 // 高度不讓：小螢幕上字才不會先被縮小
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .buttonStyle(TowerSlotButtonStyle(slot: slot, isHot: isBoss && slot.isWeakness))
+        .buttonStyle(TowerSlotButtonStyle(slot: slot))
         .disabled(slot.next == nil)
         .accessibilityLabel(TowerText.slotSpoken(slot))
         .accessibilityIdentifier("tower-slot-" + slot.group.rawValue)
@@ -78,8 +85,9 @@ struct TowerControls: View {
 /// 沒有大招的是灰的。按下去整顆往下沉一點。
 private struct TowerSlotButtonStyle: ButtonStyle {
     let slot: TowerSlot
-    let isHot: Bool
 
+    /// 關主怕這一排
+    private var isHot: Bool { slot.isWeakness }
     private var hasCharge: Bool { slot.next != nil }
 
     func makeBody(configuration: Configuration) -> some View {
@@ -147,10 +155,17 @@ private struct TowerSlotButtonStyle: ButtonStyle {
     }
 }
 
-/// 戰場上金棕底的大按鈕（記修煉）。
+/// 戰場下面的大按鈕：主要的金棕底，次要的深棕半透明底。
 struct TowerPlateButtonStyle: ButtonStyle {
     private static let pressedScale: CGFloat = 0.96
     private static let pressSeconds: Double = 0.15
+    private static let quietOpacity: Double = 0.55
+    var isPrimary = true
+
+    private var fill: Color {
+        isPrimary
+            ? Color.rencan.cardTitle : Color.rencan.towerPlate.opacity(Self.quietOpacity)
+    }
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -160,8 +175,7 @@ struct TowerPlateButtonStyle: ButtonStyle {
             .minimumScaleFactor(RencanLayout.minimumTextScale)
             .frame(maxWidth: .infinity, minHeight: RencanLayout.buttonHeight)
             .background(
-                Color.rencan.cardTitle,
-                in: RoundedRectangle(cornerRadius: RencanLayout.buttonCornerRadius)
+                fill, in: RoundedRectangle(cornerRadius: RencanLayout.buttonCornerRadius)
             )
             .scaleEffect(configuration.isPressed ? Self.pressedScale : 1)
             .animation(.snappy(duration: Self.pressSeconds), value: configuration.isPressed)

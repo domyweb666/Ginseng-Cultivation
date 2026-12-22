@@ -47,8 +47,8 @@ struct TowerPlaces: Equatable {
 }
 
 /// 會動的那一層：妖怪、人蔘精、特效。全部由這裡一個 TimelineView 給時間，上面的資訊與下面的按鈕
-/// 不在裡面，不會每一格跟著重算。由下到上：妖怪、招式特效、人蔘精、數字與靈石。
-/// 進背景、開洞府、自動測試就停住；減少動態、低耗電（isCalm）時東西都不動，只有數字照跳。
+/// 不在裡面，不會每一格跟著重算。由下到上：妖怪、招式特效、人蔘精、數字。
+/// 進背景、自動測試就停住；減少動態、低耗電（isCalm）時東西都不動，只有數字照跳。
 struct TowerField: View {
     let stage: TowerStage
     let places: TowerPlaces
@@ -97,8 +97,8 @@ struct TowerField: View {
     }
 
     private func monster(_ now: Double) -> some View {
-        let target = stage.shownTarget
-        let pose = isShowing ? pose(now, isBoss: target.isBoss) : stillPose
+        let target = stage.battle.target
+        let pose = isShowing ? pose(now) : stillPose
         return TowerArt(code: target.code, name: target.name, size: places.monsterSize)
             .scaleEffect(x: pose.scaleX, y: pose.scaleY, anchor: .bottom)
             .rotationEffect(.degrees(pose.degrees), anchor: .bottom)
@@ -110,10 +110,8 @@ struct TowerField: View {
             )
     }
 
-    private func pose(_ now: Double, isBoss: Bool) -> TowerPose {
-        TowerMotion.pose(
-            now, moments: stage.show.moments, isBoss: isBoss, side: places.monsterSize
-        )
+    private func pose(_ now: Double) -> TowerPose {
+        TowerMotion.pose(now, moments: stage.show.moments, side: places.monsterSize)
     }
 
     /// 停住的時候：打倒了就不見，其他照原樣站著。

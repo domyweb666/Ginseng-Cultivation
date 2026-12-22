@@ -1,6 +1,6 @@
 import XCTest
 
-/// 三頁外框：打開停在境界頁；底部分頁列四格（境界、分析、妖怪廚房、設定），三頁左右滑也換得了；
+/// 三頁外框：打開停在境界頁；底部分頁列四格（境界、分析、園子、設定），三頁左右滑也換得了；
 /// 中間的加號在別頁也開得了記一筆修煉。
 /// 帶 `-rencanSeed profile`（已填身高與性別），不然會停在第一次打開那頁。
 final class ShellUITests: RencanUITestCase {
@@ -9,8 +9,8 @@ final class ShellUITests: RencanUITestCase {
         seeText("還沒開始修煉", timeout: 30)
         let tabs = tabButtons
         XCTAssertEqual(
-            tabs.allElementsBoundByIndex.map(\.label), ["境界", "分析", "妖怪廚房", "設定"],
-            "分頁列由左到右應該是境界、分析、妖怪廚房、設定"
+            tabs.allElementsBoundByIndex.map(\.label), ["境界", "分析", "園子", "設定"],
+            "分頁列由左到右應該是境界、分析、園子、設定"
         )
         XCTAssertTrue(tabs.matching(named("境界")).firstMatch.isSelected, "打開時選中的不是境界")
         shot("境界頁")
@@ -34,12 +34,12 @@ final class ShellUITests: RencanUITestCase {
         tapButton("取消")
         requireVisible(gong, "關掉表單後的分析頁")
 
-        // 妖怪廚房：全螢幕打開，返回之後還在原本那一頁
-        requireVisible(idQuery("tab-妖怪廚房"), "分頁列的妖怪廚房").tap()
-        let back = requireVisible(idQuery("tower-back"), "戰場的返回鈕", timeout: 20)
-        shot("還沒修煉就打開妖怪廚房")
+        // 園子：全螢幕打開，返回之後還在原本那一頁
+        requireVisible(idQuery("tab-garden"), "分頁列的園子").tap()
+        let back = requireVisible(idQuery("garden-back"), "園子的返回鈕", timeout: 20)
+        shot("還沒修煉就打開園子")
         back.tap()
-        requireVisible(gong, "從戰場返回後的分析頁")
+        requireVisible(gong, "從園子返回後的分析頁")
 
         // 設定頁
         openTab("設定")
@@ -86,7 +86,7 @@ final class ShellUITests: RencanUITestCase {
     func test遊戲層關掉分頁列換回週報() {
         launch(["-rencanSeed", "profile", "-rencanTower", "off"])
         seeText("還沒開始修煉", timeout: 30)
-        XCTAssertFalse(element(id: "tab-妖怪廚房").exists, "遊戲層關著，分頁列不該有妖怪廚房")
+        XCTAssertFalse(element(id: "tab-garden").exists, "遊戲層關著，分頁列不該有園子")
         requireVisible(idQuery("tab-週報"), "分頁列的週報").tap()
         requireVisible(idQuery("weekly-report"), "週報")
         shot("週報-空狀態")

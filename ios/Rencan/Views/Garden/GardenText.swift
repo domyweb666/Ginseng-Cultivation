@@ -1,0 +1,182 @@
+import Foundation
+import RencanCore
+import SwiftUI
+
+/// 名字那一塊的版面常數。描邊是同一行字往一圈方向各墊一次。
+private enum Metrics {
+    static let nameSize: CGFloat = 46
+    static let nameMinimumScale: CGFloat = 0.5
+    static let outlineWidth: CGFloat = 3.5
+    static let outlineSteps = 12
+}
+
+/// 園子畫面上的字（2026-12-23）。語氣照打關主那頁：白話、不用驚嘆號、不催人回來，也不解釋規則。
+/// 名字、第幾種土、拔到幾種都是 RencanCore 算的，這裡只把結果組成句子。
+enum GardenText {
+    static let title = "園子"
+    static let back = "返回"
+    static let close = "關閉"
+    static let logButton = "記修煉"
+    static let hero = "人蔘精"
+
+    // MARK: 園子
+
+    /// 「拔到 9 種」
+    static func found(_ count: Int) -> String {
+        "拔到 \(count) 種"
+    }
+
+    static func foundSpoken(_ count: Int) -> String {
+        found(count) + "，打開圖鑑"
+    }
+
+    /// 最下面那一行。土裡有一隻就寫什麼時候能拔。
+    static func yardTip(bed: GardenBed?, today: String, hasPicked: Bool) -> String {
+        if let bed {
+            return waiting(bed, today: today)
+        }
+        return hasPicked ? "土裡是空的，練完才會再長" : "練完睡一晚，隔天早上來拔"
+    }
+
+    /// 「明天早上 5 點以後來拔」。過了半夜、還沒 5 點時，昨天那一塊今天早上就能拔。
+    static func waiting(_ bed: GardenBed, today: String) -> String {
+        let morning = "早上 \(GardenTables.ripeHour) 點以後來拔"
+        return bed.day == today ? "明天" + morning : morning
+    }
+
+    /// 「打關主 3 發」
+    static func fight(_ charges: Int) -> String {
+        "打關主 \(charges) 發"
+    }
+
+    static func fightSpoken(_ charges: Int) -> String {
+        "打關主，還有 \(charges) 發大招"
+    }
+
+    static let bedSpoken = "土裡有一隻在睡，打開來看"
+
+    // MARK: 晚上
+
+    static let changeSoil = "換一塊土"
+    static let backToYard = "回園子"
+    static let goPull = "去拔一隻"
+
+    /// 「睡在鐵鍋土」
+    static func sleepingIn(_ soil: GardenSoil) -> String {
+        "睡在" + soil.name
+    }
+
+    // MARK: 早上
+
+    static let pullSpoken = "土裡的小人蔘，往上拔"
+    static let keep = "放進園子"
+    static let dragHint = "按住葉子，手指往上拉"
+
+    /// 拔到第幾下寫什麼。remaining 是含這一塊還有幾塊能拔。
+    static func pullTip(stage: Int, remaining: Int) -> String {
+        switch stage {
+        case 0:
+            return remaining > 1 ? "還有 \(remaining) 隻，往上拔" : "抓住葉子，往上拔"
+        case 1:
+            return "鬆了，再拔"
+        default:
+            return "快出來了"
+        }
+    }
+
+    /// 名字下面那一行。
+    static func note(_ harvest: GardenHarvest) -> String {
+        let sprout = harvest.sprout
+        if sprout.monster != nil {
+            return "牠偷睡在你的土裡"
+        }
+        if sprout.isGold {
+            return "金的，很少見"
+        }
+        let grown = grownBy(sprout.group)
+        return harvest.isNew ? "第一次拔到，" + grown : grown
+    }
+
+    /// 「拔到金大腿蔘，金的，很少見」
+    static func harvestSpoken(_ harvest: GardenHarvest) -> String {
+        "拔到" + GardenEngine.name(of: harvest.sprout) + "，" + note(harvest)
+    }
+
+    /// 「練腿長的」
+    static func grownBy(_ group: MoveGroup) -> String {
+        "練" + group.rawValue + "長的"
+    }
+
+    // MARK: 圖鑑與換土
+
+    static let dexTitle = "園子裡有誰"
+    static let notFound = "還沒拔到"
+    static let soilTitle = "今晚睡哪裡"
+
+    static func kindName(_ kind: GardenKind, soil: GardenSoil) -> String {
+        soil.prefix + kind.name
+    }
+
+    /// 「大腿蔘，拔過 2 隻」
+    static func kindSpoken(_ row: GardenDexRow, soil: GardenSoil) -> String {
+        guard row.count > 0 else { return notFound }
+        return kindName(row.kind, soil: soil) + "，拔過 \(row.count) 隻"
+    }
+
+    /// 「打倒鐵鍋大王，就會拿到鐵鍋土」
+    static func locked(_ soil: GardenSoil) -> String {
+        guard let bossName = soil.bossName else { return "" }
+        return "打倒" + bossName + "，就會拿到" + soil.name
+    }
+
+    /// 「練腿長的，拔到 1／3 種」
+    static func soilNote(_ option: GardenSoilOption, group: MoveGroup) -> String {
+        grownBy(group) + "，拔到 \(option.found)／\(GardenTables.kindsPerGroup) 種"
+    }
+}
+
+/// 拔到誰：描邊的大字，下面一行小字。
+struct GardenNameTag: View {
+    let harvest: GardenHarvest
+
+    var body: some View {
+        VStack(spacing: RencanLayout.itemSpacing) {
+            title
+            Text(GardenText.note(harvest))
+                .font(RencanType.callout)
+                .foregroundStyle(Color.rencan.cardText)
+                .lineLimit(1)
+                .minimumScaleFactor(RencanLayout.minimumTextScale)
+                .padding(.horizontal, RencanLayout.groupSpacing)
+                .padding(.vertical, RencanLayout.chipVerticalPadding)
+                .background(Color.rencan.cardBase, in: Capsule())
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(GardenText.harvestSpoken(harvest))
+        .accessibilityIdentifier("garden-name")
+    }
+
+    /// 同一行字往一圈方向各墊一次，當作描邊（跟戰場上的數字同一種做法）。
+    private var title: some View {
+        word(Color.rencan.towerInk)
+            .background {
+                ForEach(0..<Metrics.outlineSteps, id: \.self) { index in
+                    let angle = 2 * Double.pi * Double(index) / Double(Metrics.outlineSteps)
+                    word(Color.rencan.towerOutline)
+                        .offset(
+                            x: Metrics.outlineWidth * CGFloat(cos(angle)),
+                            y: Metrics.outlineWidth * CGFloat(sin(angle))
+                        )
+                }
+            }
+    }
+
+    private func word(_ ink: Color) -> some View {
+        Text(GardenEngine.name(of: harvest.sprout))
+            .font(RencanType.towerGlyph(Metrics.nameSize))
+            .foregroundStyle(ink)
+            .lineLimit(1)
+            .minimumScaleFactor(Metrics.nameMinimumScale)
+    }
+}

@@ -146,8 +146,6 @@ enum RencanType {
     static let caption = Font.system(.caption).weight(.medium)
     /// 底部分頁列的圖示
     static let tabIcon = Font.system(.title3)
-    /// 分頁列圖示右上角的數字，固定大小
-    static let tabBadge = Font.system(size: 11, weight: .bold).monospacedDigit()
 
     private static func display(_ size: CGFloat, relativeTo style: Font.TextStyle) -> Font {
         .custom(displayFontName, size: size, relativeTo: style)
@@ -300,20 +298,18 @@ extension RencanType {
     }
 }
 
-// MARK: 妖怪廚房戰場（2026-12-22 加在檔尾）
+// MARK: 打關主的戰場（2026-12-22 加在檔尾）
 
 extension RencanPalette {
     // 戰場上自己的顏色，深淺色同一個值（.vibe/tools/domy_colors.mjs 的 fixed）。
-    /// 膠囊、血條底的深棕；背景頂上壓的那層也用它
+    /// 血格底、次要按鈕的深棕；背景頂上壓的那層也用它
     var towerPlate: Color { Color("TowerPlate") }
-    /// 傷害數字、特效的描邊
+    /// 跳出來的數字、招式名的描邊
     var towerOutline: Color { Color("TowerOutline") }
     var towerHealthTop: Color { Color("TowerHealthTop") }
     var towerHealthBottom: Color { Color("TowerHealthBottom") }
     /// 打中弱點的金色數字、弱點那顆圓鈕的外圈
     var towerCrit: Color { Color("TowerCrit") }
-    var towerStoneLight: Color { Color("TowerStoneLight") }
-    var towerStoneDark: Color { Color("TowerStoneDark") }
     /// 關主登場的木牌
     var towerSign: Color { Color("TowerSign") }
     var towerSignEdge: Color { Color("TowerSignEdge") }
@@ -345,7 +341,7 @@ extension RencanType {
     static var towerPlace: Font { display(20, relativeTo: .title3) }
     /// 大招圓鈕上的一個字。圓鈕是固定大小，字不跟著放大。
     static func towerGlyph(_ size: CGFloat) -> Font { .custom(displayFontName, fixedSize: size) }
-    /// 跳出來的傷害數字，固定大小
+    /// 跳出來的「−1 格」，固定大小
     static func towerDamage(_ size: CGFloat) -> Font { .system(size: size, weight: .black) }
     /// 圓鈕右上角還有幾發，固定大小
     static let towerBadge = Font.system(size: 17, weight: .black).monospacedDigit()

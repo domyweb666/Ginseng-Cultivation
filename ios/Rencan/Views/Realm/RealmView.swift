@@ -19,7 +19,7 @@ struct RealmView: View {
     @Environment(AppFlow.self) private var flow
     /// 今天記的修煉，照記的先後排。資料庫只撈今天的，不在畫面裡篩全部（2026-11-26 性能審查）。
     @Query private var todayLifts: [LiftRecord]
-    /// 遊戲層開著，分頁列那格給了妖怪廚房，週報的入口卡放這一頁；關掉時週報在分頁列，這裡不重複放。
+    /// 遊戲層開著，分頁列那格給了園子，週報的入口卡放這一頁；關掉時週報在分頁列，這裡不重複放。
     @AppStorage(TowerCenter.enabledKey) private var isTowerOn = true
     let digest: Digest
     /// 最新那筆量測是手打的還是健康 app 帶進來的。

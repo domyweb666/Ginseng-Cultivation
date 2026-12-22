@@ -50,6 +50,10 @@ class RencanUITestCase: XCTestCase {
         app.launch()
     }
 
+    /// 記一筆之後要留在境界頁看結果的測試帶這個：遊戲層關掉，記完就不會進戰場。
+    /// 進戰場那條路在 TowerUITests 走。
+    static let gameOff = ["-rencanTower", "off"]
+
     /// 截一張圖。檔名前面自動加流水號，照走的順序排。
     func shot(_ name: String) {
         shotIndex += 1
@@ -194,7 +198,7 @@ extension RencanUITestCase {
 
     /// 底部分頁列的四格（中間的加號不算，它的識別碼是 log-plus）。
     /// 2026-11-18 起分頁列是 app 自己畫的（RencanTabBar），
-    /// 不在 tabBars 裡，靠識別碼 tab-境界、tab-分析、tab-妖怪廚房、tab-設定 找。
+    /// 不在 tabBars 裡，靠識別碼 tab-境界、tab-分析、tab-garden、tab-設定 找。
     var tabButtons: XCUIElementQuery {
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "tab-"))
     }

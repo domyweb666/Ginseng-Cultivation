@@ -84,7 +84,7 @@ final class SettingsOverviewUITests: RencanUITestCase {
         shot("設定頁-頂")
 
         // 一次捲不到半個螢幕，區塊變多了，捲九次才到底（2026-12-20 一般區多一列「產品更新」，七次改八次；
-        // 同一天再多一列「妖怪廚房」，八次改九次）；
+        // 同一天再多一列「園子」，八次改九次）；
         // 捲到底那一拖會回彈，先查一次元素等畫面停下來再截。
         let version = element(id: "veggie-version")
         for index in 1...9 {
@@ -108,7 +108,7 @@ final class SettingsOverviewUITests: RencanUITestCase {
         require(element(id: "settings-notifications"), "「通知」那一列")
         require(element(id: "settings-haptics"), "「觸覺回饋」開關")
         require(element(id: "settings-update-notice"), "「產品更新」開關")
-        require(element(id: "settings-tower"), "「妖怪廚房」開關")
+        require(element(id: "settings-tower"), "「園子」開關")
         require(element(id: "settings-export"), "「匯出資料」那一列")
         require(element(id: "settings-import"), "「匯入資料」那一列")
         require(element(id: "settings-erase-all"), "「清除所有資料」那一列")

@@ -54,9 +54,7 @@ struct LiftFormView: View {
                         move: move, bodyweightKg: bodyweightKg, kg: $kg, reps: $reps, sets: $sets,
                         date: $date, isRecord: isRecord
                     )
-                    LiftPreviewPanel(
-                        move: move, reps: reps, ownedLevel: ownedLevel, result: previewResult
-                    )
+                    LiftPreviewPanel(move: move, reps: reps, result: previewResult)
                     if let errorMessage {
                         Text(errorMessage)
                             .font(RencanType.subheadline)
@@ -152,11 +150,6 @@ struct LiftFormView: View {
         return Digest.preview(move: move, kg: kg, reps: reps, bodyweightKg: bodyweightKg, sex: sex)
     }
 
-    /// 這門功法現在的等級；還沒練過是 0。
-    private var ownedLevel: Int {
-        digest.moveCards.first { $0.move.key == moveKey }?.level ?? 0
-    }
-
     /// 這一組記下去會不會破這門的紀錄。判法在 RencanCore（MoveCard.isRecord），跟存檔時判功法精進同一個數字。
     private var isRecord: Bool {
         guard let result = previewResult else { return false }
@@ -211,13 +204,19 @@ struct LiftFormView: View {
         let draft = LiftDraft(move: moveKey, kg: kg, reps: reps, sets: sets, day: day)
         do {
             let judgement = try store.addLift(draft, digest: digest)
+            let gained = collectCharges()
+            if gained > 0 {
+                // 表單收掉、慶祝放完就進戰場
+                flow.fightAfterLog()
+            }
             flow.sheet = nil
             let celebration = Celebration.make(for: judgement, move: move)
             if let celebration {
                 // 這條路不震：慶祝畫面出來時自己震，這裡再震就是兩次。
                 flow.celebration = celebration
             } else {
-                flow.showToast(Celebration.toast(for: judgement, move: move) + gainedCharges())
+                let extra = gained > 0 ? TowerText.gainedCharges(gained) : ""
+                flow.showToast(Celebration.toast(for: judgement, move: move) + extra)
                 // 破紀錄重震一下，其他輕點一下；兩個只會叫一個。
                 if judgement.outcome == .personalBest {
                     HapticsService.heavy()
@@ -230,15 +229,14 @@ struct LiftFormView: View {
         }
     }
 
-    /// 「，大招多 4 發」。遊戲層關著、今天拿滿了是空的。
-    private func gainedCharges() -> String {
-        guard isTowerOn else { return "" }
+    /// 這一筆拿到幾發大招。遊戲層關著、今天拿滿了是 0。
+    private func collectCharges() -> Int {
+        guard isTowerOn else { return 0 }
         do {
-            let gained = towers.collectCharges(digest: try store.digest(today: digest.today))
-            return gained > 0 ? TowerText.gainedCharges(gained) : ""
+            return towers.collectCharges(digest: try store.digest(today: digest.today))
         } catch {
-            // 這一筆已經存好了。摘要算不出來時三頁會自己顯示錯誤，這裡只是少寫半句。
-            return ""
+            // 這一筆已經存好了。摘要算不出來時三頁會自己顯示錯誤，這裡只是不進戰場。
+            return 0
         }
     }
 }

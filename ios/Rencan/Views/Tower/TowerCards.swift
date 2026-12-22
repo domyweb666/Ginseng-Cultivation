@@ -1,22 +1,24 @@
 import RencanCore
 import SwiftUI
 
-/// 兩張卡的版面常數。
+/// 打贏的卡的版面常數。
 private enum Metrics {
     static let maximumWidth: CGFloat = 340
     static let artHeight: CGFloat = 132
     static let nextBossSize: CGFloat = 56
     static let lineGap: CGFloat = 2
     static let dimOpacity: Double = 0.55
-    static let fullPercent: Double = 100
+    /// 拿到的那一件：圖佔多寬；土堆再小一點，上面才放得下葉子
+    static let rewardSize: CGFloat = 72
+    /// 葉子的根插在土堆幾成高的地方
+    static let rootShare: CGFloat = 0.7
 }
 
-/// 疊在戰場上的卡：打贏關主、你回來了。後面照樣在打，不看這張卡也不會耽誤。
+/// 疊在戰場上的卡：打贏關主，拿到什麼。
 struct TowerCardOverlay: View {
     let card: TowerCard
     /// 現在打到哪（打贏之後就是下一層）
     let progress: TowerProgress
-    let trainDays: Int
     let onClose: () -> Void
 
     var body: some View {
@@ -42,22 +44,21 @@ struct TowerCardOverlay: View {
 
     private var content: some View {
         VStack(spacing: RencanLayout.groupSpacing) {
-            switch card {
-            case .won(let cleared, let stones):
-                won(cleared, stones: stones)
-            case .returned(let run):
-                returned(run)
-            }
+            won(card.cleared)
         }
         .multilineTextAlignment(.center)
         .padding(RencanLayout.cardPadding)
         .frame(maxWidth: .infinity)
     }
 
-    /// 列出是哪幾門、各幾組打倒牠的，下一隻是誰、怕什麼。
+    /// 列出是哪幾門、各幾組打倒牠的，拿到什麼，下一隻是誰、怕什麼。
     @ViewBuilder
-    private func won(_ cleared: TowerProgress, stones: Int) -> some View {
-        art("tower-lift")
+    private func won(_ cleared: TowerProgress) -> some View {
+        Image("tower-lift")
+            .resizable()
+            .scaledToFit()
+            .frame(height: Metrics.artHeight)
+            .accessibilityHidden(true)
         heading(TowerText.wonTitle(cleared))
         note(TowerText.wonNote)
         VStack(spacing: RencanLayout.itemSpacing) {
@@ -73,64 +74,54 @@ struct TowerCardOverlay: View {
             }
         }
         .modifier(HintPanel())
+        rewards
         nextBoss
-        Button(TowerText.collectStones(stones), action: onClose)
+        Button(TowerText.collect, action: onClose)
             .buttonStyle(RencanPrimaryButtonStyle())
             .accessibilityIdentifier("tower-card-close")
     }
 
+    /// 新的一種土、送的擺設；多半的關主兩樣都沒有。
+    @ViewBuilder private var rewards: some View {
+        if let soil = card.reward.soil {
+            row(TowerText.gained(soil.name), detail: TowerText.soilNote) {
+                TowerSoilArt(soil: soil.index)
+            }
+            .accessibilityIdentifier("tower-reward-soil")
+        }
+        if let decor = card.reward.decor {
+            row(TowerText.gained(decor.name), detail: TowerText.decorNote) {
+                TowerArt(code: decor.code, name: decor.name, size: Metrics.rewardSize)
+            }
+            .accessibilityIdentifier("tower-reward-decor")
+        }
+    }
+
     private var nextBoss: some View {
         let zone = TowerText.zone(of: progress)
-        return HStack(spacing: RencanLayout.groupSpacing) {
+        return row(
+            TowerText.nextBoss(progress), detail: TowerText.leftForNext(progress.chargeTotal)
+        ) {
             TowerArt(code: zone.bossCode, name: zone.bossName, size: Metrics.nextBossSize)
+        }
+    }
+
+    /// 左邊一張圖、右邊兩行字。
+    private func row(
+        _ title: String, detail: String, @ViewBuilder art: () -> some View
+    ) -> some View {
+        HStack(spacing: RencanLayout.groupSpacing) {
+            art()
             VStack(alignment: .leading, spacing: Metrics.lineGap) {
-                Text(TowerText.nextBoss(progress))
+                Text(title)
                     .font(RencanType.callout)
-                note(TowerText.leftForNext(progress.chargeTotal))
+                note(detail)
             }
             .fixedSize(horizontal: false, vertical: true)
             .multilineTextAlignment(.leading)
             Spacer(minLength: 0)
         }
         .accessibilityElement(children: .combine)
-    }
-
-    @ViewBuilder
-    private func returned(_ run: TowerRun) -> some View {
-        let cap = Double(TowerTables.seclusionHours(trainDays: trainDays))
-        let share = run.foughtSeconds / (cap * TowerTables.secondsPerHour)
-        art("tower-sit")
-        heading(TowerText.returnTitle)
-        VStack(spacing: RencanLayout.itemSpacing) {
-            Text(TowerText.awayLine(run))
-                .font(RencanType.callout)
-            ProgressBar(percent: share * Metrics.fullPercent, fillColor: Color.rencan.strong)
-                .accessibilityHidden(true)
-            note(TowerText.capLine(trainDays: trainDays))
-        }
-        StatPanel {
-            StatCell(
-                value: TowerText.number(run.kills), unit: TowerText.killsUnit,
-                caption: TowerText.killsCaption
-            )
-            StatCell(
-                value: TowerText.gained(run.stones), unit: "", caption: TowerText.stonesCaption
-            )
-        }
-        .lineLimit(1)
-        .minimumScaleFactor(RencanLayout.minimumTextScale)
-        .multilineTextAlignment(.leading)
-        Button(TowerText.collect, action: onClose)
-            .buttonStyle(RencanPrimaryButtonStyle())
-            .accessibilityIdentifier("tower-card-close")
-    }
-
-    private func art(_ name: String) -> some View {
-        Image(name)
-            .resizable()
-            .scaledToFit()
-            .frame(height: Metrics.artHeight)
-            .accessibilityHidden(true)
     }
 
     private func heading(_ text: String) -> some View {
@@ -146,5 +137,35 @@ struct TowerCardOverlay: View {
             .font(RencanType.subheadline)
             .foregroundStyle(Color.rencan.textSecondary)
             .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// 一種土：土堆上面長著那種土的葉子。
+private struct TowerSoilArt: View {
+    let soil: Int
+    @State private var art = GardenArt()
+
+    var body: some View {
+        Group {
+            if let table = GardenArtTable.shared?.unit {
+                pieces(table)
+            }
+        }
+        .frame(width: Metrics.rewardSize)
+        .accessibilityHidden(true)
+        .task {
+            await art.load([GardenArtName.top(soil), GardenArtName.mound(soil)])
+        }
+    }
+
+    private func pieces(_ table: GardenArtTable.Unit) -> some View {
+        let unit = Metrics.rewardSize / table.mound.width
+        let mound = CGSize(width: Metrics.rewardSize, height: table.mound.height * unit)
+        let rootHeight = mound.height * Metrics.rootShare
+        return ZStack(alignment: .bottom) {
+            GardenTopper(art: art, soil: soil, unit: unit, table: table)
+                .padding(.bottom, rootHeight - table.topperRoot * unit)
+            GardenImage(art: art, name: GardenArtName.mound(soil), size: mound)
+        }
     }
 }

@@ -3,7 +3,6 @@ import SwiftUI
 
 /// 特效的大小與走法，照介面稿。
 private enum Metrics {
-    static let numberSize: CGFloat = 26
     /// 「−1 格」、打中弱點的「−2 格」與上面的「弱點！」
     static let cellsSize: CGFloat = 42
     static let weakCellsSize: CGFloat = 52
@@ -26,25 +25,10 @@ private enum Metrics {
     static let holdRise: CGFloat = 40
     static let endRise: CGFloat = 62
     static let numberSpread: CGFloat = 0.5
-    static let numberLift: CGFloat = 0.12
-    static let skillLift: CGFloat = 0.36
-    static let strokeWidth: CGFloat = 10
-    static let stoneBox = CGSize(width: 24, height: 24)
-    /// 稿子上的妖怪大小，特效照現在的妖怪縮放
-    static let designMonster: CGFloat = 290
-    static let stoneCount = 5
-    static let bossStoneCount = 12
-    static let stoneSpread: CGFloat = 250
-    static let stoneRise: CGFloat = 100
-    static let stoneSide: CGFloat = 16
-    /// 靈石：落地、停一下、飛走的時間點
-    static let stoneLand: Double = 0.42
-    static let stoneLeave: Double = 0.55
-    /// 飛到右上角靈石膠囊的位置（離右邊、離頂端）
-    static let purseInset = CGSize(width: 70, height: 84)
+    static let numberLift: CGFloat = 0.36
 }
 
-/// 傷害數字、大招特效與招式名、飛走的靈石。畫在一張 Canvas 上，一次最多十幾個。
+/// 大招特效與招式名、打掉幾格。畫在一張 Canvas 上，一次最多十幾個。
 struct TowerEffectsCanvas: View {
     let effects: [TowerEffect]
     let sheets: [MoveKey: TowerSheet]
@@ -54,7 +38,7 @@ struct TowerEffectsCanvas: View {
     /// 減少動態：數字原地出現再淡掉，不彈不飄
     let isCalm: Bool
 
-    /// 招式特效在人蔘精下面，數字與靈石在最上面，所以分兩張畫。
+    /// 招式特效在人蔘精下面，數字在最上面，所以分兩張畫。
     enum Layer {
         case skills
         case numbers
@@ -70,39 +54,25 @@ struct TowerEffectsCanvas: View {
         }
     }
 
-    private var scale: CGFloat { places.monsterSize / Metrics.designMonster }
-
     private func draw(_ effect: TowerEffect, share: Double, in context: GraphicsContext) {
         switch effect.kind {
-        case .number(let damage):
-            drawNumber(damage, effect: effect, share: share, in: context)
         case .cells(let cells, let isWeakness):
             drawCells(cells, isWeakness: isWeakness, effect: effect, share: share, in: context)
         case .callout(let name):
             drawCallout(name, share: share, in: context)
         case .skill(let key):
             drawSkill(key, start: effect.start, in: context)
-        case .stones(let isBoss):
-            drawStones(effect, isBoss: isBoss, share: share, in: context)
         }
     }
 
     // MARK: 數字
-
-    private func drawNumber(
-        _ damage: Double, effect: TowerEffect, share: Double, in context: GraphicsContext
-    ) {
-        let layer = floating(effect, lift: Metrics.numberLift, share: share, in: context)
-        let font = RencanType.towerDamage(Metrics.numberSize)
-        stamp(TowerText.number(damage), font: font, ink: Color.rencan.towerInk, in: layer)
-    }
 
     /// 「−1 格」；打中弱點是金色的「−2 格」，上面多一行「弱點！」。
     private func drawCells(
         _ cells: Int, isWeakness: Bool, effect: TowerEffect, share: Double,
         in context: GraphicsContext
     ) {
-        var layer = floating(effect, lift: Metrics.skillLift, share: share, in: context)
+        var layer = floating(effect, share: share, in: context)
         let size = isWeakness ? Metrics.weakCellsSize : Metrics.cellsSize
         let ink = isWeakness ? Color.rencan.towerCrit : Color.rencan.towerInk
         let font = RencanType.towerDamage(size)
@@ -115,12 +85,12 @@ struct TowerEffectsCanvas: View {
 
     /// 會彈一下、往上飄走的那種字，擺好位置、大小、深淺。
     private func floating(
-        _ effect: TowerEffect, lift: CGFloat, share: Double, in context: GraphicsContext
+        _ effect: TowerEffect, share: Double, in context: GraphicsContext
     ) -> GraphicsContext {
         var layer = context
-        let spread = CGFloat(effect.spread() - 1 / 2) * places.monsterSize * Metrics.numberSpread
+        let spread = CGFloat(effect.spread - 1 / 2) * places.monsterSize * Metrics.numberSpread
         let center = places.monsterCenter
-        let height = center.y - places.monsterSize * lift - (isCalm ? 0 : rise(share))
+        let height = center.y - places.monsterSize * Metrics.numberLift - (isCalm ? 0 : rise(share))
         layer.translateBy(x: center.x + spread, y: height)
         let zoom = !isCalm && share < Metrics.popShare ? pop(share / Metrics.popShare) : 1
         layer.scaleBy(x: zoom, y: zoom)
@@ -194,63 +164,5 @@ struct TowerEffectsCanvas: View {
             let index = TowerSkillArt.timing.frame(at: now - start)
         else { return }
         context.draw(Image(uiImage: sheet.frames[index]), in: art.frame(in: places))
-    }
-
-    // MARK: 靈石
-
-    private static let stoneShape = Path { path in
-        let box = Metrics.stoneBox
-        path.move(to: CGPoint(x: 0, y: -box.height / 2))
-        path.addLine(to: CGPoint(x: box.width / 2, y: 0))
-        path.addLine(to: CGPoint(x: 0, y: box.height / 2))
-        path.addLine(to: CGPoint(x: -box.width / 2, y: 0))
-        path.closeSubpath()
-    }
-
-    /// 一顆靈石：先描深色邊再填色。
-    private func stampStone(in context: GraphicsContext) {
-        let style = StrokeStyle(lineWidth: Metrics.strokeWidth, lineJoin: .round)
-        let shape = Self.stoneShape
-        context.stroke(shape, with: .color(Color.rencan.towerOutline), style: style)
-        context.fill(shape, with: .color(Color.rencan.towerStoneLight))
-    }
-
-    private func drawStones(
-        _ effect: TowerEffect, isBoss: Bool, share: Double, in context: GraphicsContext
-    ) {
-        let count = isBoss ? Metrics.bossStoneCount : Metrics.stoneCount
-        let start = CGPoint(x: places.monsterCenter.x, y: places.floorY)
-        for index in 0..<count {
-            let side = CGFloat(effect.spread(index) - 1 / 2) * Metrics.stoneSpread * scale
-            let height = Metrics.stoneRise * scale * CGFloat(1 / 2 + effect.spread(index + 1) / 2)
-            var layer = context
-            let spot = stoneSpot(share, start: start, side: side, height: height)
-            layer.translateBy(x: spot.x, y: spot.y)
-            let zoom = Metrics.stoneSide / Metrics.stoneBox.width
-            layer.scaleBy(x: zoom, y: zoom)
-            stampStone(in: layer)
-        }
-    }
-
-    /// 拋起來、落地、停一下，再飛到右上角。
-    private func stoneSpot(
-        _ share: Double, start: CGPoint, side: CGFloat, height: CGFloat
-    ) -> CGPoint {
-        let ground = CGPoint(x: start.x + side, y: start.y)
-        if share < Metrics.stoneLand {
-            let part = share / Metrics.stoneLand
-            let arc = 4 * part * (1 - part)
-            return CGPoint(x: start.x + side * part, y: start.y - height * arc)
-        }
-        guard share > Metrics.stoneLeave else { return ground }
-        let part = (share - Metrics.stoneLeave) / (1 - Metrics.stoneLeave)
-        let eased = part * part
-        let purse = CGPoint(
-            x: places.size.width - Metrics.purseInset.width, y: Metrics.purseInset.height
-        )
-        return CGPoint(
-            x: ground.x + (purse.x - ground.x) * eased,
-            y: ground.y + (purse.y - ground.y) * eased
-        )
     }
 }

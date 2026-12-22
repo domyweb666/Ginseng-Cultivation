@@ -51,12 +51,23 @@ final class AppFlow {
 
     var page: RencanPage = .realm
     var sheet: Sheet?
-    /// 妖怪廚房的戰場開著（全螢幕，從分頁列打開）。
+    /// 遊戲層的全螢幕裡現在是哪一頁
+    enum TowerPlace {
+        case garden
+        case fight
+    }
+
+    /// 遊戲層開著（全螢幕）。
     var isTowerOpen = false
-    /// 在戰場上按了「記修煉」：戰場收完再開記一筆的表單，兩個不能同時疊。
+    var towerPlace = TowerPlace.garden
+    /// 從戰場按了「去睡覺」：園子出現時先播鑽進土裡，播完由 GardenView 設回 false。
+    var wantsDive = false
+    /// 在園子或戰場按了「記修煉」：全螢幕收完再開記一筆的表單，兩個不能同時疊。
     private var wantsLogAfterTower = false
-    /// 這一筆是從戰場記的：表單收掉（存好或取消）就回戰場。
+    /// 表單收掉、慶祝放完就打開遊戲層：從那裡來記的（存好或取消都回去），或這一筆拿到了大招。
     private var returnsToTower = false
+    /// 遊戲層蓋著，或正要打開。成就的橫幅這時候先不出，不然會被蓋掉。
+    var isTowerShowing: Bool { isTowerOpen || returnsToTower }
     var toast: Toast?
     var celebration: Celebration?
     var undo: LiftSnapshot?
@@ -68,20 +79,47 @@ final class AppFlow {
     /// 刪除後可以復原的秒數。
     static let undoSeconds: Double = 5
 
+    func openGarden() {
+        towerPlace = .garden
+        isTowerOpen = true
+    }
+
+    func openFight() {
+        towerPlace = .fight
+        isTowerOpen = true
+    }
+
+    /// 戰場上按了「去睡覺」。
+    func goToSleep() {
+        towerPlace = .garden
+        wantsDive = true
+    }
+
+    func closeTower() {
+        isTowerOpen = false
+    }
+
+    /// 記完一筆、拿到了大招。
+    func fightAfterLog() {
+        towerPlace = .fight
+        returnsToTower = true
+    }
+
     func openLogAfterTower() {
         wantsLogAfterTower = true
         isTowerOpen = false
     }
 
-    /// 戰場收完了。
+    /// 全螢幕收完了。鑽進土裡播到一半就離開的，下次打開不再補播。
     func towerDidClose() {
+        wantsDive = false
         guard wantsLogAfterTower else { return }
         wantsLogAfterTower = false
         returnsToTower = true
         sheet = .liftForm
     }
 
-    /// 表單收完、慶祝關掉時各叫一次：從戰場記的那一筆，放完慶祝才回戰場。
+    /// 表單收完、慶祝關掉時各叫一次：放完慶祝才打開。
     func returnToTowerIfNeeded() {
         guard returnsToTower, sheet == nil, celebration == nil else { return }
         returnsToTower = false

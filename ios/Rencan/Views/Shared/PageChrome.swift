@@ -32,10 +32,10 @@ struct RencanSecondaryButtonStyle: ButtonStyle {
     }
 }
 
-/// 底部分頁列：浮在底部的半透明膠囊，由左到右是境界、分析、加號、妖怪廚房、設定
+/// 底部分頁列：浮在底部的半透明膠囊，由左到右是境界、分析、加號、園子、設定
 /// （2026-12-15 多米定：左兩格、右兩格，中間的加號就是記一筆修煉；原本三格設定、境界、分析，
-/// 記一筆是境界頁底下浮著的一顆膠囊。同一天成就那格換成週報，12-22 再換成妖怪廚房）。
-/// 選中那格墊一塊淺灰、字變產品色。妖怪廚房是全螢幕打開，收起來回到原本那一頁，所以不會是選中的；
+/// 記一筆是境界頁底下浮著的一顆膠囊。同一天成就那格換成週報，12-22 再換成遊戲層，12-23 改名園子）。
+/// 選中那格墊一塊淺灰、字變產品色。園子是全螢幕打開，收起來回到原本那一頁，所以不會是選中的；
 /// 設定頁把遊戲層關掉，那一格換回週報。
 /// 樣子照 iOS 26 原生的浮動分頁列（2026-11-18 為了能左右滑改成自己畫，見 PagesView）。
 struct RencanTabBar: View {
@@ -45,11 +45,11 @@ struct RencanTabBar: View {
     var hasNewAchievement = false
     /// 遊戲層開著沒有
     let isTowerOn: Bool
-    /// 還沒丟的大招有幾發，寫在妖怪廚房那格的右上角；0 不寫
-    let chargeCount: Int
-    /// 點了中間的加號、妖怪廚房、週報
+    /// 土裡有可以拔的，園子那格掛小紅點
+    let hasRipe: Bool
+    /// 點了中間的加號、園子、週報
     let onLog: () -> Void
-    let onTower: () -> Void
+    let onGarden: () -> Void
     let onWeekly: () -> Void
 
     /// 一格的寬高、膠囊的內距。四格加中間的加號共 336 寬，最窄的手機（375）左右還各剩 19。
@@ -65,13 +65,9 @@ struct RencanTabBar: View {
     /// 分頁列上面再空一點，內容的最後一行才不會貼著它
     private static let topGap: CGFloat = 8
     private static let barHeight = itemHeight + barPadding * 2
-    /// 成就小紅點的直徑，與它往圖示右上角挪多少
+    /// 小紅點（新成就、可以拔了）的直徑，與它往圖示右上角挪多少
     private static let badgeSize: CGFloat = 8
     private static let badgeOffset = CGSize(width: 4, height: -2)
-    /// 大招發數那顆數字：直徑、左右內距、從那一格的上緣正中間往右上挪多少
-    private static let countSize: CGFloat = 18
-    private static let countInset: CGFloat = 5
-    private static let countOffset = CGSize(width: 17, height: 2)
     /// 設定那格前面隔了幾格（加號不算）、中間留給加號多寬
     private static let slotsBeforeSettings: CGFloat = 3
     private static let plusSlotWidth: CGFloat = 72
@@ -103,10 +99,14 @@ struct RencanTabBar: View {
                 .accessibilityHidden(true)
             if isTowerOn {
                 opener(
-                    TowerText.title, symbol: "frying.pan", charges: chargeCount, action: onTower
+                    TowerText.title, symbol: "leaf", identifier: "tab-garden", hasBadge: hasRipe,
+                    action: onGarden
                 )
             } else {
-                opener(WeeklyReportText.pageTitle, symbol: "doc.text", action: onWeekly)
+                opener(
+                    WeeklyReportText.pageTitle, symbol: "doc.text", identifier: "tab-週報",
+                    action: onWeekly
+                )
             }
             item(.settings, title: "設定", symbol: "gearshape")
         }
@@ -127,7 +127,7 @@ struct RencanTabBar: View {
     }
 
     /// 選中那格的淺灰底。四格共用一塊、墊在字的後面，點的和左右滑的都會滑過去；
-    /// 設定那格要多跳過中間的加號與妖怪廚房。
+    /// 設定那格要多跳過中間的加號與園子。
     private var thumb: some View {
         Capsule()
             .fill(Color.rencan.surfaceMuted)
@@ -186,33 +186,18 @@ struct RencanTabBar: View {
         .accessibilityIdentifier("tab-\(title)")
     }
 
-    /// 點了是打開東西的那一格（妖怪廚房、週報），不換頁，所以沒有選中的樣子。
+    /// 點了是打開東西的那一格（園子、週報），不換頁，所以沒有選中的樣子。
     private func opener(
-        _ title: String, symbol: String, charges: Int = 0, action: @escaping () -> Void
+        _ title: String, symbol: String, identifier: String, hasBadge: Bool = false,
+        action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            itemLabel(title, symbol: symbol, isSelected: false, hasBadge: false)
-                .overlay(alignment: .top) {
-                    if charges > 0 {
-                        countBadge(charges)
-                    }
-                }
+            itemLabel(title, symbol: symbol, isSelected: false, hasBadge: hasBadge)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
-        .accessibilityValue(charges > 0 ? TowerText.chargesSpoken(charges) : "")
-        .accessibilityIdentifier("tab-\(title)")
-    }
-
-    /// 圖示右上角的數字。
-    private func countBadge(_ count: Int) -> some View {
-        Text(TowerText.badge(count))
-            .font(RencanType.tabBadge)
-            .foregroundStyle(Color.rencan.onAccent)
-            .padding(.horizontal, Self.countInset)
-            .frame(minWidth: Self.countSize, minHeight: Self.countSize)
-            .background(Color.rencan.accent, in: Capsule())
-            .offset(Self.countOffset)
+        .accessibilityValue(hasBadge ? TowerText.hasRipeSpoken : "")
+        .accessibilityIdentifier(identifier)
     }
 
     private func itemLabel(

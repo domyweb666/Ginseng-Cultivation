@@ -13,12 +13,8 @@ private enum Metrics {
 /// （2026-12-20 手感層「刻度尺」；原本只有上面那兩行字，從 LiftFormView 搬出來）。
 /// 數字都是 RencanCore 的 Digest.preview 算好的，這裡只排版。
 struct LiftPreviewPanel: View {
-    /// 遊戲層（妖怪廚房）開著時，多一行升階後戰力加多少。
-    @AppStorage(TowerCenter.enabledKey) private var isTowerOn = true
     let move: Move
     let reps: Int
-    /// 這門功法現在的等級（歷來最好那一筆的）。
-    let ownedLevel: Int
     /// 沒有體重可算時是 nil，改寫一句說明。
     let result: LiftPreview?
 
@@ -32,11 +28,6 @@ struct LiftPreviewPanel: View {
                         Text(nextText(result))
                             .font(RencanType.footnote)
                             .foregroundStyle(Color.rencan.textSecondary)
-                        if let gain = attackGain(result) {
-                            Text(TowerText.nextAttack(gain))
-                                .font(RencanType.footnote)
-                                .foregroundStyle(Color.rencan.strong)
-                        }
                     }
                     Spacer(minLength: 0)
                     RencanChip(text: result.levelName)
@@ -65,15 +56,6 @@ struct LiftPreviewPanel: View {
             let oneRepMax = Formulas.fmt(result.estimatedOneRepMaxKg, digits: 0)
             return "預估 1RM \(oneRepMax) 公斤・\(Formulas.fmt(result.ratio, digits: 2)) 倍體重"
         }
-    }
-
-    /// 升到下一階修為加多少，打怪的戰力就加多少（戰力 = 修為）。遊戲層關著、已到化境不寫；
-    /// 這一組還沒到這門功法歷來的等級也不寫：功法只算最好的那一筆，升了也不會多。
-    private func attackGain(_ result: LiftPreview) -> Int? {
-        guard isTowerOn, result.level >= ownedLevel, result.nextLevelName != nil else {
-            return nil
-        }
-        return Tables.moveLevelPoints[result.level + 1] - Tables.moveLevelPoints[result.level]
     }
 
     private func nextText(_ result: LiftPreview) -> String {

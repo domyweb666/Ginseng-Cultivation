@@ -205,7 +205,7 @@ struct SettingsDataSection: View {
         Appearance.system.apply()
         // 成就跟著紀錄歸零：看過了沒、出過橫幅了沒也一起清。
         achievements.reset()
-        // 妖怪廚房的進度、還沒看的離線成果也跟著歸零（遊戲層的開關是偏好，不動）。
+        // 園子、關主、大招的進度也跟著歸零（遊戲層的開關是偏好，不動）。
         towers.reset()
         // 剛刪掉、還能復原的那筆修煉也不留，不然按「復原」會在清除之後又冒出一筆。
         flow.undo = nil
@@ -271,7 +271,7 @@ enum SettingsDataText {
     /// 清除所有資料第一次問的那段說明：刪什麼、健康 app 不受影響、可以先匯出。
     static func eraseWarning(measurements: Int, lifts: Int) -> String {
         let total = counts(measurements: measurements, lifts: lifts)
-        let removed = "會刪掉這支手機上全部的紀錄（" + total + "），還有身高、性別和設定，回到第一次打開的樣子。"
+        let removed = "會刪掉這支手機上全部的紀錄（" + total + "），還有園子、身高、性別和設定，回到第一次打開的樣子。"
         let untouched = "健康 app 裡的資料不會刪，重新填好身高性別後，有開讀取的話會再帶回來。想留一份就先匯出。"
         return removed + untouched
     }

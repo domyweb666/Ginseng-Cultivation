@@ -265,7 +265,7 @@ struct FlowBanners: View {
 }
 
 /// 小提示的深色底。
-private struct BannerStyle: ViewModifier {
+struct BannerStyle: ViewModifier {
     func body(content: Content) -> some View {
         content
             .font(RencanType.subheadline)
