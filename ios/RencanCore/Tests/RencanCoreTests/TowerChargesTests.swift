@@ -76,11 +76,11 @@ final class TowerChargesTests: XCTestCase {
 
     func test第一次啟動拿最近七天的更早和未來的不算() {
         var progress = TowerProgress()
-        let lifts = [
-            lift(.dead, sets: 2, on: "2026-03-10"), lift(.squat, sets: 3, on: "2026-03-05"),
-            lift(.bench, sets: 4, on: "2026-03-04"), lift(.ohp, sets: 4, on: "2026-03-12"),
-            lift(.row, sets: 4, on: "昨天")
-        ]
+        var lifts = [lift(.dead, sets: 2, on: "2026-03-10")]
+        lifts.append(lift(.squat, sets: 3, on: "2026-03-05"))
+        lifts.append(lift(.bench, sets: 4, on: "2026-03-04"))
+        lifts.append(lift(.ohp, sets: 4, on: "2026-03-12"))
+        lifts.append(lift(.row, sets: 4, on: "昨天"))
         XCTAssertEqual(collect(&progress, lifts), 5)
         XCTAssertEqual(progress.charges, ["squat", "squat", "squat", "dead", "dead"])
         XCTAssertEqual(progress.granted.keys.sorted(), ["2026-03-05", "2026-03-10"])
