@@ -143,7 +143,7 @@ struct RoundStepperButton: View {
 
 /// 分段控制：長相照系統那顆，高度 44、字大一號（2026-11-23 多米選甲版：系統那顆只有 32 高，
 /// 太扁不好按，而且改不了高度）。整格都按得到，選中的白底滑過去；開了減少動態效果就直接換。
-/// 記一筆的腿推拉、分析頁的境界功法共用。
+/// 記一筆的腿推拉在用（分析頁 2026-12-23 改成結論卡後不用了）。
 struct RencanSegmentedControl<Option>: View
 where Option: Hashable & RawRepresentable, Option.RawValue == String {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

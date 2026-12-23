@@ -119,6 +119,9 @@ struct SteleView: View {
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: Metrics.portraitCornerRadius))
+            // 裁掉的只是畫面，立繪被裁掉的上半段還是會接到點擊，會蓋住上面那顆分享鍵
+            // （2026-12-24 檢查線：點了分享鍵沒反應）。立繪本來就點不了，整塊不接點擊。
+            .allowsHitTesting(false)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(standing.realm.name)期人蔘立繪")
             .accessibilityAddTraits(.isImage)
