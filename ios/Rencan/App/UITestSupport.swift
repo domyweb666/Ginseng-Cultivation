@@ -339,7 +339,7 @@ extension UITestSupport {
         /// 拔過的從幾天前開始排：在會長的那七天之外，不會擋到昨天那一塊。
         private static let firstPickedDaysAgo = 28
 
-        /// 走到第二區（兩種土），拔過 9 隻、送過一件擺設。
+        /// 走到第二區（兩種土），拔過 11 隻、送過一件擺設；再拔一隻就會送第三種土。
         private static func gardenProgress() -> TowerProgress {
             var progress = TowerProgress()
             progress.zone = 1
@@ -359,9 +359,9 @@ extension UITestSupport {
             return progress
         }
 
-        /// 十二種裡的前九種：腿、推、拉各三種。
+        /// 十二種裡的前十一種。
         private static var gardenSeedKinds: ArraySlice<GardenKind> {
-            GardenTables.kinds.prefix(9)
+            GardenTables.kinds.prefix(11)
         }
     #endif
 }

@@ -21,7 +21,7 @@ private func lift(
 private func beds(
     _ progress: TowerProgress, _ lifts: [LiftEntry], on day: String = today, hour: Int = morning
 ) -> [GardenBed] {
-    GardenEngine.beds(progress, lifts: lifts, today: day, hour: hour)
+    GardenEngine.beds(progress, lifts: lifts, measurements: [], today: day, hour: hour)
 }
 
 private func sprout(

@@ -56,12 +56,17 @@ public struct GardenBed: Equatable {
     public let soil: Int
     /// 可以拔了。
     public let isRipe: Bool
+    /// 那天有一門破了自己的紀錄，長出來一定是金的。
+    public let isRecord: Bool
 
-    public init(day: String, group: MoveGroup, soil: Int, isRipe: Bool) {
+    public init(
+        day: String, group: MoveGroup, soil: Int, isRipe: Bool, isRecord: Bool = false
+    ) {
         self.day = day
         self.group = group
         self.soil = soil
         self.isRipe = isRipe
+        self.isRecord = isRecord
     }
 }
 
@@ -69,6 +74,10 @@ public struct GardenHarvest: Equatable {
     public let sprout: GardenSprout
     /// 這種（土＋身形）第一次拔到；小怪永遠是 false。
     public let isNew: Bool
+    /// 那天破了紀錄，所以是金的。
+    public let isRecord: Bool
+    /// 太久沒拿到新的土，這一隻順便帶出來的那一種；多半是 nil。
+    public let giftSoil: GardenSoil?
 }
 
 /// 換土時的一個選項。
@@ -87,8 +96,10 @@ public struct GardenDexRow: Equatable {
 public enum GardenEngine {
     /// 還沒拔的，舊的在前；今天的也列，只是還不能拔。today 是壞日期時一塊都沒有。
     public static func beds(
-        _ progress: TowerProgress, lifts: [LiftEntry], today: String, hour: Int
+        _ progress: TowerProgress, lifts: [LiftEntry], measurements: [MeasurementEntry],
+        today: String, hour: Int
     ) -> [GardenBed] {
+        let weights = MeasurementsByDate(measurements)
         let clean = progress.sanitized()
         let pickedDays = Set(clean.picked.map(\.day))
         let byDay = Dictionary(grouping: lifts, by: \.date)
@@ -100,7 +111,8 @@ public enum GardenEngine {
             let group = mainGroup(entries)
             return GardenBed(
                 day: day, group: group, soil: soil(clean, day: day, group: group),
-                isRipe: age > 1 || (age == 1 && hour >= GardenTables.ripeHour)
+                isRipe: age > 1 || (age == 1 && hour >= GardenTables.ripeHour),
+                isRecord: Judgement.isRecordDay(day, lifts: lifts, byDate: weights)
             )
         }
     }
@@ -109,7 +121,8 @@ public enum GardenEngine {
     public static func preview(_ progress: TowerProgress, bed: GardenBed) -> GardenSprout {
         let clean = progress.sanitized()
         var dice = GardenDice(seed: bed.day)
-        let isGold = dice.roll(GardenTables.fullPercent) < GardenTables.goldPercent
+        let isLucky = dice.roll(GardenTables.fullPercent) < GardenTables.goldPercent
+        let isGold = bed.isRecord || isLucky
         let isSneaky = dice.roll(GardenTables.fullPercent) < GardenTables.monsterPercent
         let monsters = reachedMonsters(clean)
         let monster = monsters[dice.roll(monsters.count)].code
@@ -140,6 +153,7 @@ public enum GardenEngine {
         let kind = GardenTables.kinds(of: sprout.group)[sprout.slot]
         let isNew = sprout.monster == nil && !isFound(next, kind: kind, soil: sprout.soil)
         next.picked.append(sprout)
+        let giftSoil = giveOverdueSoil(&next)
         next.soilChoices[bed.day] = nil
         // 比這一天早一週以上的不會再長了，選過的土不用留
         next.soilChoices = next.soilChoices.filter { day, _ in
@@ -147,7 +161,21 @@ public enum GardenEngine {
             return age < GardenTables.keepDays
         }
         progress = next
-        return GardenHarvest(sprout: sprout, isNew: isNew)
+        return GardenHarvest(
+            sprout: sprout, isNew: isNew, isRecord: bed.isRecord, giftSoil: giftSoil
+        )
+    }
+
+    /// 從上一次拿到新土起拔滿 12 隻就送下一種。七種都有了就沒有。
+    private static func giveOverdueSoil(_ progress: inout TowerProgress) -> GardenSoil? {
+        let owned = soilCount(progress)
+        let waited = progress.picked.count - progress.picksAtLastSoil
+        guard owned < GardenTables.soils.count, waited >= GardenTables.picksPerGiftSoil else {
+            return nil
+        }
+        progress.giftedSoilCount = owned + 1
+        progress.picksAtLastSoil = progress.picked.count
+        return GardenTables.soil(owned)
     }
 
     /// 選那一天要睡哪塊土。沒拿到的土、壞日期不收。
@@ -170,11 +198,13 @@ public enum GardenEngine {
         }
     }
 
-    /// 有幾種土（1 到 7），從打到哪裡算，不另外存：每一區打倒第一隻關主多一種。
+    /// 有幾種土（1 到 7）：每一區打倒第一隻關主多一種，太久沒拿到新的也會送。
+    /// 兩邊取多的那個，送過的那一種，之後打到那隻關主不會再給一次。
     public static func soilCount(_ progress: TowerProgress) -> Int {
         guard progress.round <= 0 else { return GardenTables.soils.count }
         let zone = TowerTables.clampedZone(progress.zone)
-        return 1 + zone + (progress.floor > 0 ? 1 : 0)
+        let fromBosses = 1 + zone + (progress.floor > 0 ? 1 : 0)
+        return min(GardenTables.soils.count, max(fromBosses, progress.giftedSoilCount))
     }
 
     /// 金大腿蔘、鐵大腿蔘、大腿蔘；小怪用牠自己的名字。

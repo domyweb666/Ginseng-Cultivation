@@ -30,12 +30,14 @@ enum GardenText {
         found(count) + "，打開圖鑑"
     }
 
-    /// 最下面那一行。土裡有一隻就寫什麼時候能拔。
-    static func yardTip(bed: GardenBed?, today: String, hasPicked: Bool) -> String {
+    /// 最下面那一行。土裡有一隻就寫什麼時候能拔；空的就寫關主怕哪一排，下次練什麼有個方向。
+    static func yardTip(bed: GardenBed?, today: String, progress: TowerProgress) -> String {
         if let bed {
             return waiting(bed, today: today)
         }
-        return hasPicked ? "土裡是空的，練完才會再長" : "練完睡一晚，隔天早上來拔"
+        guard !progress.picked.isEmpty else { return "練完睡一晚，隔天早上來拔" }
+        let weakness = progress.bossWeakness.rawValue
+        return TowerText.bossName(progress) + "怕" + weakness + "，練" + weakness + "一發抵兩發"
     }
 
     /// 「明天早上 5 點以後來拔」。過了半夜、還沒 5 點時，昨天那一塊今天早上就能拔。
@@ -90,6 +92,9 @@ enum GardenText {
         if sprout.monster != nil {
             return "牠偷睡在你的土裡"
         }
+        if harvest.isRecord {
+            return "那天破了紀錄，長出金的"
+        }
         if sprout.isGold {
             return "金的，很少見"
         }
@@ -97,9 +102,15 @@ enum GardenText {
         return harvest.isNew ? "第一次拔到，" + grown : grown
     }
 
-    /// 「拔到金大腿蔘，金的，很少見」
+    /// 「拔到金大腿蔘，金的，很少見」；順便帶出一種土的話接在後面。
     static func harvestSpoken(_ harvest: GardenHarvest) -> String {
-        "拔到" + GardenEngine.name(of: harvest.sprout) + "，" + note(harvest)
+        let gift = harvest.giftSoil.map { "，" + giftNote($0) } ?? ""
+        return "拔到" + GardenEngine.name(of: harvest.sprout) + "，" + note(harvest) + gift
+    }
+
+    /// 「還挖到水缸土，會長出不一樣的」
+    static func giftNote(_ soil: GardenSoil) -> String {
+        "還挖到" + soil.name + "，會長出不一樣的"
     }
 
     /// 「練腿長的」
@@ -135,26 +146,33 @@ enum GardenText {
     }
 }
 
-/// 拔到誰：描邊的大字，下面一行小字。
+/// 拔到誰：描邊的大字，下面一行小字；順便挖到一種土就再多一行。
 struct GardenNameTag: View {
     let harvest: GardenHarvest
 
     var body: some View {
         VStack(spacing: RencanLayout.itemSpacing) {
             title
-            Text(GardenText.note(harvest))
-                .font(RencanType.callout)
-                .foregroundStyle(Color.rencan.cardText)
-                .lineLimit(1)
-                .minimumScaleFactor(RencanLayout.minimumTextScale)
-                .padding(.horizontal, RencanLayout.groupSpacing)
-                .padding(.vertical, RencanLayout.chipVerticalPadding)
-                .background(Color.rencan.cardBase, in: Capsule())
-                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            line(GardenText.note(harvest))
+            if let soil = harvest.giftSoil {
+                line(GardenText.giftNote(soil))
+            }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(GardenText.harvestSpoken(harvest))
         .accessibilityIdentifier("garden-name")
+    }
+
+    private func line(_ words: String) -> some View {
+        Text(words)
+            .font(RencanType.callout)
+            .foregroundStyle(Color.rencan.cardText)
+            .lineLimit(1)
+            .minimumScaleFactor(RencanLayout.minimumTextScale)
+            .padding(.horizontal, RencanLayout.groupSpacing)
+            .padding(.vertical, RencanLayout.chipVerticalPadding)
+            .background(Color.rencan.cardBase, in: Capsule())
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
     /// 同一行字往一圈方向各墊一次，當作描邊（跟戰場上的數字同一種做法）。

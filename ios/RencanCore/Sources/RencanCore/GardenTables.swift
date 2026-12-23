@@ -3,7 +3,7 @@ import Foundation
 // 園子的表與數值，2026-12-23：練完種下、隔天收成。七種土、十二種身形，湊起來 84 種。
 // 機率是 .vibe/tools/garden_sim.py 用假資料跑一年看過的，要改先改那邊重跑，再改這裡。
 
-/// 一種土。打倒那一區的第一隻關主就拿到。
+/// 一種土。打倒那一區的第一隻關主就拿到，太久沒拿到新的也會送。
 public struct GardenSoil: Equatable {
     /// 第幾種，從 0 起；圖檔的編號也照這個。
     public let index: Int
@@ -41,11 +41,13 @@ public enum GardenTables {
     public static let faceCount = 4
     /// 一排有幾種身形。
     public static let kindsPerGroup = 3
-    /// 一百次裡有幾次是金的。
+    /// 一百次裡有幾次是金的；破紀錄那天一定是金的，不看這個。
     public static let goldPercent = 6
     /// 拔過這麼多隻之後，下一隻（第 4 隻）是偷睡的小怪；再之後一百次裡有 monsterPercent 次。
     public static let picksBeforeMonster = 3
     public static let monsterPercent = 10
+    /// 連續拔這麼多隻都沒拿到新的土，就送一種：練得少的人才不會好幾個月都拔到一樣的。
+    public static let picksPerGiftSoil = 12
     /// 一百次裡有幾次一定挑這塊土還沒拔過的。
     public static let missingPercent = 80
     static let fullPercent = 100

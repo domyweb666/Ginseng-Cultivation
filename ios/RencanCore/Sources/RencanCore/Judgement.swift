@@ -295,3 +295,24 @@ public enum Judgement {
         return after.title == before.title ? nil : after.title
     }
 }
+
+extension Judgement {
+    /// 那一天有沒有哪一門破了紀錄：估計 1RM 比那天以前最高的還高，跟「功法精進」同一個算法。
+    /// 第一次練的那一門沒得比，不算；同一天的互相不比。
+    static func isRecordDay(
+        _ day: String, lifts: [LiftEntry], byDate weights: MeasurementsByDate
+    ) -> Bool {
+        let earlier = Dictionary(grouping: lifts.filter { $0.date < day }, by: \.move)
+        return lifts.contains { lift in
+            guard lift.date == day, let before = earlier[lift.move] else { return false }
+            guard let calc = Formulas.liftCalc(lift, byDate: weights) else {
+                return unweighedGainKg(new: lift, before: before) != nil
+            }
+            let best = before.compactMap {
+                Formulas.liftCalc($0, byDate: weights)?.estimatedOneRepMaxKg
+            }.max()
+            guard let best else { return false }
+            return calc.estimatedOneRepMaxKg - best > epsilon
+        }
+    }
+}

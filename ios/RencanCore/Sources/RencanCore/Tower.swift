@@ -6,7 +6,7 @@ import Foundation
 
 /// 打贏一隻關主拿到的東西；多半的關主兩樣都沒有。
 public struct TowerReward: Equatable {
-    /// 新的一種土：每一區的第一隻關主給，第二輪起不給（七種都拿到了）。
+    /// 新的一種土：每一區的第一隻關主給；園子已經先送過那一種、七種都有了就不給。
     public let soil: GardenSoil?
     /// 每打倒 5 隻送一件還沒有的擺設。
     public let decor: TowerDecor?
@@ -16,9 +16,7 @@ enum TowerEngine {
     /// 打贏關主：進圖鑑，往上一層；十層換下一區，六區換下一輪。
     static func defeatBoss(_ progress: inout TowerProgress) -> TowerReward {
         let zone = TowerTables.clampedZone(progress.zone)
-        let isFirstOfZone = progress.round == 0 && progress.floor == 0
-        // 菜園土是第 0 種，所以第幾區的關主給的土要往後數一格
-        let soil = isFirstOfZone ? GardenTables.soil(zone + 1) : nil
+        let soilsBefore = GardenEngine.soilCount(progress)
         let bossCode = TowerTables.zones[zone].bossCode
         if !progress.seenCodes.contains(bossCode) {
             progress.seenCodes.append(bossCode)
@@ -26,6 +24,11 @@ enum TowerEngine {
         progress.bossCells = TowerTables.bossCells
         progress.bossHits = [:]
         climb(&progress, from: zone)
+        let soilsAfter = GardenEngine.soilCount(progress)
+        let soil = soilsAfter > soilsBefore ? GardenTables.soil(soilsAfter - 1) : nil
+        if soil != nil {
+            progress.picksAtLastSoil = progress.picked.count
+        }
         let decor = nextDecor(progress)
         if let decor {
             progress.ownedDecor.append(decor.code)

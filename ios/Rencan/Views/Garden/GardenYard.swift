@@ -96,7 +96,7 @@ struct GardenYard: View {
             GardenChrome(
                 insets: setting.insets, title: GardenText.title,
                 tip: GardenText.yardTip(
-                    bed: bed, today: today, hasPicked: !towers.progress.picked.isEmpty
+                    bed: bed, today: today, progress: towers.progress
                 ),
                 found: GardenEngine.kindsFound(towers.progress), onDex: onDex
             ) {

@@ -89,7 +89,8 @@ final class TowerCenter {
     func beds(digest: Digest, now: Date) -> [GardenBed] {
         guard issue != .unreadable else { return [] }
         return GardenEngine.beds(
-            progress, lifts: digest.lifts, today: DayStamp.string(from: now),
+            progress, lifts: digest.lifts, measurements: digest.measurements,
+            today: DayStamp.string(from: now),
             hour: UITestSupport.gardenHour ?? DayStamp.hour(of: now)
         )
     }
