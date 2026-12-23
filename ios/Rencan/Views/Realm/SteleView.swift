@@ -21,8 +21,16 @@ private enum Metrics {
     /// 2026-11-19 多米改的：原本一境一個代表字（氣、基、丹……），他要每張卡統一。
     /// 更早刻壹到柒（第幾境），他看真機覺得看不懂。
     static let sealGlyph = "境"
-    /// 深色卡最窄多寬：立繪加左右各一圈邊。立繪框固定大小（跟慶祝、修煉卡的大立繪同一個），不跟著卡片縮。
-    static let minimumWidth = RencanLayout.largePortraitSize.width + framePadding * 2
+    /// 立繪只露一條橫幅（2026-12-23 多米定案的畫布）：寬撐滿卡內，高是寬除以這個數。
+    /// 整張立繪 420 高，會把「今天」卡擠出第一屏。
+    static let bannerRatio: CGFloat = 2.4
+    /// 立繪原圖的高是寬的幾倍（4:5）
+    static let portraitRatio = fullSize.height / fullSize.width
+    private static let fullSize = RencanLayout.largePortraitSize
+    /// 橫幅的正中間對著立繪由上往下幾成的地方，一境一個，要看得到人蔘精的臉。
+    /// 築基的人蔘精畫在下半張（上面是鍋），所以對得比較低；金丹照畫布露出鍋蓋的牙齒與臉；
+    /// 元嬰以後臉都在上面三分之一，連頭上的紅果一起露出來。影片與靜態圖同一個裁法。
+    static let bannerFocus: [CGFloat] = [0.56, 0.37, 0.33, 0.33, 0.33, 0.33]
     /// 三期進度條：還沒走到的那段是境界名的顏色調淡；根基不穩時走過的那段也調淡
     static let trackOpacity: Double = 0.25
     static let mutedOpacity: Double = 0.55
@@ -44,8 +52,6 @@ struct SteleView: View {
     let digest: Digest
     /// 手機有沒有開低耗電模式。app 回到前景時重看一次。
     @State private var isLowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
-    /// 深色卡排完版有多寬。立繪上面露出的底色要跟左右一樣寬，左右多寬要量了才知道。
-    @State private var heroWidth: CGFloat = 0
 
     var body: some View {
         hero
@@ -70,16 +76,8 @@ struct SteleView: View {
             .padding(.horizontal, Metrics.captionLeading)
             .padding(.vertical, Metrics.captionPadding)
         }
-        .padding([.horizontal, .bottom], Metrics.framePadding)
-        .padding(.top, topInset)
-        .frame(minWidth: Metrics.minimumWidth, maxWidth: .infinity)
-        .background {
-            GeometryReader { proxy in
-                Color.clear
-                    .onAppear { heroWidth = proxy.size.width }
-                    .onChange(of: proxy.size.width) { _, width in heroWidth = width }
-            }
-        }
+        .padding(Metrics.framePadding)
+        .frame(maxWidth: .infinity)
         // 陰影只掛在底色那塊圓角上。原本包住整張卡，立繪每換一格陰影就跟著重算（2026-11-26 性能審查）。
         // 立繪與字都在底色裡面，看起來一樣。不要加 .drawingGroup()：影片是 UIKit 的圖層，畫不進暫存畫布。
         .background {
@@ -91,18 +89,9 @@ struct SteleView: View {
                     y: RencanLayout.shadowY
                 )
         }
-        // 螢幕寬 375 的手機放不下最窄寬度：對外只佔拿到的寬，多出來的左右平均凸出去，
-        // 不把整頁撐寬。
-        .frame(maxWidth: .infinity)
         // 先標成容器：不標的話「stele」會蓋掉裡面宗門那一行自己的 identifier（realm-sect）。
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("stele")
-    }
-
-    /// 立繪上面露出多少底色：跟左右一樣寬（2026-11-17 多米要的，原本上面固定 7、左右隨手機變寬）。
-    /// 立繪寬度固定，卡片越寬左右露得越多。還沒量到寬度時先用最窄的那一圈。
-    private var topInset: CGFloat {
-        max(Metrics.framePadding, (heroWidth - RencanLayout.largePortraitSize.width) / 2)
     }
 
     /// 立繪要不要動。減少動態效果、低耗電、app 不在前景、跑自動測試時都放靜態圖。
@@ -117,15 +106,16 @@ struct SteleView: View {
     }
 
     /// 立繪只是一張圖，點了沒有反應（2026-12-09 付費造型拿掉，原本點了開選造型頁）。
-    /// 靜態圖一直墊在底下，要動時影片疊在上面：影片第一格就是這張圖，第一格解出來之前看到的也是它，
-    /// 動靜切換畫面不跳；影片找不到或播不出來，看到的就是靜態圖。
+    /// 只露一條橫幅（2026-12-23）：寬跟著卡片，四周露出的底色一樣寬（2026-11-17 多米要的）；
+    /// 立繪照橫幅的寬等比放大，上下多出來的裁掉。
     /// 影片與靜態圖合成一個旁白元素，唸「某某期人蔘立繪」，UI 測試也認這句。
     private var portrait: some View {
-        stillPortrait
+        Color.clear
+            .aspectRatio(Metrics.bannerRatio, contentMode: .fit)
             .overlay {
-                if isAnimating, let videoURL {
-                    PortraitVideoView(url: videoURL, isPlaying: isOnScreen)
-                        .allowsHitTesting(false)
+                GeometryReader { proxy in
+                    fullPortrait(width: proxy.size.width)
+                        .offset(y: -hiddenAbove(bannerSize: proxy.size))
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: Metrics.portraitCornerRadius))
@@ -137,18 +127,34 @@ struct SteleView: View {
             }
     }
 
-    private var videoURL: URL? {
-        RencanPortrait.videoURL(realmIndex: standing.realmIndex)
+    /// 立繪上面有多高被橫幅裁掉。橫幅的正中間對著 bannerFocus 那個位置，
+    /// 夾在不露出空白的範圍裡；離譜的境界序號用最後一境的位置。
+    private func hiddenAbove(bannerSize: CGSize) -> CGFloat {
+        let focuses = Metrics.bannerFocus
+        let focus = focuses[max(0, min(focuses.count - 1, standing.realmIndex))]
+        let fullHeight = bannerSize.width * Metrics.portraitRatio
+        let wanted = fullHeight * focus - bannerSize.height / 2
+        return max(0, min(fullHeight - bannerSize.height, wanted))
     }
 
-    private var stillPortrait: some View {
+    /// 整張立繪，照給的寬排成 4:5。靜態圖一直墊在底下，要動時影片疊在上面：
+    /// 影片第一格就是這張圖，第一格解出來之前看到的也是它，動靜切換畫面不跳；
+    /// 影片找不到或播不出來，看到的就是靜態圖。兩個疊在一起再裁，裁到的是同一段。
+    private func fullPortrait(width: CGFloat) -> some View {
         Image(RencanPortrait.name(realmIndex: standing.realmIndex))
             .resizable()
             .scaledToFill()
-            .frame(
-                width: RencanLayout.largePortraitSize.width,
-                height: RencanLayout.largePortraitSize.height
-            )
+            .frame(width: width, height: width * Metrics.portraitRatio)
+            .overlay {
+                if isAnimating, let videoURL {
+                    PortraitVideoView(url: videoURL, isPlaying: isOnScreen)
+                        .allowsHitTesting(false)
+                }
+            }
+    }
+
+    private var videoURL: URL? {
+        RencanPortrait.videoURL(realmIndex: standing.realmIndex)
     }
 
     private var caption: some View {

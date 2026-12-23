@@ -111,8 +111,9 @@ struct RencanTabBar: View {
         )
         .overlay(alignment: .bottom) {
             plusButton
-                .padding(.bottom, Self.plusBottomInset - Self.plusRing)
         }
+        // 原生的分頁列不跟著字級放大；放大了圖示與字會疊在一起、撐出膠囊（加號一起）
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
 
     /// 選中那格的淺灰底。四格共用一塊、墊在字的後面，點的和左右滑的都會滑過去；
@@ -144,6 +145,9 @@ struct RencanTabBar: View {
 
     /// 中間的加號：產品色實心圓，比分頁列高出一截，外面一圈白邊把它跟分頁列分開。
     /// 點了開記一筆修煉（整個 app 的核心動作，哪一頁都按得到）。
+    /// 點擊範圍是中間那一整格的方塊（72 寬，從圓的上緣到分頁列下緣），不是圓：圓以外的四個角與
+    /// 圓下面那一小條原本沒有人接，離園子那格只有 2 點，點到那裡會被旁邊的格子撿走
+    /// （2026-12-23 檢查線：點加號有時換到園子頁）。
     private var plusButton: some View {
         Button(action: onLog) {
             Image(systemName: "plus")
@@ -153,7 +157,9 @@ struct RencanTabBar: View {
                 .background(Color.rencan.accent, in: Circle())
                 .padding(Self.plusRing)
                 .background(Color.rencan.surface, in: Circle())
-                .contentShape(Circle())
+                .padding(.bottom, Self.plusBottomInset - Self.plusRing)
+                .frame(width: Self.plusSlotWidth)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("記一筆修煉")

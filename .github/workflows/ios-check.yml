@@ -16,12 +16,17 @@ on:
         description: "只跑哪一組 UI 測試，例如 RencanUITests/TowerUITests；空白是全部"
         required: false
         default: ""
+      runner:
+        description: "macOS 機器：macos-26-intel（排得快、跑得慢）或 macos-26（跑得快、常排不到）"
+        required: false
+        default: "macos-26-intel"
 
 permissions:
   contents: read
 
 concurrency:
-  group: ios-check-${{ github.ref }}
+  # 手動指定機器的那一輪自己一組，才不會把推上來的那一輪擠掉（兩種機器可以同時跑）
+  group: ios-check-${{ github.ref }}-${{ inputs.runner || 'push' }}
   cancel-in-progress: true
 
 jobs:
@@ -39,9 +44,10 @@ jobs:
 
   ui-check:
     name: 編譯、lint、模擬器截圖（macOS）
-    # 2026-12-23：arm64 的 macos-26 排了半小時沒排到機器，改用 Intel 那一組（幾分鐘就開跑，但跑得慢）
-    runs-on: macos-26-intel
-    timeout-minutes: 90
+    # 2026-12-23：arm64 的 macos-26 排了半小時沒排到機器，推上來預設用 Intel 那一組（幾分鐘就開跑，
+    # 但 UI 測試全部跑完要兩小時左右）；手動執行可以改指定 macos-26。
+    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
 

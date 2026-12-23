@@ -3,9 +3,10 @@ import SwiftData
 import SwiftUI
 
 private enum Metrics {
-    /// 最上面離頂端多少（2026-11-18 多米看真機說太貼頂，沒有安全距離）。
-    /// 有境界時這 16 在分享那一列上面；還沒有境界、沒有那一列時，留給空狀態那張卡。
-    static let topInset: CGFloat = 16
+    /// 空狀態那張卡離頂端多少（2026-11-18 多米看真機說太貼頂，沒有安全距離）。
+    /// 有境界時最上面是分享那一列，44 高、圖示在中間，本身就離狀態列有一段，不再另外加這 16
+    /// （2026-12-23：幫第一屏擠出高度，讓「今天」卡露出來）。
+    static let emptyTopInset: CGFloat = 16
 }
 
 /// 什麼時候重看一次土裡有哪幾塊：存完一筆、回到前景、換回這一頁、換日、拔了一隻、清掉重來。
@@ -72,7 +73,7 @@ struct RealmView: View {
                 }
             }
             .padding(.horizontal, RencanLayout.screenMargin)
-            .padding(.top, Metrics.topInset)
+            .padding(.top, digest.realm == nil ? Metrics.emptyTopInset : 0)
             .padding(.bottom, RencanLayout.sectionSpacing)
         }
         .onChange(of: bedCheck, initial: true) {

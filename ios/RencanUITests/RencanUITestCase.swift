@@ -267,7 +267,9 @@ extension RencanUITestCase {
         _ = waitUntil(timeout: 5) {
             self.visibleElement(in: back) != nil || self.visibleElement(in: cards) != nil
         }
-        if let shownBack = visibleElement(in: back) {
+        // 人已經在第二層時，上面那一下點分頁列就回第一層了，兩層正在淡入淡出（0.25 秒）：
+        // 這時返回還查得到，去點它，等 app 閒下來它已經不在，測試會紅。第一層的卡出來了就不點返回。
+        if visibleElement(in: cards) == nil, let shownBack = visibleElement(in: back) {
             shownBack.tap()
         }
         requireVisible(cards, "分析頁第一層的卡 \(card)", file: file, line: line).tap()

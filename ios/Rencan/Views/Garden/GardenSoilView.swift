@@ -22,6 +22,10 @@ private enum Metrics {
     static let snoreShown: Double = 0.25
     /// 不動的時候停在這一刻，三個 Z 都看得到
     static let snoreStill: Double = 0.9
+    /// 月亮在 moon.webp 裡從哪到哪（量素材：月牙 130 到 208，星星散在 117 到 283）、離別的東西至少多遠
+    static let moonTop: CGFloat = 130
+    static let moonBottom: CGFloat = 208
+    static let moonGap: CGFloat = 8
     static let frameSeconds: Double = 1.0 / 30
     /// 換土那一列：小人蔘的圖多寬、選中的框
     static let sampleWidth: CGFloat = 64
@@ -165,6 +169,27 @@ private struct GardenSnore: View {
                 x: places.x(Metrics.snoreX + CGFloat(drift)),
                 y: places.y(Metrics.snoreY + CGFloat(rise))
             )
+    }
+}
+
+/// 月亮與星星（moon.webp 跟背景同一張稿子那麼大，月牙在右上）。平常貼著螢幕上緣畫，天空被裁掉的
+/// 螢幕上才不會跟著被裁掉。分頁列把場景往上抬之後，矮的螢幕（375×667）貼著上緣會壓到籬笆與睡覺的 Z，
+/// 這時整張往上移到月牙在 Z 飄到最高的地方上面，最多移到月牙快碰到螢幕上緣；標題膠囊在左邊，碰不到。
+struct GardenMoon: View {
+    let art: GardenArt
+    let places: GardenPlaces
+
+    var body: some View {
+        GardenImage(art: art, name: GardenArtName.moon, size: places.sceneSize)
+            .position(x: places.size.width / 2, y: places.sceneSize.height / 2 - raise)
+    }
+
+    /// 往上移多少。夠高的螢幕是 0，樣子跟以前一樣。
+    private var raise: CGFloat {
+        let snoreTop = places.y(Metrics.snoreY + CGFloat(Metrics.snoreStart - Metrics.snoreRise))
+        let over = Metrics.moonBottom * places.scale + Metrics.moonGap - snoreTop
+        let room = Metrics.moonTop * places.scale - Metrics.moonGap
+        return max(0, min(over, room))
     }
 }
 

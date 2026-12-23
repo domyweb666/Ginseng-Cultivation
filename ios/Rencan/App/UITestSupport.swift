@@ -26,7 +26,7 @@ import SwiftData
 ///   -rencanTower off       記完一筆就算拿到大招也不自動進戰場，留在原本那一頁（別的都不影響：
 ///                          分頁列、園子、補發大招照常；要看記完那一頁結果的測試帶這個）
 ///   -rencanTowerSmall      戰場、分頁那一層（境界、園子、分析、設定連分頁列）各框成 375×667，看小螢幕的排法
-///   -rencanGarden          自己塞一套資料（不看 -rencanSeed）：昨天一筆腿、今天沒有紀錄，拔過 9 隻
+///   -rencanGarden          自己塞一套資料（不看 -rencanSeed）：昨天一筆腿、今天沒有紀錄，拔過 11 隻
 ///                          （兩種土，一隻金的、一隻小怪），走到第二區
 ///   -rencanGardenHour N    園子當作現在是 N 點（0 到 23）
 @MainActor

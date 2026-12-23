@@ -347,9 +347,7 @@ struct GardenBackdrop: View {
             .saturation(isNight ? Self.nightSaturation : 1)
             .hueRotation(.degrees(isNight ? Self.nightHue : 0))
             if isNight {
-                // 月亮貼著上緣，矮的螢幕才不會被裁掉
-                GardenImage(art: art, name: GardenArtName.moon, size: places.sceneSize)
-                    .position(x: places.size.width / 2, y: places.sceneSize.height / 2)
+                GardenMoon(art: art, places: places)
             }
         }
         .frame(width: places.size.width, height: places.size.height)
