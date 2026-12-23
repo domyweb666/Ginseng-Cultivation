@@ -1,6 +1,7 @@
-# Handoff：介面重排做進 app，檢查線全綠，沒併 main、沒出版（work/ui-rework-1223，2026-12-24）
+# Handoff：介面重排做進 app，TestFlight 1.2（59）已出、等真機，沒併 main（work/ui-rework-1223，2026-12-24）
 
-- 分支 `work/ui-rework-1223`（1d73d9c，從 work/garden-1223 的 5ce67b2 開），已推，沒併 main、沒出 TestFlight。
+- 分支 `work/ui-rework-1223`（從 work/garden-1223 的 5ce67b2 開），已推，沒併 main。
+- TestFlight 1.2（59）：多米 2026-12-24 說出，ios.yml run 51458823506 從這條分支出，Apple 狀態 VALID，測試說明已填。沒送 App Store 審核。
 - 檢查線 run 51397821645（arm64）全綠：編譯、swift-format、SwiftLint 0 條、UI 測試 65 條 0 紅。
 - 規格：`.uiux/介面重排-2026-12-23/規劃.md`（在 main 那個資料夾，沒提交）。截圖十組在同資料夾的 `CI截圖/`，七組傳給多米了。
 - 做了什麼：
@@ -12,7 +13,7 @@
 
 ## 下一步從哪繼續
 
-1. 等多米看截圖。推 main、併 main、出 TestFlight 三件事都還沒做，都要先問他。
+1. 等多米真機看 1.2（59）的回饋。再出版（下一個 build 60）、推 main、併 main 都要先問他。
 2. 併的時候注意：這條分支疊在 work/garden-1223 上，園子也還沒併 main。
 3. 還沒測：找沒看過 app 的人問四題（題目在規劃檔）。深色模式這次沒另外截圖。
 
@@ -32,6 +33,7 @@
 - SwiftUI 的 `.clipShape`／`.clipped` 只裁畫面不裁點擊。境界碑橫幅被裁掉的上半段曾蓋住分享鍵，現在整塊 `allowsHitTesting(false)`。
 - Intel 機器跑完整輪 UI 測試要兩小時上下，arm64 約 40 分鐘但排隊久。兩邊同時跑，看先到的。
 - 推新提交會擠掉同分支正在跑的那輪。只改文件就在訊息加 `[skip ci]`。
+- 出版 `ios.yml` 手動觸發也能選機器（預設 macos-26）。Intel 機器沒拿來出過版，模擬器版會是 x86，要用之前先想 Limrun 那份吃不吃。
 - `-rencanTower off` 現在只是測試用的「記完不進戰場」，不再是關園子。
 - 最大字級的功法雷達字會疊，是原本就有的，這次沒動。
 - 留著沒刪的沒人用程式：`AchievementText.shortLine`、`seeAll`、`AchievementReport.highlights(limit:)`、`TodayListView.emptyText`。
