@@ -2,15 +2,16 @@ import XCTest
 
 /// 記一筆修煉（核心動作），從只填了身高性別、還沒量過體重的狀態起手：
 /// 開表單、選功法、用加減鈕調數字、記下、「引氣入體」的全螢幕慶祝、「今天的修煉」多一行。
-/// 記了這一筆就有境界（築基初期），境界頁從空狀態換成境界碑；還沒量過，碑下面是「手動輸入體組成」。
+/// 記了這一筆就有境界（築基初期），境界頁從空狀態換成境界碑；還沒量過，碑下面那一列寫「還沒量過體組成」，
+/// 右邊一顆「量體組成」。
+/// 2026-12-23 介面重排：今天的修煉清單不在境界頁上了，境界頁多一張「今天」卡（沒東西時整張不放），
+/// 清單從卡片第三列「今天練了幾門」彈出來。
 /// 沒量過體重時預覽那格是一句說明；有體重的即時預覽在 LogPreviewUITests。
 final class LogUITests: RencanUITestCase {
-    private let emptyNote = "今天還沒記。練完記最重那一組就好，三十秒。"
-
     func test記一筆後今天的修煉多一行() {
         launch(["-rencanSeed", "profile"] + Self.gameOff)
         seeText("還沒開始修煉", timeout: 30)
-        waitForText(emptyNote)
+        XCTAssertFalse(element(id: "today-card").exists, "沒記過、土裡也沒東西，不該有「今天」卡")
         tapVisibleButton("記一筆修煉")
         let submit = require(app.buttons["記下"], "記一筆表單的「記下」按鈕")
         shot("表單打開")
@@ -37,12 +38,26 @@ final class LogUITests: RencanUITestCase {
         XCTAssertFalse(app.staticTexts["還沒開始修煉"].exists, "記了一筆，空狀態還在")
         shot("記下之後")
 
-        // 境界碑比空狀態那張卡高，「今天的修煉」要多捲一點才看得到。
-        let rows = anyElements(containing: "25 公斤 × 6 下 × 3 組")
-        scrollToSee(rows, "今天的修煉裡剛記的那一筆")
-        requireVisible(anyElements(containing: "拔山式"), "今天的修煉裡的「拔山式」")
-        XCTAssertFalse(app.staticTexts[emptyNote].exists, "記了一筆，「今天還沒記」那句還在")
+        // 只記了修煉、沒量過：體組成那一列照樣在，右邊是「量體組成」
+        scrollAboveTabBar(idQuery("realm-measure"), "體組成列的「量體組成」")
+        let info = requireVisible(idQuery("source-info"), "體組成那一列左邊的字")
+        XCTAssertTrue(info.label.contains("還沒量過體組成"), "沒量過時那一列寫的是：\(info.label)")
+
+        // 「今天」卡：這一筆給的三發大招、今天練了一門
+        scrollAboveTabBar(idQuery("today-lifts"), "記了一筆之後「今天」卡最下面那一列")
+        require(element(id: "today-card"), "「今天」卡")
+        let charges = requireVisible(idQuery("today-charges"), "「今天」卡的大招那一列")
+        XCTAssertTrue(charges.label.contains("還有 3 發大招"), "大招那一列寫的是：\(charges.label)")
+        let lifts = requireVisible(idQuery("today-lifts"), "「今天」卡的今天練了幾門")
+        XCTAssertTrue(lifts.label.contains("今天練了 1 門"), "那一列寫的是：\(lifts.label)")
+        XCTAssertTrue(lifts.label.contains("拔山式"), "那一列沒寫練了哪一門：\(lifts.label)")
+        XCTAssertFalse(element(id: "today-ripe").exists, "今天才種下，不該有可以拔的那一列")
+        shot("今天卡")
+
+        openTodayLifts()
+        requireVisible(anyElements(containing: "25 公斤 × 6 下 × 3 組"), "今天的修煉裡剛記的那一筆")
         shot("今天的修煉多一行")
+        closeTodayLifts()
     }
 }
 
@@ -76,8 +91,9 @@ final class LogPreviewUITests: RencanUITestCase {
 
         submit.tap()
         passRecordToast(shotName: "破紀錄的小提示", sheetButton: submit)
+        openTodayLifts()
         let rows = anyElements(containing: "102.5 公斤 × 5 下 × 3 組")
-        scrollToSee(rows, "今天的修煉裡剛記的 102.5 公斤那一筆")
+        requireVisible(rows, "今天的修煉裡剛記的 102.5 公斤那一筆")
         shot("今天的修煉三筆")
     }
 
@@ -97,22 +113,25 @@ final class LogPreviewUITests: RencanUITestCase {
 }
 
 /// 回來還沒記、再記一筆（2026-11-25）：`-rencanSeed away` 是示範資料，修煉全部往前推 40 天。
-/// 境界頁第一屏的頂列的宗門身分寫「9 天修煉都還在」，不放「本週 0 天」；照上次的數字記一筆就是「出關」。
+/// 境界碑上宗門那一行寫「9 天修煉都還在」（2026-12-23 從頁面頂列收進境界碑）；最近沒練、土裡沒東西、
+/// 沒有大招，境界頁沒有「今天」卡；天數搬到分析頁「修煉天數」那一層，不放「本週 0 天」。
+/// 照上次的數字記一筆就是「出關」。
 /// 這一筆多 10 點道行，離下一期還遠，不會變成境界突破；9 天、金丹是外門弟子，下一步是升內門。
 final class AwayUITests: RencanUITestCase {
     func test隔40天回來記一筆是出關() {
         launch(["-rencanSeed", "away"] + Self.gameOff)
         seeStele(timeout: 30)
         let stillHere = "9 天修煉都還在"
-        let sect = requireVisible(idQuery("realm-sect"), "第一屏頂列的宗門身分")
-        XCTAssertTrue(sect.label.contains(stillHere), "頂列的宗門身分是：\(sect.label)")
+        let sect = requireVisible(idQuery("realm-sect"), "境界碑上的宗門身分")
+        XCTAssertTrue(sect.label.contains(stillHere), "境界碑上的宗門身分是：\(sect.label)")
+        XCTAssertFalse(element(id: "today-card").exists, "最近沒練、沒大招，不該有「今天」卡")
         shot("第一屏-天數都還在")
-        scrollDown()
-        scrollDown()
-        seeText("你的 9 天修煉都還在，練一門就出關。")
-        requireVisible(anyElements(containing: "累計修煉"), "三格天數裡的累計")
+        openAnalysisDetail("analysis-card-days")
+        requireVisible(anyElements(containing: "累計修煉"), "修煉天數那一層的累計")
         XCTAssertNil(visibleElement(in: anyElements(containing: "本週")), "這週 0 天，還放著「本週」")
-        shot("境界頁-回來還沒記")
+        shot("修煉天數-回來還沒記")
+        openTab("境界")
+        seeStele()
 
         tapVisibleButton("記一筆修煉")
         let submit = require(app.buttons["記下"], "記一筆表單的「記下」按鈕")
@@ -124,11 +143,17 @@ final class AwayUITests: RencanUITestCase {
         submit.tap()
         require(anyElements(containing: "累計修煉 10 天").firstMatch, "慶祝上的累計天數", timeout: 8)
         passCelebration(heading: "出關", shotName: "出關慶祝", sheetButton: submit)
-        scrollToSee(anyElements(containing: "62.5 公斤 × 5 下 × 3 組"), "今天的修煉裡剛記的那一筆")
+        let next = requireVisible(idQuery("realm-sect"), "記完之後境界碑上的宗門身分").label
+        XCTAssertTrue(next.contains("升內門弟子"), "記完之後宗門那一行沒換回下一步：\(next)")
+        openTodayLifts()
+        requireVisible(
+            anyElements(containing: "62.5 公斤 × 5 下 × 3 組"), "今天的修煉裡剛記的那一筆"
+        )
+        shot("出關之後今天的修煉")
+        closeTodayLifts()
+        openAnalysisDetail("analysis-card-days")
         requireVisible(anyElements(containing: "本週"), "記了一筆之後回來的「本週」")
-        shot("出關之後的境界頁")
-        let next = element(id: "realm-sect").label
-        XCTAssertTrue(next.contains("升內門弟子"), "記完之後頂列的宗門身分沒換回下一步：\(next)")
+        shot("出關之後的修煉天數")
     }
 }
 
@@ -165,7 +190,8 @@ final class LogDoubleTapUITests: RencanUITestCase {
         submit.doubleTap()
         passRecordToast(shotName: "連點記下的小提示", sheetButton: submit)
         let detail = "102.5 公斤 × 5 下 × 3 組"
-        scrollToSee(anyElements(containing: detail), "今天的修煉裡剛記的那一筆")
+        openTodayLifts()
+        requireVisible(anyElements(containing: detail), "今天的修煉裡剛記的那一筆")
         shot("連點記下之後")
         let rows = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", detail))
         XCTAssertEqual(rows.count, 1, "連點兩下「記下」，存成 \(rows.count) 筆")
@@ -201,7 +227,7 @@ final class LogHomeUITests: RencanUITestCase {
     }
 
     /// 從只填了身高性別起手，記一筆伏地挺身：慶祝是引氣入體，清單那一列寫「6 下 × 3 組」，
-    /// 功法頁的雷達圖預設看剛練的居家那一張（伏虎式在上面）、伏虎式那張卡攤開。
+    /// 分析頁功法那一層的雷達圖預設看剛練的居家那一張（伏虎式在上面）、伏虎式那張卡攤開。
     func test記一筆伏地挺身功法頁多一張伏虎式() {
         launch(["-rencanSeed", "profile"] + Self.gameOff)
         seeText("還沒開始修煉", timeout: 30)
@@ -213,12 +239,12 @@ final class LogHomeUITests: RencanUITestCase {
         waitForText("次數 6")
         submit.tap()
         passCelebration(heading: "引氣入體", shotName: "伏地挺身引氣入體", sheetButton: submit)
-        let rows = anyElements(containing: "6 下 × 3 組")
-        scrollToSee(rows, "今天的修煉裡剛記的伏地挺身")
+        openTodayLifts()
+        requireVisible(anyElements(containing: "6 下 × 3 組"), "今天的修煉裡剛記的伏地挺身")
         shot("今天的修煉有伏虎式")
+        closeTodayLifts()
 
-        openTab("分析")
-        tapVisibleButton("功法")
+        openAnalysisDetail("analysis-card-gong")
         seeText("功法雷達")
         let radar = require(element(id: "gong-radar"), "功法雷達")
         XCTAssertTrue(radar.label.contains("伏虎式"), "雷達沒有預設看居家那一張：\(radar.label)")

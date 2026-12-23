@@ -34,8 +34,9 @@ final class MeasureUITests: RencanUITestCase {
         requireVisible(anyElements(containing: "根基穩固・體脂 15.0%"), "境界碑上的根基那一行")
         XCTAssertFalse(app.staticTexts["還沒開始修煉"].exists, "量過了，空狀態還在")
         shot("境界碑有數字")
-        // 來源列在境界碑下面，立繪變高之後可能要捲一下才看得到。
-        scrollToSee(anyElements(containing: "70.0 公斤・體脂 15.0%"), "來源列的體重與體脂")
+        // 體組成那一列在境界碑下面，立繪很高，要捲一下才看得到。量過之後右邊還是同一顆「量體組成」。
+        scrollAboveTabBar(anyElements(containing: "70.0 公斤・體脂 15.0%"), "體組成列的體重與體脂")
+        requireVisible(idQuery("realm-measure"), "體組成列的「量體組成」")
         shot("來源列")
     }
 
@@ -51,12 +52,12 @@ final class MeasureUITests: RencanUITestCase {
 
 /// 量過不只一次的人（示範資料），表單預覽要寫「體魄看近 3 次的平均」：
 /// 今天這筆加上 9 天前、40 天前，三筆都在 90 天內、體脂都在門檻以內。欄位已經帶了上次的數字，不用打。
+/// 入口是境界頁體組成那一列右邊的「量體組成」（2026-12-23 介面重排，原本是「手動輸入」）。
 final class MeasureAverageUITests: RencanUITestCase {
     func test預覽寫看近三次的平均() {
         launch(["-rencanSeed", "demo"])
         seeStele(timeout: 30)
-        scrollDown()
-        tapVisibleButton("手動輸入")
+        scrollAboveTabBar(idQuery("realm-measure"), "體組成列的「量體組成」").tap()
         require(app.buttons["結算境界"], "體組成表單的「結算境界」按鈕")
         let preview = require(element(id: "measurement-preview"), "結算後的預覽")
         let text = preview.label

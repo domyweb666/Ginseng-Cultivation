@@ -23,6 +23,8 @@ import SwiftData
 ///   -rencanTower won       剛打贏關主的卡
 ///   -rencanTower hit       停在主角打到的那一格，看六境的動畫
 ///   -rencanTower skill     停在坐馬樁打中的那一格，點關主換下一門，十九門輪著看
+///   -rencanTower off       記完一筆就算拿到大招也不自動進戰場，留在原本那一頁（別的都不影響：
+///                          分頁列、園子、補發大招照常；要看記完那一頁結果的測試帶這個）
 ///   -rencanTowerSmall      戰場、分頁那一層（境界、園子、分析、設定連分頁列）各框成 375×667，看小螢幕的排法
 ///   -rencanGarden          自己塞一套資料（不看 -rencanSeed）：昨天一筆腿、今天沒有紀錄，拔過 9 隻
 ///                          （兩種土，一隻金的、一隻小怪），走到第二區
@@ -241,6 +243,16 @@ extension UITestSupport {
     /// 分頁列的園子要不要直接開戰場。平常只有記完一筆才會進戰場。
     static var startsInFight: Bool {
         towerScene != nil
+    }
+
+    /// 記完一筆就算拿到大招也不自動進戰場，留在原本那一頁（-rencanTower off）。
+    /// 只有 UI 測試認這個參數：要看記完那一頁結果的測試用。大招照發，園子與分頁列都不受影響。
+    static var staysAfterLog: Bool {
+        #if DEBUG
+            return isUITest && argument(after: "-rencanTower") == "off"
+        #else
+            return false
+        #endif
     }
 
     /// 園子當作現在幾點；平常是 nil，照手機的時間。

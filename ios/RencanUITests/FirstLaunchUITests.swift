@@ -26,8 +26,11 @@ final class FirstLaunchUITests: RencanUITestCase {
 
         tapVisibleButton("開始")
         seeText("還沒開始修煉")
-        waitForText("今天還沒記。練完記最重那一組就好，三十秒。")
-        require(anyElements(containing: "雜役弟子").firstMatch, "宗門身分「雜役弟子」")
+        // 2026-12-23 介面重排：空狀態只有那張卡。頂列的宗門身分收進境界碑（還沒有境界碑），
+        // 頁面最下面的「今天還沒記」那句跟著清單搬走；沒東西時也沒有「今天」卡。
+        requireVisible(app.buttons.matching(named("手動輸入體組成")), "空狀態的「手動輸入體組成」")
+        XCTAssertFalse(element(id: "today-card").exists, "什麼都還沒有，不該有「今天」卡")
+        XCTAssertEqual(tabButtons.count, 4, "進了境界頁，分頁列不是四格")
         shot("境界頁空狀態")
 
         // 剛才填的身高有存起來

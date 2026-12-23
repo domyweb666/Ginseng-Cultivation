@@ -1,7 +1,9 @@
 import XCTest
 
 // 打關主（練幾組就有幾發大招，2026-12-22；12-23 起記完一筆才進來，只剩關主）：丟大招、大招丟完、
-// 去睡覺、打贏的卡、從各個地方記一筆會到哪，再到設定頁把遊戲層關掉。園子畫面自己的測試在 GardenUITests。
+// 去睡覺、打贏的卡、從各個地方記一筆會到哪。園子畫面自己的測試在 GardenUITests。
+// 2026-12-23 介面重排：園子是分頁列上的一頁，戰場還是全螢幕蓋上來；園子開關拿掉了（原本最後一支
+// 「設定頁關掉之後分頁列換回週報」跟著刪掉）。
 // UI 測試模式下戰場不走時間（TowerScreen.fight），關主一打開就落地。帶 -rencanTower 時點分頁列的園子
 // 直接進戰場（UITestSupport）：boss 滿血而且有招可丟、spent 招丟完了、關主剩 7 格、won 剛打贏、
 // hit 停在主角打到的那一格、skill 停在一門功法打中的那一格。大招是照示範資料的組數發的。
@@ -42,19 +44,23 @@ final class TowerUITests: RencanUITestCase {
         seeStele()
     }
 
-    /// 從園子按記修煉：取消回園子；記了一筆、拿到大招就進戰場。
-    func test從園子記一筆取消回園子存好進戰場() {
+    /// 在園子那一頁按分頁列的加號（園子自己的「記修煉」2026-12-23 拿掉了）：取消回園子；
+    /// 記了一筆、拿到大招就進戰場，戰場按返回回到園子。
+    func test在園子按加號記一筆取消回園子存好進戰場() {
         launch(["-rencanGarden", "-rencanGardenHour", "3"])
         seeStele(timeout: 30)
-        tapTowerTab()
-        requireVisible(idQuery("garden-log"), "園子的「記修煉」", timeout: 20).tap()
+        openGardenPage()
+        tapVisibleButton("記一筆修煉")
         requireVisible(app.buttons.matching(named("記下")), "記一筆的表單", timeout: 20)
         tapVisibleButton("取消")
-        requireVisible(idQuery("garden-log"), "取消之後回到園子", timeout: 20).tap()
+        requireVisible(idQuery("garden-title"), "取消之後回到園子", timeout: 20)
+        tapVisibleButton("記一筆修煉")
         requireVisible(app.buttons.matching(named("記下")), "記一筆的表單", timeout: 20).tap()
         requireVisible(idQuery("tower-place"), "記完進戰場", timeout: 20)
         requireVisible(anyElements(containing: "腿還有 6 發"), "昨天三發加今天三發")
         shot("從園子記完進戰場")
+        requireVisible(idQuery("tower-back"), "返回鈕").tap()
+        requireVisible(idQuery("garden-title"), "戰場返回後的園子", timeout: 20)
     }
 
     /// 過了早上 5 點、昨天有練：園子那格有紅點；還沒 5 點沒有。
@@ -76,18 +82,19 @@ final class TowerUITests: RencanUITestCase {
         element.value as? String ?? ""
     }
 
-    /// 還有大招也可以先去睡；剛丟的那一發算數。
+    /// 還有大招也可以先去睡；剛丟的那一發算數。戰場是從境界頁進來的，去睡覺之後底下換成園子那一頁。
     func test去睡覺回園子丟過的不會少() {
         openTower("boss")
         let cells = requireVisible(idQuery("tower-cells"), "關主的血格", timeout: 20)
         requireVisible(idQuery("tower-slot-腿"), "腿那一顆圓鈕").tap()
         expectLabel(cells, "還剩 19 格")
         requireVisible(idQuery("tower-sleep"), "「去睡覺」").tap()
-        requireVisible(idQuery("garden-back"), "園子的返回鈕", timeout: 20)
-        XCTAssertFalse(element(id: "tower-place").exists, "去睡覺之後還在戰場")
+        requireVisible(idQuery("garden-title"), "去睡覺之後的園子", timeout: 20)
+        waitGone("tower-place", "戰場")
+        let tab = requireVisible(idQuery("tab-garden"), "分頁列的園子")
+        XCTAssertTrue(waitUntil(timeout: 5) { tab.isSelected }, "去睡覺之後分頁列選中的不是園子")
         shot("去睡覺")
-        requireVisible(idQuery("garden-back"), "園子的返回鈕").tap()
-        seeStele()
+        // 帶 -rencanTower 時點園子那格是直接進戰場，人已經在園子頁也一樣
         tapTowerTab()
         let kept = requireVisible(idQuery("tower-cells"), "再進來的血格", timeout: 20)
         XCTAssertEqual(kept.label, "還剩 19 格", "睡過之後，血格不該補回去")
@@ -207,25 +214,5 @@ final class TowerUITests: RencanUITestCase {
         requireVisible(idQuery("tower-log-button"), "「記修煉」")
         requireVisible(idQuery("tower-sleep"), "「去睡覺」")
         shot("大字戰場")
-    }
-
-    func test設定頁關掉之後分頁列換回週報() {
-        launch(["-rencanSeed", "demo"])
-        seeStele(timeout: 30)
-        openTab("設定")
-        let toggle = scrollToPlace(idQuery("settings-tower"), "「園子」開關")
-        XCTAssertEqual(switchValue(toggle), "1", "「園子」預設要是開的")
-        tapSwitchKnob(toggle)
-        confirmSwitch(toggle, becomes: "0", "「園子」")
-        shot("設定頁關掉")
-
-        openTab("境界")
-        seeStele()
-        let isGone = waitUntil(timeout: 5) { !self.element(id: "tab-garden").exists }
-        XCTAssertTrue(isGone, "遊戲層關掉了，分頁列還有園子")
-        requireVisible(idQuery("tab-週報"), "分頁列換回的週報")
-        XCTAssertFalse(element(id: "realm-weekly-card").exists, "週報在分頁列，境界頁不該重複放")
-        scrollToPlace(anyElements(containing: "累計修煉"), "關掉之後還在的「累計修煉」")
-        shot("關掉後境界頁")
     }
 }

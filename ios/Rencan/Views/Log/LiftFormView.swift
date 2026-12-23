@@ -204,8 +204,8 @@ struct LiftFormView: View {
         do {
             let judgement = try store.addLift(draft, digest: digest)
             let gained = collectCharges()
-            if gained > 0 {
-                // 表單收掉、慶祝放完就進戰場
+            if gained > 0, !UITestSupport.staysAfterLog {
+                // 表單收掉、慶祝放完就進戰場（UI 測試帶 -rencanTower off 時留在原本那一頁）
                 flow.fightAfterLog()
             }
             flow.sheet = nil

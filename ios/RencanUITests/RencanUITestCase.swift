@@ -50,15 +50,25 @@ class RencanUITestCase: XCTestCase {
         app.launch()
     }
 
-    /// 記一筆之後要留在境界頁看結果的測試帶這個：遊戲層關掉，記完就不會進戰場。
-    /// 進戰場那條路在 TowerUITests 走。
+    /// 記一筆之後要留在原本那一頁看結果的測試帶這個：只給測試用，記完就算拿到大招也不自動進戰場
+    /// （UITestSupport.staysAfterLog）。大招照發、園子與分頁列都照常。進戰場那條路在 TowerUITests 走。
+    /// 名字是園子還有開關時取的（2026-12-23 介面重排拿掉開關），沿用。
     static let gameOff = ["-rencanTower", "off"]
 
     /// 截一張圖。檔名前面自動加流水號，照走的順序排。
     func shot(_ name: String) {
         shotIndex += 1
         let prefix = String(describing: type(of: self)).replacingOccurrences(of: "UITests", with: "")
-        let fileName = String(format: "%@-%02d-%@", prefix, shotIndex, name)
+        save(String(format: "%@-%02d-%@", prefix, shotIndex, name))
+    }
+
+    /// 截一張圖，檔名就是給的名字，不加類別名與流水號。給人看的那幾張（rework- 開頭）用這個，
+    /// 找檔案時不用猜流水號；名字要自己保證不重複。
+    func plainShot(_ fileName: String) {
+        save(fileName)
+    }
+
+    private func save(_ fileName: String) {
         let screenshot = XCUIScreen.main.screenshot()
         let attachment = XCTAttachment(screenshot: screenshot)
         attachment.name = fileName
@@ -198,13 +208,14 @@ extension RencanUITestCase {
 
     /// 底部分頁列的四格（中間的加號不算，它的識別碼是 log-plus）。
     /// 2026-11-18 起分頁列是 app 自己畫的（RencanTabBar），
-    /// 不在 tabBars 裡，靠識別碼 tab-境界、tab-分析、tab-garden、tab-設定 找。
+    /// 不在 tabBars 裡，靠識別碼 tab-境界、tab-garden、tab-分析、tab-設定 找（由左到右）。
     var tabButtons: XCUIElementQuery {
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "tab-"))
     }
 
-    /// 點底部分頁列的那一格（境界、分析、設定），等它變成選中。
-    /// 不用 tapVisibleButton：分析頁的分段也有一顆「境界」，同名會點錯。
+    /// 點底部分頁列的那一格（境界、garden、分析、設定），等它變成選中。
+    /// 用識別碼找，不用 tapVisibleButton：別的地方也有叫「境界」「功法」的字，同名會點錯。
+    /// 帶 -rencanTower boss 這類參數時點園子是直接進戰場、不會選中，那種用 TowerUITests 自己的點法。
     func openTab(
         _ label: String, timeout: TimeInterval = 15, file: StaticString = #filePath,
         line: UInt = #line
@@ -222,6 +233,66 @@ extension RencanUITestCase {
             isSelected = waitUntil(timeout: 5) { tab.isSelected }
         }
         XCTAssertTrue(isSelected, "點了分頁列的「\(label)」，它沒有變成選中", file: file, line: line)
+    }
+
+    /// 點分頁列的園子，等園子那一頁出來（三種樣子最上面都有 garden-title）。
+    func openGardenPage(file: StaticString = #filePath, line: UInt = #line) {
+        openTab("garden", file: file, line: line)
+        requireVisible(idQuery("garden-title"), "園子那一頁", timeout: 20, file: file, line: line)
+    }
+
+    /// 分頁列的上緣在螢幕上的哪裡。四格都在同一排，拿境界那格量。
+    var tabBarTop: CGFloat {
+        app.buttons["tab-境界"].firstMatch.frame.minY
+    }
+
+    /// 捲到看得到，再捲到它的下緣在分頁列上方才回傳。懸浮分頁列蓋在畫面底部，元素停在它底下時
+    /// isHittable 照樣是真的，點下去卻點到分頁列（2026-11-19 雷達圖改直寫變高後紅過一次）。
+    @discardableResult
+    func scrollAboveTabBar(_ query: XCUIElementQuery, _ what: String) -> XCUIElement {
+        let target = scrollToSee(query, what, maxDrags: 8)
+        let top = tabBarTop
+        for _ in 0..<2 where target.frame.maxY > top {
+            scrollDown()
+        }
+        return target
+    }
+
+    /// 到分析頁的第二層：card 是第一層那張卡的識別碼（analysis-card-gong、-realm、-days）。
+    /// 上次停在第二層的話先回第一層再點。
+    func openAnalysisDetail(_ card: String, file: StaticString = #filePath, line: UInt = #line) {
+        openTab("分析", file: file, line: line)
+        let back = idQuery("analysis-back")
+        let cards = idQuery(card)
+        _ = waitUntil(timeout: 5) {
+            self.visibleElement(in: back) != nil || self.visibleElement(in: cards) != nil
+        }
+        if let shownBack = visibleElement(in: back) {
+            shownBack.tap()
+        }
+        requireVisible(cards, "分析頁第一層的卡 \(card)", file: file, line: line).tap()
+        requireVisible(back, "分析頁第二層的返回", file: file, line: line)
+    }
+
+    /// 今天的修煉那張表單開著沒。認表單頂列的標題：境界頁上已經沒有這幾個字了。
+    var isTodayListOpen: Bool {
+        app.staticTexts["今天的修煉"].firstMatch.exists
+    }
+
+    /// 境界頁「今天」卡的第三列點下去，等今天的修煉那張表單出來。要在境界頁、今天有記才叫。
+    /// 那一列是卡片最下面一列，它在分頁列上方，整張卡就都在。
+    func openTodayLifts(file: StaticString = #filePath, line: UInt = #line) {
+        // 剛記完的小提示浮在分頁列上面，會擋到卡片最下面那一列，等它收掉再點
+        _ = waitUntil(timeout: 5) { !self.element(id: "toast").exists }
+        scrollAboveTabBar(idQuery("today-lifts"), "「今天」卡的「今天練了幾門」").tap()
+        seeText("今天的修煉", file: file, line: line)
+    }
+
+    /// 關掉今天的修煉表單，等它收完。
+    func closeTodayLifts() {
+        tapVisibleButton("關閉")
+        let isClosed = waitUntil(timeout: 5) { !self.isTodayListOpen }
+        XCTAssertTrue(isClosed, "按了「關閉」，今天的修煉表單沒有收回去")
     }
 
     /// 幾個元素裡先出現的那一個；都沒出現回 nil。

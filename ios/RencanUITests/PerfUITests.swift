@@ -38,11 +38,12 @@ final class PerfUITests: RencanUITestCase {
 
     private func measureGongSegment() {
         openTab("分析")
+        let card = requireVisible(idQuery("analysis-card-gong"), "分析頁的功法卡", timeout: 60)
         let elapsed = seconds {
-            tapVisibleButton("功法", timeout: 60)
+            card.tap()
             seeText("功法雷達", timeout: 60)
         }
-        note("分析頁點「功法」到看見雷達", elapsed)
+        note("分析頁點功法卡到看見雷達", elapsed)
         openTab("境界")
         seeStele(timeout: 60)
     }

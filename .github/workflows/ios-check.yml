@@ -39,8 +39,9 @@ jobs:
 
   ui-check:
     name: 編譯、lint、模擬器截圖（macOS）
-    runs-on: macos-26
-    timeout-minutes: 60
+    # 2026-12-23：arm64 的 macos-26 排了半小時沒排到機器，改用 Intel 那一組（幾分鐘就開跑，但跑得慢）
+    runs-on: macos-26-intel
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
 

@@ -83,8 +83,11 @@ final class SettingsOverviewUITests: RencanUITestCase {
         requireVisible(anyElements(containing: "174"), "身高 174")
         shot("設定頁-頂")
 
+        // 最上面沒有成就入口卡了（2026-12-23 搬到分析頁第四張卡）
+        XCTAssertNil(visibleElement(in: idQuery("achievements-entry")), "設定頁還放著成就入口卡")
+
         // 一次捲不到半個螢幕，區塊變多了，捲九次才到底（2026-12-20 一般區多一列「產品更新」，七次改八次；
-        // 同一天再多一列「園子」，八次改九次）；
+        // 同一天再多一列「園子」，八次改九次；2026-12-23 園子那一列與成就卡拿掉，多捲的那幾次已經到底，不影響）；
         // 捲到底那一拖會回彈，先查一次元素等畫面停下來再截。
         let version = element(id: "veggie-version")
         for index in 1...9 {
@@ -108,7 +111,9 @@ final class SettingsOverviewUITests: RencanUITestCase {
         require(element(id: "settings-notifications"), "「通知」那一列")
         require(element(id: "settings-haptics"), "「觸覺回饋」開關")
         require(element(id: "settings-update-notice"), "「產品更新」開關")
-        require(element(id: "settings-tower"), "「園子」開關")
+        // 園子的開關 2026-12-23 拿掉了：設定頁不該再有寫著「園子」的開關
+        let gardenSwitches = app.switches.matching(NSPredicate(format: "label CONTAINS %@", "園子"))
+        XCTAssertEqual(gardenSwitches.count, 0, "設定頁還有「園子」開關")
         require(element(id: "settings-export"), "「匯出資料」那一列")
         require(element(id: "settings-import"), "「匯入資料」那一列")
         require(element(id: "settings-erase-all"), "「清除所有資料」那一列")

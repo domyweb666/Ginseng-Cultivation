@@ -1,6 +1,7 @@
 import XCTest
 
-/// 三頁外框：打開停在境界頁；底部分頁列四格（境界、分析、園子、設定），三頁左右滑也換得了；
+/// 四頁外框（2026-12-23 介面重排）：打開停在境界頁；底部分頁列四格（境界、園子、分析、設定），
+/// 境界、分析、設定三頁左右滑也換得了，園子只能點分頁列進出、進去之後分頁列還在；
 /// 中間的加號在別頁也開得了記一筆修煉。
 /// 帶 `-rencanSeed profile`（已填身高與性別），不然會停在第一次打開那頁。
 final class ShellUITests: RencanUITestCase {
@@ -9,23 +10,18 @@ final class ShellUITests: RencanUITestCase {
         seeText("還沒開始修煉", timeout: 30)
         let tabs = tabButtons
         XCTAssertEqual(
-            tabs.allElementsBoundByIndex.map(\.label), ["境界", "分析", "園子", "設定"],
-            "分頁列由左到右應該是境界、分析、園子、設定"
+            tabs.allElementsBoundByIndex.map(\.label), ["境界", "園子", "分析", "設定"],
+            "分頁列由左到右應該是境界、園子、分析、設定"
         )
         XCTAssertTrue(tabs.matching(named("境界")).firstMatch.isSelected, "打開時選中的不是境界")
         shot("境界頁")
 
-        // 分析頁：切到功法段（分段是 app 自己畫的，靠識別碼 segment- 跟分頁列的「境界」分開找）
+        // 分析頁：第一層是四張卡，整張都按得到
         openTab("分析")
-        let gong = app.buttons.matching(identifier: "segment-功法")
-        let realm = app.buttons.matching(identifier: "segment-境界")
-        let gongSegment = requireVisible(gong, "分析頁分段的「功法」")
-        XCTAssertGreaterThanOrEqual(gongSegment.frame.height, 44, "分段不到 44 點高")
-        gongSegment.tap()
-        seeText("功法雷達")
-        shot("分析頁功法段")
-        XCTAssertTrue(gong.firstMatch.isSelected, "點了「功法」，它沒有變成選中")
-        requireVisible(realm, "分析頁分段的「境界」").tap()
+        let gong = idQuery("analysis-card-gong")
+        let gongCard = requireVisible(gong, "分析頁第一層的功法卡")
+        XCTAssertGreaterThanOrEqual(gongCard.frame.height, 44, "功法卡不到 44 點高")
+        shot("分析頁")
 
         // 分頁列中間的加號：不在境界頁也開得了記一筆修煉
         tapVisibleButton("記一筆修煉")
@@ -34,16 +30,18 @@ final class ShellUITests: RencanUITestCase {
         tapButton("取消")
         requireVisible(gong, "關掉表單後的分析頁")
 
-        // 園子：全螢幕打開，返回之後還在原本那一頁
-        requireVisible(idQuery("tab-garden"), "分頁列的園子").tap()
-        let back = requireVisible(idQuery("garden-back"), "園子的返回鈕", timeout: 20)
+        // 園子：真的一頁，分頁列與加號都還在，點別格就離開
+        openGardenPage()
+        XCTAssertEqual(tabButtons.count, 4, "園子頁上分頁列少了格子")
+        requireVisible(idQuery("log-plus"), "園子頁上的加號")
         shot("還沒修煉就打開園子")
-        back.tap()
-        requireVisible(gong, "從園子返回後的分析頁")
 
         // 設定頁
         openTab("設定")
         seeText("身體")
+        let title = idQuery("garden-title")
+        let isGardenGone = waitUntil(timeout: 5) { self.visibleElement(in: title) == nil }
+        XCTAssertTrue(isGardenGone, "點了分頁列的設定，園子還蓋在上面")
         shot("設定頁")
 
         openTab("境界")
@@ -52,6 +50,7 @@ final class ShellUITests: RencanUITestCase {
     }
 
     /// 2026-11-18 多米要的：左右滑換頁，分頁列跟著換選中的那格。
+    /// 園子不在左右滑裡（拔小人蔘是往上拉，放一起會誤觸）：從境界往左滑到的是分析。
     func test左右滑換頁() {
         launch(["-rencanSeed", "profile"])
         seeText("還沒開始修煉", timeout: 30)
@@ -79,19 +78,7 @@ final class ShellUITests: RencanUITestCase {
         scrollDown()
         shot("週報-往下捲")
         tapVisibleButton("關閉")
-        seeStele()
-    }
-
-    /// 遊戲層關掉：分頁列那格換回週報，境界頁不重複放入口卡。新手點開是空狀態。
-    func test遊戲層關掉分頁列換回週報() {
-        launch(["-rencanSeed", "profile", "-rencanTower", "off"])
-        seeText("還沒開始修煉", timeout: 30)
-        XCTAssertFalse(element(id: "tab-garden").exists, "遊戲層關著，分頁列不該有園子")
-        requireVisible(idQuery("tab-週報"), "分頁列的週報").tap()
-        requireVisible(idQuery("weekly-report"), "週報")
-        shot("週報-空狀態")
-        tapVisibleButton("關閉")
-        seeText("還沒開始修煉")
+        requireVisible(idQuery("realm-weekly-card"), "關掉週報後的境界頁")
     }
 
     private func tabSelected(_ label: String) -> Bool {

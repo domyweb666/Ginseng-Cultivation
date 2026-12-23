@@ -4,6 +4,8 @@ import XCTest
 // 九天十三筆修煉（今天兩筆：坐馬樁 100 公斤、推山掌 62.5 公斤）。
 // 修為約 2100（道行 90、功法 1250、體魄近 800），金丹後期；修煉 9 天，宗門身分是外門弟子。
 // 斷言不寫死修為的數字（那是規則引擎算的），認境界、期別與體脂那一句。
+// 最近七天練了四天（6、4、2 天前與今天）：土裡有三隻可以拔、十五發大招、今天練了兩門，
+// 境界頁「今天」卡三列都在（2026-12-23 介面重排）。
 // 一個流程一個類別：截圖檔名的流水號是每個測試各自從 01 起算，分開才不會撞名。
 
 extension RencanUITestCase {
@@ -13,29 +15,65 @@ extension RencanUITestCase {
     }
 }
 
-/// 境界頁，加上分析頁的境界段從頭捲到尾：宗門卡、FFMI 走勢、突破紀錄、天梯、境界怎麼算。
+/// 境界頁（境界碑、體組成列、「今天」卡），加上分析頁境界那一層從頭捲到尾：
+/// 宗門卡、FFMI 走勢、突破紀錄、天梯、境界怎麼算。
 final class DemoRealmUITests: RencanUITestCase {
-    func test示範資料境界頁與分析境界段() {
+    func test示範資料境界頁與分析境界那一層() {
         launch(["-rencanSeed", "demo"])
         seeStele(timeout: 30)
         requireVisible(anyElements(containing: "根基穩固・體脂 14.2%"), "境界碑上修為與根基那一行")
-        require(element(id: "realm-sect"), "境界頁頂列的宗門身分")
+        let sect = requireVisible(idQuery("realm-sect"), "境界碑上的宗門身分")
+        XCTAssertTrue(sect.label.contains("外門弟子"), "宗門那一行唸的是：\(sect.label)")
+        requireVisible(idQuery("share-card-open"), "境界頁右上角的分享鍵")
         shot("境界頁")
-        scrollToSee(anyElements(containing: "100 公斤 × 5 下 × 3 組"), "今天的坐馬樁那一筆")
+        scrollAboveTabBar(idQuery("today-lifts"), "「今天」卡最下面那一列")
+        require(element(id: "today-card"), "「今天」卡")
+        shot("境界頁-今天卡")
+        openTodayLifts()
+        require(element(id: "today-list"), "今天的修煉表單裡的清單")
+        requireVisible(anyElements(containing: "100 公斤 × 5 下 × 3 組"), "今天的坐馬樁那一筆")
         shot("境界頁-今天的修煉")
-        scrollUp()
+        closeTodayLifts()
 
-        openAnalysis()
-        shot("分析境界段-頂")
-        scrollShots("分析境界段", count: 3)
+        openAnalysisDetail("analysis-card-realm")
+        shot("分析境界-頂")
+        scrollShots("分析境界", count: 3)
         checkRealmSection()
 
         let rules = app.buttons.matching(named("境界怎麼算"))
         scrollToSee(rules, "「境界怎麼算」那一列").tap()
         require(textContaining("體脂秤誤差大"), "點開「境界怎麼算」後的說明")
         scrollDown()
-        shot("分析境界段-境界怎麼算點開")
+        shot("分析境界-境界怎麼算點開")
         checkSourcesPage(shotName: "境界怎麼算-出處頁")
+    }
+
+    /// 「今天」卡三列：可以拔的點了到園子、大招點了進戰場（返回回境界頁）、今天練了幾門在上一支點過。
+    func test今天卡三列與去園子打關主() {
+        launch(["-rencanSeed", "demo"])
+        seeStele(timeout: 30)
+        scrollAboveTabBar(idQuery("today-lifts"), "「今天」卡最下面那一列")
+        let ripe = requireVisible(idQuery("today-ripe"), "可以拔的那一列")
+        XCTAssertTrue(ripe.label.contains("土裡有 3 隻可以拔"), "那一列寫的是：\(ripe.label)")
+        let charges = requireVisible(idQuery("today-charges"), "大招那一列")
+        XCTAssertTrue(charges.label.contains("還有 15 發大招"), "那一列寫的是：\(charges.label)")
+        let lifts = requireVisible(idQuery("today-lifts"), "今天練了幾門那一列")
+        XCTAssertTrue(lifts.label.contains("今天練了 2 門"), "那一列寫的是：\(lifts.label)")
+        XCTAssertLessThanOrEqual(ripe.frame.maxY, charges.frame.minY, "可以拔的排在大招上面")
+        XCTAssertLessThanOrEqual(charges.frame.maxY, lifts.frame.minY, "大招排在今天練了幾門上面")
+
+        charges.tap()
+        requireVisible(idQuery("tower-place"), "點大招那一列進的戰場", timeout: 20)
+        requireVisible(idQuery("tower-back"), "戰場的返回鈕").tap()
+
+        requireVisible(idQuery("today-ripe"), "戰場返回後境界頁上可以拔的那一列", timeout: 20).tap()
+        requireVisible(idQuery("garden-title"), "點了去拔之後的園子", timeout: 20)
+        let tab = requireVisible(idQuery("tab-garden"), "分頁列的園子")
+        XCTAssertTrue(waitUntil(timeout: 5) { tab.isSelected }, "去了園子，分頁列選中的不是園子")
+        requireVisible(idQuery("garden-pull"), "園子裡可以拔的土堆", timeout: 20)
+        shot("今天卡去拔到園子")
+        openTab("境界")
+        requireVisible(idQuery("today-ripe"), "從園子回來的境界頁")
     }
 
     /// 修煉卡頁。2026-11-21 多米看存下來的圖，外框上下比左右窄；這裡留一張圖，在檢查線的截圖裡看四邊是不是一樣寬。
@@ -106,7 +144,7 @@ final class DemoRealmUITests: RencanUITestCase {
         _ = waitUntil(timeout: 3) { !app.keyboards.firstMatch.exists }
     }
 
-    /// 境界段四塊都在。這一段不是懶載入，捲到哪裡都找得到，所以放在截完圖之後才查。
+    /// 境界那一層四塊都在。這一層不是懶載入，捲到哪裡都找得到，所以放在截完圖之後才查。
     private func checkRealmSection() {
         require(textContaining("再修煉 15 天，升內門弟子"), "宗門卡的下一步")
         waitForText("FFMI 走勢")
@@ -117,39 +155,47 @@ final class DemoRealmUITests: RencanUITestCase {
     }
 }
 
-/// 分析頁的功法段：功法雷達、三格統計、練過的四張功法卡、沒練過的收合卡、點一張進單一功法頁、
-/// 最近修煉先列 5 筆、功法等級怎麼算。
+/// 分析頁功法那一層：功法雷達、三格統計、練過的四張功法卡、沒練過的收合卡、點一張進單一功法頁、
+/// 功法等級怎麼算。修煉天數那一層：兩格天數、最近修煉先列 5 筆（2026-12-23 從功法段搬來）。
 final class DemoGongUITests: RencanUITestCase {
-    func test示範資料功法段與單一功法頁() {
+    func test示範資料功法那一層與單一功法頁() {
         launch(["-rencanSeed", "demo"])
         seeStele(timeout: 30)
-        openAnalysis()
-        tapVisibleButton("功法")
+        openAnalysisDetail("analysis-card-gong")
         seeText("功法雷達")
-        // 改版 A（2026-12-09）雷達排第一塊，第一屏就看得到整張雷達，不被分頁列蓋到。
+        // 進這一層第一屏就看得到整張雷達，不被分頁列蓋到。
         let radar = requireVisible(idQuery("gong-radar"), "第一屏的功法雷達")
-        let tabBarTop = app.buttons["tab-分析"].frame.minY
         XCTAssertLessThan(radar.frame.maxY, tabBarTop, "第一屏的雷達圖下緣被分頁列蓋到")
-        shot("功法段-頂")
-        // 往下捲時「境界｜功法」分段黏在頂上
+        shot("功法-頂")
         scrollDown()
         seeText("十九門功法")
-        requireVisible(app.buttons.matching(identifier: "segment-境界"), "黏在頂上的分段")
-        shot("功法段-往下捲分段黏頂")
+        shot("功法-往下捲")
 
         openMoveDetail()
         expandUntrained()
-        showAllRecent()
-        require(app.staticTexts["最近修煉"], "「最近修煉」的標題")
-        XCTAssertFalse(element(id: "gong-empty").exists, "有修煉紀錄，卻顯示「還沒有修煉紀錄」")
-        scrollShots("功法段", count: 2)
+        // 最近修煉搬去修煉天數那一層了
+        XCTAssertFalse(app.staticTexts["最近修煉"].exists, "功法那一層還放著「最近修煉」")
+        scrollShots("功法", count: 2)
 
         let rules = app.buttons.matching(named("功法等級怎麼算"))
         scrollToSee(rules, "「功法等級怎麼算」那一列").tap()
         require(textContaining("用你那組的重量和次數"), "點開「功法等級怎麼算」後的說明")
         scrollDown()
-        shot("功法段-等級怎麼算點開")
+        shot("功法-等級怎麼算點開")
         checkSourcesPage(shotName: "功法怎麼算-出處頁")
+    }
+
+    func test示範資料修煉天數那一層() {
+        launch(["-rencanSeed", "demo"])
+        seeStele(timeout: 30)
+        openAnalysisDetail("analysis-card-days")
+        seeText("修煉天數")
+        requireVisible(anyElements(containing: "累計修煉"), "兩格天數裡的累計")
+        requireVisible(anyElements(containing: "本週"), "今天有練，兩格天數裡的本週")
+        require(app.staticTexts["最近修煉"], "「最近修煉」的標題")
+        XCTAssertFalse(element(id: "gong-empty").exists, "有修煉紀錄，卻顯示「還沒有修煉紀錄」")
+        shot("修煉天數-頂")
+        showAllRecent()
     }
 
     /// 點拔山式那張卡（120 公斤 × 5 下 → 1RM 140 公斤），看單一功法頁，再按「關閉」回來。
@@ -174,7 +220,7 @@ final class DemoGongUITests: RencanUITestCase {
         XCTAssertTrue(toggle.label.contains("抱鼎樁"), "收合卡上沒寫抱鼎樁：\(toggle.label)")
         toggle.tap()
         require(element(id: "move-card-frontSquat"), "展開後抱鼎樁那一格")
-        shot("功法段-沒練過的展開")
+        shot("功法-沒練過的展開")
     }
 
     /// 最近修煉先列 5 筆，第 6 列「顯示全部 13 筆」點了才把其他幾筆列出來。
@@ -184,18 +230,7 @@ final class DemoGongUITests: RencanUITestCase {
         button.tap()
         let isGone = waitUntil(timeout: 5) { !button.exists }
         XCTAssertTrue(isGone, "點了「顯示全部」，那一列還在")
-        shot("功法段-最近修煉顯示全部")
-    }
-
-    /// 捲到看得到，再捲到它的下緣在分頁列上方才回傳。懸浮分頁列蓋在畫面底部，元素停在它底下時
-    /// isHittable 照樣是真的，點下去卻點到分頁列（2026-11-19 雷達圖改直寫變高後紅過一次）。
-    private func scrollAboveTabBar(_ query: XCUIElementQuery, _ what: String) -> XCUIElement {
-        let target = scrollToSee(query, what, maxDrags: 8)
-        let tabBarTop = app.buttons["tab-分析"].frame.minY
-        for _ in 0..<2 where target.frame.maxY > tabBarTop {
-            scrollDown()
-        }
-        return target
+        shot("修煉天數-最近修煉顯示全部")
     }
 }
 
@@ -240,8 +275,9 @@ final class DemoSettingsUITests: RencanUITestCase {
 }
 
 /// `-rencanSeed realm0` 到 `realm5`：六個境界各塞夠多天的修煉，看深色卡的底色、印章、立繪。
-/// `-rencanSeed unstable`：金丹但體脂 24%，看根基不穩那一行與白卡上降體脂的說明。
-/// `-rencanSeed gateAfter`：先量到金丹、最新體脂 24%，境界照舊，白卡一樣有那句說明。
+/// `-rencanSeed unstable`：金丹但體脂 24%，看根基不穩那一行與境界碑最下面降體脂的說明
+/// （2026-12-23 白卡併進深色卡，那句話跟著進來）。
+/// `-rencanSeed gateAfter`：先量到金丹、最新體脂 24%，境界照舊，一樣有那句說明。
 final class SteleCardsUITests: RencanUITestCase {
     func test六個境界的深色卡與根基不穩() {
         let realmNames = ["築基", "金丹", "元嬰", "化神", "渡劫", "飛升"]
@@ -257,13 +293,13 @@ final class SteleCardsUITests: RencanUITestCase {
         seeStele(timeout: 30)
         requireVisible(anyElements(containing: "根基不穩・體脂 24.0%"), "根基不穩那一行")
         shot("深色卡-根基不穩")
-        scrollToSee(anyElements(containing: "體魄才算進修為"), "白卡上降體脂的那一句")
-        shot("根基不穩-白卡")
+        scrollToSee(anyElements(containing: "體魄才算進修為"), "境界碑最下面降體脂的那一句")
+        shot("根基不穩-降體脂那句")
 
         launch(["-rencanSeed", "gateAfter"])
         requireVisible(anyElements(containing: "金丹期人蔘立繪"), "照舊是金丹的立繪", timeout: 30)
-        scrollToSee(anyElements(containing: "體魄才算進修為"), "白卡上降體脂的那一句")
-        shot("突破過又根基不穩-白卡")
+        scrollToSee(anyElements(containing: "體魄才算進修為"), "境界碑最下面降體脂的那一句")
+        shot("突破過又根基不穩-降體脂那句")
     }
 }
 
@@ -291,16 +327,16 @@ final class PortraitMotionUITests: RencanUITestCase {
 /// `-rencanSeed female`：身高 160、女，一筆量測（60 公斤、體脂 23%、去脂 46 公斤）。
 /// 看女性 27% 的體脂門檻（體脂 23% 是根基穩固），只有一筆量測時走勢那格的說明。
 final class FemaleUITests: RencanUITestCase {
-    func test女性版境界頁與分析境界段() {
+    func test女性版境界頁與分析境界那一層() {
         launch(["-rencanSeed", "female"])
         seeStele(timeout: 30)
         requireVisible(anyElements(containing: "體脂 23.0%"), "境界碑上的體脂 23.0%")
         shot("境界頁")
 
-        openAnalysis()
+        openAnalysisDetail("analysis-card-realm")
         waitForText("天梯")
         require(textContaining("目前只有一次量測"), "只有一筆量測時走勢那格的說明")
-        shot("分析境界段-頂")
-        scrollShots("分析境界段", count: 2)
+        shot("分析境界-頂")
+        scrollShots("分析境界", count: 2)
     }
 }

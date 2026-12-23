@@ -3,13 +3,21 @@ import XCTest
 // 園子（練完種下、隔天早上來拔，2026-12-23）。-rencanGarden 自己塞一套資料：昨天一筆腿、拔過 11 隻、
 // 有兩種土；-rencanGardenHour 指定現在幾點，3 點還不能拔（看園子、晚上、換土），8 點可以拔。
 // 測試模式下東西都不動，點一下土堆算拔一下；真的往上拖也要拔得出來，另外測一次。
+// 2026-12-23 介面重排：園子是分頁列上的一頁（沒有返回鈕，離開是點別的分頁），底下固定一條「打關主」，
+// 沒大招也在；園子裡的「記修煉」拿掉了，記一筆用分頁列的加號。
 
 final class GardenUITests: RencanUITestCase {
     private func openGarden(hour: Int, extra: [String] = []) {
         launch(["-rencanGarden", "-rencanGardenHour", String(hour)] + extra)
         seeStele(timeout: 30)
-        requireVisible(idQuery("tab-garden"), "分頁列的園子").tap()
-        requireVisible(idQuery("garden-back"), "園子的返回鈕", timeout: 20)
+        openGardenPage()
+    }
+
+    /// 園子那一頁還在，而且分頁列選中的是園子。
+    private func expectGardenPage(_ what: String) {
+        requireVisible(idQuery("garden-title"), what, timeout: 20)
+        let tab = requireVisible(idQuery("tab-garden"), "分頁列的園子")
+        XCTAssertTrue(waitUntil(timeout: 5) { tab.isSelected }, "\(what)：分頁列選中的不是園子")
     }
 
     private func expectTip(_ words: String) {
@@ -49,8 +57,11 @@ final class GardenUITests: RencanUITestCase {
         requireVisible(idQuery("garden-panel-title"), "圖鑑的標題")
         shot("圖鑑")
         closePanel()
-        requireVisible(idQuery("garden-back"), "返回鈕").tap()
+        // 沒有返回鈕了：點別的分頁離開，再點回來還是園子
+        openTab("境界")
         seeStele()
+        openGardenPage()
+        requireVisible(idQuery("garden-bed"), "再進來還在睡的那塊土")
     }
 
     func test晚上換一塊土() {
@@ -67,8 +78,13 @@ final class GardenUITests: RencanUITestCase {
             row.tap()
             requireVisible(anyElements(containing: "睡在" + name), "換好的「睡在\(name)」")
         }
-        requireVisible(idQuery("garden-leave"), "「回園子」").tap()
-        requireVisible(idQuery("garden-log"), "園子的「記修煉」")
+        // 晚上那一頁也有「打關主」，排在「換一塊土／回園子」下面
+        let leave = requireVisible(idQuery("garden-leave"), "「回園子」")
+        let fight = requireVisible(idQuery("garden-fight"), "晚上的「打關主」")
+        XCTAssertLessThanOrEqual(leave.frame.maxY, fight.frame.minY, "「回園子」跟「打關主」疊在一起")
+        leave.tap()
+        // 圖鑑鈕只有平常的園子有
+        requireVisible(idQuery("garden-dex"), "回到園子")
     }
 
     func test早上拔出來放進園子() {
@@ -82,14 +98,15 @@ final class GardenUITests: RencanUITestCase {
         let isAged = name.label.contains("滿 100 年了") || name.label.contains("偷睡")
         XCTAssertTrue(isAged, "差十年的拔出來要滿一百年，唸的是：\(name.label)")
         shot("拔出來")
+        XCTAssertNil(visibleElement(in: idQuery("garden-fight")), "等著放進園子時不該有「打關主」")
         requireVisible(idQuery("garden-keep"), "「放進園子」").tap()
         requireVisible(idQuery("garden-pet-0"), "剛放進來的那隻")
         expectTip("水缸大王怕推，練推一發抵兩發")
         shot("放進園子")
-        requireVisible(idQuery("garden-back"), "返回鈕").tap()
+        openTab("境界")
         seeStele()
-        requireVisible(idQuery("tab-garden"), "分頁列的園子").tap()
-        requireVisible(idQuery("garden-log"), "再進來是園子", timeout: 20)
+        openGardenPage()
+        requireVisible(idQuery("garden-dex"), "再進來是園子", timeout: 20)
         XCTAssertNil(visibleElement(in: idQuery("garden-pull")), "同一塊土不該再拔一次")
     }
 
@@ -105,12 +122,39 @@ final class GardenUITests: RencanUITestCase {
         requireVisible(idQuery("garden-keep"), "拖出來之後的「放進園子」")
     }
 
-    func test有大招時從園子進戰場() {
+    /// 昨天那三組有三發大招：副標寫還有幾發，點了進戰場；戰場按返回，回到園子那一頁。
+    func test有大招時從園子進戰場返回回園子() {
         openGarden(hour: 3)
         let fight = requireVisible(idQuery("garden-fight"), "「打關主」", timeout: 20)
-        XCTAssertTrue(fight.label.contains("發大招"), "打關主那一顆唸的是：\(fight.label)")
+        XCTAssertEqual(fight.label, "打關主")
+        let isCounted = waitUntil(timeout: 5) { self.spokenValue(fight) == "還有 3 發大招" }
+        XCTAssertTrue(isCounted, "打關主那一條的副標是：\(spokenValue(fight))")
         fight.tap()
         requireVisible(idQuery("tower-cells"), "關主的血格", timeout: 20)
+        requireVisible(idQuery("tower-back"), "戰場的返回鈕").tap()
+        expectGardenPage("從戰場返回後的園子")
+    }
+
+    /// 沒有大招（`-rencanSeed away`：修煉都在 40 天前，最近七天沒有可以發的）：「打關主」照樣在，
+    /// 副標寫怎麼拿；點了進得了戰場，返回回到園子那一頁。
+    func test沒大招打關主也在點了進戰場返回回園子() {
+        launch(["-rencanSeed", "away"])
+        seeStele(timeout: 30)
+        openGardenPage()
+        let fight = requireVisible(idQuery("garden-fight"), "沒大招時的「打關主」", timeout: 20)
+        XCTAssertEqual(fight.label, "打關主")
+        XCTAssertEqual(spokenValue(fight), "練一組就有一發大招")
+        shot("沒大招的園子")
+        fight.tap()
+        requireVisible(idQuery("tower-place"), "沒大招也進得去的戰場", timeout: 20)
+        requireVisible(anyElements(containing: "練腿就有"), "沒有大招的圓鈕")
+        shot("沒大招進戰場")
+        requireVisible(idQuery("tower-back"), "戰場的返回鈕").tap()
+        expectGardenPage("從戰場返回後的園子")
+    }
+
+    private func spokenValue(_ element: XCUIElement) -> String {
+        element.value as? String ?? ""
     }
 
     func test小螢幕不會擠在一起() {
@@ -119,8 +163,11 @@ final class GardenUITests: RencanUITestCase {
         let tip = requireVisible(idQuery("garden-tip"), "下面那一行字").frame
         XCTAssertLessThanOrEqual(bed.maxY, tip.minY, "土堆跟下面的字疊在一起")
         let fight = requireVisible(idQuery("garden-fight"), "「打關主」").frame
-        let log = requireVisible(idQuery("garden-log"), "「記修煉」").frame
-        XCTAssertLessThanOrEqual(fight.maxX, log.minX, "兩顆按鈕疊在一起")
+        XCTAssertLessThanOrEqual(tip.maxY, fight.minY, "下面的字跟「打關主」疊在一起")
+        // 分頁列浮在這一頁上面，「打關主」要整條在它上方；加號比分頁列再高出一截
+        XCTAssertLessThanOrEqual(fight.maxY, tabBarTop, "「打關主」被分頁列蓋到")
+        let plus = requireVisible(idQuery("log-plus"), "分頁列的加號").frame
+        XCTAssertLessThanOrEqual(fight.maxY, plus.minY, "「打關主」被加號蓋到")
         shot("小螢幕園子")
     }
 
@@ -138,8 +185,8 @@ final class GardenUITests: RencanUITestCase {
         pullOut()
         shot("大字拔出來")
         requireVisible(idQuery("garden-keep"), "「放進園子」").tap()
-        requireVisible(idQuery("garden-fight"), "「打關主」")
-        requireVisible(idQuery("garden-log"), "「記修煉」")
+        let fight = requireVisible(idQuery("garden-fight"), "「打關主」").frame
+        XCTAssertLessThanOrEqual(fight.maxY, tabBarTop, "字放到最大，「打關主」被分頁列蓋到")
         shot("大字園子")
     }
 }
