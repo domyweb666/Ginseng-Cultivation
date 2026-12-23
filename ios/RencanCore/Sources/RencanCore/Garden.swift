@@ -15,10 +15,12 @@ public struct GardenSprout: Equatable, Codable {
     public let isGold: Bool
     /// 偷睡的小怪代號（m11…）；有值時 slot、face 不看。
     public let monster: String?
+    /// 這一隻讓那一種長了幾年；還沒拔、或年份出來以前拔的是 nil。
+    public let years: Int?
 
     public init(
         day: String, group: MoveGroup, slot: Int, soil: Int, face: Int, isGold: Bool = false,
-        monster: String? = nil
+        monster: String? = nil, years: Int? = nil
     ) {
         self.day = day
         self.group = group
@@ -27,6 +29,7 @@ public struct GardenSprout: Equatable, Codable {
         self.face = face
         self.isGold = isGold
         self.monster = monster
+        self.years = years
     }
 
     /// 壞掉的數字夾回來，不認得的小怪當成一般的。整隻丟掉的話，那一天會再長一次。
@@ -35,7 +38,8 @@ public struct GardenSprout: Equatable, Codable {
         return GardenSprout(
             day: day, group: group, slot: GardenTables.clampedSlot(slot),
             soil: GardenTables.clampedSoil(soil), face: GardenTables.clampedFace(face),
-            isGold: isGold, monster: known
+            isGold: isGold, monster: known,
+            years: years.map { max(0, min(GardenTables.maximumYears, $0)) }
         )
     }
 
@@ -58,15 +62,19 @@ public struct GardenBed: Equatable {
     public let isRipe: Bool
     /// 那天有一門破了自己的紀錄，長出來一定是金的。
     public let isRecord: Bool
+    /// 這次拔會一起算的量測是哪一天；沒有是 nil。
+    public let measuredDay: String?
 
     public init(
-        day: String, group: MoveGroup, soil: Int, isRipe: Bool, isRecord: Bool = false
+        day: String, group: MoveGroup, soil: Int, isRipe: Bool, isRecord: Bool = false,
+        measuredDay: String? = nil
     ) {
         self.day = day
         self.group = group
         self.soil = soil
         self.isRipe = isRipe
         self.isRecord = isRecord
+        self.measuredDay = measuredDay
     }
 }
 
@@ -78,6 +86,8 @@ public struct GardenHarvest: Equatable {
     public let isRecord: Bool
     /// 太久沒拿到新的土，這一隻順便帶出來的那一種；多半是 nil。
     public let giftSoil: GardenSoil?
+    /// 那一種長到幾年了；小怪是 nil。
+    public let growth: GardenGrowth?
 }
 
 /// 換土時的一個選項。
@@ -102,6 +112,7 @@ public enum GardenEngine {
         let weights = MeasurementsByDate(measurements)
         let clean = progress.sanitized()
         let pickedDays = Set(clean.picked.map(\.day))
+        let measuredDay = countedMeasurement(clean, measurements: measurements, today: today)
         let byDay = Dictionary(grouping: lifts, by: \.date)
             .filter { !pickedDays.contains($0.key) }
         return byDay.sorted { $0.key < $1.key }.compactMap { day, entries in
@@ -112,7 +123,8 @@ public enum GardenEngine {
             return GardenBed(
                 day: day, group: group, soil: soil(clean, day: day, group: group),
                 isRipe: age > 1 || (age == 1 && hour >= GardenTables.ripeHour),
-                isRecord: Judgement.isRecordDay(day, lifts: lifts, byDate: weights)
+                isRecord: Judgement.isRecordDay(day, lifts: lifts, byDate: weights),
+                measuredDay: measuredDay
             )
         }
     }
@@ -131,7 +143,9 @@ public enum GardenEngine {
         let slots = Array(0..<GardenTables.kindsPerGroup)
         let missing = GardenTables.kinds(of: bed.group)
             .filter { !isFound(clean, kind: $0, soil: soil) }.map(\.slot)
-        let choices = wantsMissing && !missing.isEmpty ? missing : slots
+        // 都拔過了就長最快滿一百年的那種，園子裡寫的「再幾年」才算數
+        let wanted = missing.isEmpty ? [closestSlot(clean, group: bed.group)] : missing
+        let choices = wantsMissing ? wanted : slots
         let slot = choices[dice.roll(choices.count)]
         let face = dice.roll(GardenTables.faceCount)
         let picks = clean.picked.count
@@ -152,7 +166,7 @@ public enum GardenEngine {
         let sprout = preview(next, bed: bed)
         let kind = GardenTables.kinds(of: sprout.group)[sprout.slot]
         let isNew = sprout.monster == nil && !isFound(next, kind: kind, soil: sprout.soil)
-        next.picked.append(sprout)
+        let growth = grow(&next, sprout: sprout, measuredDay: bed.measuredDay)
         let giftSoil = giveOverdueSoil(&next)
         next.soilChoices[bed.day] = nil
         // 比這一天早一週以上的不會再長了，選過的土不用留
@@ -162,7 +176,8 @@ public enum GardenEngine {
         }
         progress = next
         return GardenHarvest(
-            sprout: sprout, isNew: isNew, isRecord: bed.isRecord, giftSoil: giftSoil
+            sprout: sprout, isNew: isNew, isRecord: bed.isRecord, giftSoil: giftSoil,
+            growth: growth
         )
     }
 
@@ -262,7 +277,7 @@ public enum GardenEngine {
         return TowerTables.zones.prefix(TowerTables.clampedZone(last) + 1).flatMap(\.monsters)
     }
 
-    private static func found(_ progress: TowerProgress, group: MoveGroup, soil: Int) -> Int {
+    static func found(_ progress: TowerProgress, group: MoveGroup, soil: Int) -> Int {
         GardenTables.kinds(of: group).filter { isFound(progress, kind: $0, soil: soil) }.count
     }
 

@@ -352,12 +352,16 @@ extension UITestSupport {
                         group: kind.group, slot: kind.slot, soil: index % 2,
                         face: index % GardenTables.faceCount,
                         isGold: index == gardenSeedKinds.count - 1,
-                        monster: isMonster ? TowerTables.zones[0].monsters[0].code : nil
+                        monster: isMonster ? TowerTables.zones[0].monsters[0].code : nil,
+                        years: gardenSeedYears[index]
                     )
                 )
             }
             return progress
         }
+
+        /// 腿三種都差十年滿一百，昨天那隻拔出來一定跨過去；後面幾種從一百年到一千年都有。
+        private static let gardenSeedYears = [90, 90, 90, 0, 40, 100, 300, 500, 1000, 60, 30]
 
         /// 十二種裡的前十一種。
         private static var gardenSeedKinds: ArraySlice<GardenKind> {

@@ -51,6 +51,18 @@ public enum GardenTables {
     /// 一百次裡有幾次一定挑這塊土還沒拔過的。
     public static let missingPercent = 80
     static let fullPercent = 100
+    /// 拔一隻那一種長幾年；金的再多幾年；上次拔完之後每打倒一隻關主再多幾年。
+    static let yearsPerPick = 10
+    static let goldYears = 20
+    static let bossYears = 10
+    /// 量一次體組成多幾年，幾天算一次。每個月同一天量的人，二月也要算得到，所以是 28。
+    static let measureYears = 20
+    static let measureDays = 28
+    /// 每滿幾年慶祝一次；滿幾年在園子裡大一級。
+    static let century = 100
+    /// 壞掉的存檔一隻最多當成這麼多年，加起來才不會爆掉。
+    static let maximumYears = 100_000
+    static let tierYears = [100, 300, 500, 1000]
 
     public static let soils = soilNames.enumerated().map { index, soil in
         GardenSoil(
@@ -68,7 +80,7 @@ public enum GardenTables {
 
     static func soil(_ index: Int) -> GardenSoil { soils[clampedSoil(index)] }
 
-    static func kinds(of group: MoveGroup) -> [GardenKind] {
+    public static func kinds(of group: MoveGroup) -> [GardenKind] {
         switch group {
         case .legs: return legKinds
         case .push: return pushKinds

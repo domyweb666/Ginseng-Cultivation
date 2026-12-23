@@ -131,6 +131,9 @@ struct GardenDexView: View {
 
     private func cell(_ row: GardenDexRow) -> some View {
         let isFound = row.count >= 1
+        let years = GardenEngine.years(
+            towers.progress, group: row.kind.group, slot: row.kind.slot
+        )
         return VStack(spacing: RencanLayout.itemSpacing) {
             GardenCreature(art: art, sprout: sample(row.kind), width: Metrics.artWidth)
                 .brightness(isFound ? 0 : -1)
@@ -140,6 +143,11 @@ struct GardenDexView: View {
                 .font(RencanType.footnote)
                 .foregroundStyle(isFound ? Color.rencan.textPrimary : Color.rencan.textSecondary)
                 .multilineTextAlignment(.center)
+            if isFound {
+                Text(GardenText.years(years))
+                    .font(RencanType.footnote.monospacedDigit())
+                    .foregroundStyle(Color.rencan.textSecondary)
+            }
         }
         .padding(.vertical, RencanLayout.groupSpacing)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -148,7 +156,7 @@ struct GardenDexView: View {
             in: RoundedRectangle(cornerRadius: RencanLayout.buttonCornerRadius)
         )
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(GardenText.kindSpoken(row, soil: soil))
+        .accessibilityLabel(GardenText.kindSpoken(row, soil: soil, years: years))
     }
 
     private func sample(_ kind: GardenKind) -> GardenSprout {

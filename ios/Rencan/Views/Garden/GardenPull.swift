@@ -141,6 +141,11 @@ final class GardenPull {
     func showName() {
         guard case .flying(let harvest) = step else { return }
         step = .named(harvest)
+        // 滿整百年：名字跳出來那一刻再重震一下、多噴一次土
+        if harvest.growth?.century != nil {
+            jolt.throwDirt(.pop)
+            HapticsService.heavy()
+        }
     }
 
     private var returning: Animation {

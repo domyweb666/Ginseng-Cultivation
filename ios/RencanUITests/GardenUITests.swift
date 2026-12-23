@@ -77,6 +77,9 @@ final class GardenUITests: RencanUITestCase {
         pullOut()
         let name = requireVisible(idQuery("garden-name"), "拔到誰")
         XCTAssertTrue(name.label.contains("還挖到水缸土"), "第 12 隻要送土，唸的是：\(name.label)")
+        // 哪一隻照真的日期決定，十天裡有一天會是偷睡的小怪，小怪沒有年份
+        let isAged = name.label.contains("滿 100 年了") || name.label.contains("偷睡")
+        XCTAssertTrue(isAged, "差十年的拔出來要滿一百年，唸的是：\(name.label)")
         shot("拔出來")
         requireVisible(idQuery("garden-keep"), "「放進園子」").tap()
         requireVisible(idQuery("garden-pet-0"), "剛放進來的那隻")

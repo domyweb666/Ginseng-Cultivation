@@ -1,8 +1,9 @@
-# 園子（練完種下、隔天收成，2026-12-23）一年模擬。跑法：python .vibe/tools/garden_sim.py
+# 園子（練完種下、隔天收成，2026-12-23）三年模擬。跑法：python .vibe/tools/garden_sim.py
 # 一週練幾次，會打倒幾隻關主、第幾週拿到新土、收到幾種小人蔘。資料全是假的。
 # 規則照抄 RencanCore 的 Garden.swift、GardenTables.swift、Tower.swift；要改數值先改這裡重跑，再改那邊。
 # 骰子也跟 Swift 一模一樣（用日期當種子），GardenTests.swift 裡寫死的答案就是用 preview() 算的。
-# 2026-12-23 補了保底：連續 12 隻沒拿到新土就送一種。破紀錄那天一定長金的沒算進來（假資料沒有重量）。
+# 2026-12-23 補了保底：連續 12 隻沒拿到新土就送一種。破紀錄那天一定長金的沒算進來（假資料沒有重量），
+# 所以年份是低估的。假設每 28 天量一次體組成。
 # 假設：練完當天丟光大招，隔天就拔，不自己換土；沒算「好幾天沒開」的情況。
 import datetime
 import io
@@ -17,10 +18,11 @@ GOLD, MONSTER, MISSING, FULL = 6, 10, 80, 100
 PICKS_BEFORE_MONSTER = 3
 DECOR, BOSSES_PER_DECOR = 10, 5
 PICKS_PER_GIFT_SOIL = 12
+PICK_YEARS, GOLD_YEARS, BOSS_YEARS, MEASURE_YEARS, MEASURE_DAYS, CENTURY = 10, 20, 10, 20, 28, 100
 MASK = (1 << 64) - 1
-WEEKS, RUNS = 52, 300
+WEEKS, RUNS = 156, 40
 # 每一輪的起始日差這麼多天，三百輪的日期才不會重疊
-RUN_GAP = 371
+RUN_GAP = 1099
 
 
 class Dice:
@@ -56,7 +58,12 @@ def default_soil(found, group, count):
     return max(unfinished, default=count - 1)
 
 
-def preview(day, group, soil, picks, found, zones):
+def closest_slot(ages, group):
+    """這一排最快滿下一個一百年的是第幾種。"""
+    return min(range(KINDS), key=lambda slot: CENTURY - ages.get((group, slot), 0) % CENTURY)
+
+
+def preview(day, group, soil, picks, found, zones, ages):
     """土裡睡的是哪一隻：（第幾種身形, 臉, 是不是金的, 小怪代號或 None）。"""
     dice = Dice(day)
     is_gold = dice.roll(FULL) < GOLD
@@ -65,7 +72,8 @@ def preview(day, group, soil, picks, found, zones):
     wants_missing = dice.roll(FULL) < MISSING
     have = found.get((soil, group), ())
     missing = [slot for slot in range(KINDS) if slot not in have]
-    choices = missing if wants_missing and missing else list(range(KINDS))
+    wanted = missing or [closest_slot(ages, group)]
+    choices = wanted if wants_missing else list(range(KINDS))
     slot = choices[dice.roll(len(choices))]
     face = dice.roll(FACES)
     is_monster = picks == PICKS_BEFORE_MONSTER or (picks > PICKS_BEFORE_MONSTER and is_sneaky)
@@ -75,10 +83,14 @@ def preview(day, group, soil, picks, found, zones):
 
 def year(weekdays, plan, sets, start):
     bosses, cells, picks, turn = 0, BOSS_CELLS, 0, 0
-    gifted = picks_at_soil = 0
+    gifted = picks_at_soil = pending = 0
+    ages, centuries = {}, [0] * 6
     found, soil_weeks = {}, []
     kinds = golds = monsters = gap = longest = last_new = 0
     for offset in range(WEEKS * 7):
+        # 每 28 天量一次體組成
+        if offset % MEASURE_DAYS == 0:
+            pending += MEASURE_YEARS
         if offset % 7 not in weekdays:
             continue
         week = offset // 7 + 1
@@ -90,16 +102,22 @@ def year(weekdays, plan, sets, start):
                 continue
             before = soil_count(bosses, gifted)
             bosses, cells = bosses + 1, BOSS_CELLS
+            pending += BOSS_YEARS
             if soil_count(bosses, gifted) > before:
                 picks_at_soil = picks
                 soil_weeks.append(week)
         day = (start + datetime.timedelta(days=offset)).isoformat()
         soil = default_soil(found, group, soil_count(bosses, gifted))
         zones = min(ZONES, bosses // FLOORS + 1)
-        slot, _, is_gold, monster = preview(day, group, soil, picks, found, zones)
+        slot, _, is_gold, monster = preview(day, group, soil, picks, found, zones, ages)
         picks += 1
         golds += is_gold
         monsters += monster is not None
+        if monster is None:
+            before = ages.get((group, slot), 0)
+            ages[(group, slot)] = before + PICK_YEARS + GOLD_YEARS * is_gold + pending
+            pending = 0
+            centuries[offset // 182 if offset < 1092 else 5] += ages[(group, slot)] // CENTURY - before // CENTURY
         have = found.setdefault((soil, group), set())
         if monster is None and slot not in have:
             have.add(slot)
@@ -112,7 +130,7 @@ def year(weekdays, plan, sets, start):
             gifted, picks_at_soil = owned + 1, picks
             soil_weeks.append(week)
     decor = min(DECOR, bosses // BOSSES_PER_DECOR)
-    return [picks, kinds, bosses, decor, golds, monsters, longest, last_new], soil_weeks
+    return [picks, kinds, bosses, decor, golds, monsters, longest, last_new, *centuries], soil_weeks
 
 
 PEOPLE = {
@@ -122,6 +140,7 @@ PEOPLE = {
     "一週 5 次": ([0, 1, 2, 3, 4], ["push", "pull", "legs", "home"], 12),
 }
 LABELS = ["拔幾隻", "幾種", "關主", "擺設", "金的", "小怪", "最久連續舊的", "最後一種新的在第幾週"]
+LABELS += [f"第{half}個半年滿百年幾次" for half in range(1, 7)]
 
 
 def main():

@@ -23,6 +23,7 @@ enum TowerEngine {
         }
         progress.bossCells = TowerTables.bossCells
         progress.bossHits = [:]
+        progress.pendingYears += GardenTables.bossYears
         climb(&progress, from: zone)
         let soilsAfter = GardenEngine.soilCount(progress)
         let soil = soilsAfter > soilsBefore ? GardenTables.soil(soilsAfter - 1) : nil

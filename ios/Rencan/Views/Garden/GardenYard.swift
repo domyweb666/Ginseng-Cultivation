@@ -21,6 +21,11 @@ private enum Metrics {
     static let shadowWidth: CGFloat = 0.72
     static let shadowHeight: CGFloat = 0.14
     static let shadowOpacity: Double = 0.33
+    /// 滿 100、300、500、1000 年各大一級，腳邊多一圈光，越老越亮
+    static let tierGrowth: CGFloat = 0.04
+    static let glowWidth: CGFloat = 1.05
+    static let glowHeight: CGFloat = 0.26
+    static let glowOpacity: Double = 0.2
     /// 土堆的高寬比、葉子的大小
     static let bedLeafScale: CGFloat = 0.62
     static let bedTouchRatio: CGFloat = 0.8
@@ -58,6 +63,8 @@ private struct GardenPet: Identifiable {
     let sprout: GardenSprout?
     /// 站第幾個，決定呼吸差多少
     let order: Int
+    /// 多老，0 到 4
+    var tier = 0
 
     var name: String { sprout.map(GardenEngine.name) ?? GardenText.hero }
 }
@@ -132,13 +139,23 @@ struct GardenYard: View {
         let sprouts = Self.shownSprouts(towers.progress)
         let picked = sprouts.enumerated().map { index, sprout in
             GardenPet(
-                id: "garden-pet-" + String(index), spot: spot(index), sprout: sprout, order: index
+                id: "garden-pet-" + String(index), spot: spot(index), sprout: sprout,
+                order: index, tier: tier(sprout)
             )
         }
         let hero = GardenPet(
             id: "garden-hero", spot: Metrics.hero, sprout: nil, order: Metrics.spots.count
         )
         return (picked + [hero]).sorted { $0.spot.y < $1.spot.y }
+    }
+
+    /// 小怪沒有年份。
+    private func tier(_ sprout: GardenSprout) -> Int {
+        guard sprout.monster == nil else { return 0 }
+        let years = GardenEngine.years(
+            towers.progress, group: sprout.group, slot: sprout.slot
+        )
+        return GardenEngine.ageTier(years: years)
     }
 
     private func spot(_ index: Int) -> GardenSpot {
@@ -150,7 +167,7 @@ struct GardenYard: View {
     }
 
     private func button(_ pet: GardenPet) -> some View {
-        let width = pet.spot.width * scale
+        let width = pet.spot.width * scale * (1 + Metrics.tierGrowth * CGFloat(pet.tier))
         let height = width * GardenArtTable.canvas.height / GardenArtTable.canvas.width
         // 剛放進來的是第一隻；點過之後就換成跳一下
         let isDropping = pet.order == 0 && hoppedAt[pet.id] == nil && droppedAt != nil
@@ -164,7 +181,7 @@ struct GardenYard: View {
                         startedAt: isDropping ? droppedAt : hoppedAt[pet.id], scale: scale
                     )
                 )
-                .background(alignment: .bottom) { shadow(width) }
+                .background(alignment: .bottom) { ground(width, tier: pet.tier) }
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -204,6 +221,25 @@ struct GardenYard: View {
                 .resizable()
                 .scaledToFit()
                 .frame(width: width, height: height, alignment: .bottom)
+        }
+    }
+
+    /// 腳下的影子；滿一百年起墊一圈光。
+    private func ground(_ width: CGFloat, tier: Int) -> some View {
+        ZStack {
+            if tier > 0 {
+                let glow = Color.rencan.cardBase
+                    .opacity(Metrics.glowOpacity * Double(tier))
+                Ellipse()
+                    .fill(
+                        EllipticalGradient(colors: [glow, glow.opacity(0)], center: .center)
+                    )
+                    .frame(
+                        width: width * Metrics.glowWidth, height: width * Metrics.glowHeight
+                    )
+                    .offset(y: width * Metrics.shadowHeight / 4)
+            }
+            shadow(width)
         }
     }
 

@@ -33,13 +33,17 @@ public struct TowerProgress: Equatable, Codable {
     public var giftedSoilCount = 0
     /// 上一次拿到新土時拔過幾隻，從這裡數起。
     public var picksAtLastSoil = 0
+    /// 上次拔完之後打倒關主存下來的年份，加在下一隻身上。
+    public var pendingYears = 0
+    /// 上一次算過年份的量測是哪一天。
+    public var lastMeasuredDay: String?
 
     public init() {}
 
     private enum CodingKeys: String, CodingKey {
         case round, zone, floor, bossCells, charges, bossHits, granted
         case stones, seenCodes, ownedDecor, picked, soilChoices
-        case giftedSoilCount, picksAtLastSoil
+        case giftedSoilCount, picksAtLastSoil, pendingYears, lastMeasuredDay
     }
 
     /// 1.2（56）存檔裡才有的欄位：每一排升到幾級。
@@ -60,6 +64,8 @@ public struct TowerProgress: Equatable, Codable {
         soilChoices = try box.decodeIfPresent([String: Int].self, forKey: .soilChoices) ?? [:]
         giftedSoilCount = try box.decodeIfPresent(Int.self, forKey: .giftedSoilCount) ?? 0
         picksAtLastSoil = try box.decodeIfPresent(Int.self, forKey: .picksAtLastSoil) ?? 0
+        pendingYears = try box.decodeIfPresent(Int.self, forKey: .pendingYears) ?? 0
+        lastMeasuredDay = try box.decodeIfPresent(String.self, forKey: .lastMeasuredDay)
         guard let savedRound = try box.decodeIfPresent(Int.self, forKey: .round) else { return }
         round = savedRound
         floor = try box.decodeIfPresent(Int.self, forKey: .floor) ?? 0
@@ -126,6 +132,7 @@ public struct TowerProgress: Equatable, Codable {
         clean.picked = picked.map { $0.sanitized() }
         clean.giftedSoilCount = max(0, min(GardenTables.soils.count, giftedSoilCount))
         clean.picksAtLastSoil = max(0, min(picked.count, picksAtLastSoil))
+        clean.pendingYears = max(0, min(GardenTables.maximumYears, pendingYears))
         clean.soilChoices = soilChoices.filter { day, soil in
             GardenTables.soils.indices.contains(soil) && TowerCharges.daysAgo(day, from: day) != nil
         }

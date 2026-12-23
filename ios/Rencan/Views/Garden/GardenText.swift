@@ -36,8 +36,19 @@ enum GardenText {
             return waiting(bed, today: today)
         }
         guard !progress.picked.isEmpty else { return "練完睡一晚，隔天早上來拔" }
+        // 拔一隻換一句：這次寫哪一種快滿一百年，下次寫關主怕哪一排
+        let isGoalTurn = !progress.picked.count.isMultiple(of: 2)
+        if isGoalTurn, let goal = GardenEngine.nextGoal(progress) {
+            return goalTip(goal)
+        }
         let weakness = progress.bossWeakness.rawValue
         return TowerText.bossName(progress) + "怕" + weakness + "，練" + weakness + "一發抵兩發"
+    }
+
+    /// 「大腿蔘再 20 年就滿 300 年，練腿」
+    private static func goalTip(_ goal: GardenGoal) -> String {
+        let finish = "再 \(goal.yearsLeft) 年就滿 \(goal.century) 年，練"
+        return goal.kind.name + finish + goal.kind.group.rawValue
     }
 
     /// 「明天早上 5 點以後來拔」。過了半夜、還沒 5 點時，昨天那一塊今天早上就能拔。
@@ -105,7 +116,24 @@ enum GardenText {
     /// 「拔到金大腿蔘，金的，很少見」；順便帶出一種土的話接在後面。
     static func harvestSpoken(_ harvest: GardenHarvest) -> String {
         let gift = harvest.giftSoil.map { "，" + giftNote($0) } ?? ""
-        return "拔到" + GardenEngine.name(of: harvest.sprout) + "，" + note(harvest) + gift
+        let age = ageNote(harvest).map { "，" + $0 } ?? ""
+        return "拔到" + GardenEngine.name(of: harvest.sprout) + "，" + note(harvest) + age + gift
+    }
+
+    /// 「大腿蔘 340 年了」，剛好跨過整百年寫「大腿蔘滿 300 年了」；小怪沒有年份。
+    static func ageNote(_ harvest: GardenHarvest) -> String? {
+        guard let growth = harvest.growth else { return nil }
+        let sprout = harvest.sprout
+        let kind = GardenTables.kinds(of: sprout.group)[sprout.slot]
+        if let century = growth.century {
+            return kind.name + "滿 \(century) 年了"
+        }
+        return kind.name + " \(growth.years) 年了"
+    }
+
+    /// 「340 年」
+    static func years(_ years: Int) -> String {
+        "\(years) 年"
     }
 
     /// 「還挖到水缸土，會長出不一樣的」
@@ -128,10 +156,11 @@ enum GardenText {
         soil.prefix + kind.name
     }
 
-    /// 「大腿蔘，拔過 2 隻」
-    static func kindSpoken(_ row: GardenDexRow, soil: GardenSoil) -> String {
+    /// 「大腿蔘，拔過 2 隻，340 年」
+    static func kindSpoken(_ row: GardenDexRow, soil: GardenSoil, years: Int) -> String {
         guard row.count >= 1 else { return notFound }
-        return kindName(row.kind, soil: soil) + "，拔過 \(row.count) 隻"
+        let count = "，拔過 \(row.count) 隻，"
+        return kindName(row.kind, soil: soil) + count + self.years(years)
     }
 
     /// 「打倒鐵鍋大王，就會拿到鐵鍋土」
@@ -154,6 +183,9 @@ struct GardenNameTag: View {
         VStack(spacing: RencanLayout.itemSpacing) {
             title
             line(GardenText.note(harvest))
+            if let age = GardenText.ageNote(harvest) {
+                line(age, isStrong: harvest.growth?.century != nil)
+            }
             if let soil = harvest.giftSoil {
                 line(GardenText.giftNote(soil))
             }
@@ -163,15 +195,16 @@ struct GardenNameTag: View {
         .accessibilityIdentifier("garden-name")
     }
 
-    private func line(_ words: String) -> some View {
+    /// isStrong 是滿整百年那一行，金棕底才看得出來跟平常不一樣。
+    private func line(_ words: String, isStrong: Bool = false) -> some View {
         Text(words)
             .font(RencanType.callout)
-            .foregroundStyle(Color.rencan.cardText)
+            .foregroundStyle(isStrong ? Color.rencan.towerInk : Color.rencan.cardText)
             .lineLimit(1)
             .minimumScaleFactor(RencanLayout.minimumTextScale)
             .padding(.horizontal, RencanLayout.groupSpacing)
             .padding(.vertical, RencanLayout.chipVerticalPadding)
-            .background(Color.rencan.cardBase, in: Capsule())
+            .background(isStrong ? Color.rencan.cardTitle : Color.rencan.cardBase, in: Capsule())
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
