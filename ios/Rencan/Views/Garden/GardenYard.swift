@@ -21,11 +21,13 @@ private enum Metrics {
     static let shadowWidth: CGFloat = 0.72
     static let shadowHeight: CGFloat = 0.14
     static let shadowOpacity: Double = 0.33
-    /// 滿 100、300、500、1000 年各大一級，腳邊多一圈光，越老越亮
+    /// 滿 100、300、500、1000 年各大一級，腳邊多一圈金光，越老圈越粗、身後越亮
     static let tierGrowth: CGFloat = 0.04
-    static let glowWidth: CGFloat = 1.05
-    static let glowHeight: CGFloat = 0.26
-    static let glowOpacity: Double = 0.2
+    static let ringWidth: CGFloat = 0.92
+    static let ringHeight: CGFloat = 0.22
+    static let ringLine: CGFloat = 1.2
+    static let haloSize: CGFloat = 1.5
+    static let haloOpacity: Double = 0.17
     /// 土堆的高寬比、葉子的大小
     static let bedLeafScale: CGFloat = 0.62
     static let bedTouchRatio: CGFloat = 0.8
@@ -63,10 +65,14 @@ private struct GardenPet: Identifiable {
     let sprout: GardenSprout?
     /// 站第幾個，決定呼吸差多少
     let order: Int
-    /// 多老，0 到 4
-    var tier = 0
+    /// 那一種幾年了；人蔘精和小怪是 0
+    var years = 0
 
+    /// 多老，0 到 4
+    var tier: Int { GardenEngine.ageTier(years: years) }
     var name: String { sprout.map(GardenEngine.name) ?? GardenText.hero }
+    /// 點到時寫的，「大腿蔘 340 年」
+    var calledName: String { years > 0 ? name + " " + GardenText.years(years) : name }
 }
 
 /// 平常的園子：人蔘精站中間，最近拔的八隻圍著牠，擺設在籬笆上。土裡有一隻在睡就畫在最前面。
@@ -140,7 +146,7 @@ struct GardenYard: View {
         let picked = sprouts.enumerated().map { index, sprout in
             GardenPet(
                 id: "garden-pet-" + String(index), spot: spot(index), sprout: sprout,
-                order: index, tier: tier(sprout)
+                order: index, years: years(sprout)
             )
         }
         let hero = GardenPet(
@@ -150,12 +156,9 @@ struct GardenYard: View {
     }
 
     /// 小怪沒有年份。
-    private func tier(_ sprout: GardenSprout) -> Int {
+    private func years(_ sprout: GardenSprout) -> Int {
         guard sprout.monster == nil else { return 0 }
-        let years = GardenEngine.years(
-            towers.progress, group: sprout.group, slot: sprout.slot
-        )
-        return GardenEngine.ageTier(years: years)
+        return GardenEngine.years(towers.progress, group: sprout.group, slot: sprout.slot)
     }
 
     private func spot(_ index: Int) -> GardenSpot {
@@ -226,20 +229,20 @@ struct GardenYard: View {
 
     /// 腳下的影子；滿一百年起墊一圈光。
     private func ground(_ width: CGFloat, tier: Int) -> some View {
-        ZStack {
-            if tier > 0 {
-                let glow = Color.rencan.cardBase
-                    .opacity(Metrics.glowOpacity * Double(tier))
-                Ellipse()
-                    .fill(
-                        EllipticalGradient(colors: [glow, glow.opacity(0)], center: .center)
-                    )
-                    .frame(
-                        width: width * Metrics.glowWidth, height: width * Metrics.glowHeight
-                    )
-                    .offset(y: width * Metrics.shadowHeight / 4)
-            }
+        let gold = Color.rencan.towerCrit
+        let glow = gold.opacity(Metrics.haloOpacity * Double(tier))
+        let ringHeight = width * Metrics.ringHeight
+        return ZStack(alignment: .bottom) {
             shadow(width)
+            if tier > 0 {
+                Circle()
+                    .fill(EllipticalGradient(colors: [glow, glow.opacity(0)]))
+                    .frame(width: width * Metrics.haloSize, height: width * Metrics.haloSize)
+                Ellipse()
+                    .strokeBorder(gold, lineWidth: Metrics.ringLine * CGFloat(tier))
+                    .frame(width: width * Metrics.ringWidth, height: ringHeight)
+                    .offset(y: ringHeight / 4)
+            }
         }
     }
 
@@ -252,7 +255,7 @@ struct GardenYard: View {
     }
 
     private func tap(_ pet: GardenPet) {
-        called = Toast(text: pet.name)
+        called = Toast(text: pet.calledName)
         guard !setting.isCalm else { return }
         hoppedAt[pet.id] = Date()
     }

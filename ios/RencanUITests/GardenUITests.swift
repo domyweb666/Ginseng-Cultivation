@@ -44,6 +44,7 @@ final class GardenUITests: RencanUITestCase {
         expectTip("早上 5 點以後來拔")
         shot("園子")
         requireVisible(idQuery("garden-pet-0"), "最近拔的那隻").tap()
+        shot("點一隻看幾年")
         requireVisible(idQuery("garden-dex"), "圖鑑").tap()
         requireVisible(idQuery("garden-panel-title"), "圖鑑的標題")
         shot("圖鑑")

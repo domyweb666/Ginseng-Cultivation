@@ -175,14 +175,17 @@ enum GardenText {
     }
 }
 
-/// 拔到誰：描邊的大字，下面一行小字；順便挖到一種土就再多一行。
+/// 拔到誰：描邊的大字，下面兩行小字；順便挖到一種土時，第一行換成那種土。
 struct GardenNameTag: View {
     let harvest: GardenHarvest
 
     var body: some View {
         VStack(spacing: RencanLayout.itemSpacing) {
             title
-            line(GardenText.note(harvest))
+            // 挖到新土時少一行，小螢幕才不會蓋到頭頂；旁白照樣全部唸
+            if harvest.giftSoil == nil {
+                line(GardenText.note(harvest))
+            }
             if let age = GardenText.ageNote(harvest) {
                 line(age, isStrong: harvest.growth?.century != nil)
             }
