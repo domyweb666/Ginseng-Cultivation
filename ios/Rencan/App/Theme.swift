@@ -304,6 +304,8 @@ extension RencanPalette {
     // 戰場上自己的顏色，深淺色同一個值（.vibe/tools/domy_colors.mjs 的 fixed）。
     /// 血格底、次要按鈕的深棕；背景頂上壓的那層也用它
     var towerPlate: Color { Color("TowerPlate") }
+    /// 園子晚上，整張背景乘上這個灰壓暗
+    var gardenNight: Color { Color("GardenNight") }
     /// 跳出來的數字、招式名的描邊
     var towerOutline: Color { Color("TowerOutline") }
     var towerHealthTop: Color { Color("TowerHealthTop") }

@@ -68,6 +68,8 @@ const fixed = {
   AchievementSecret: '#4A4249',
   // 妖怪廚房戰場（2026-12-22 放置改版）：深淺色同一個值。先是共用的，再來六區各八個
   TowerPlate: '#26170B',
+  // 園子晚上整張背景乘上這個灰（亮度剩 42%）
+  GardenNight: '#6B6B6B',
   TowerOutline: '#4A1C08',
   TowerHealthTop: '#F0784F',
   TowerHealthBottom: '#C93F26',

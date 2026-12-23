@@ -303,8 +303,6 @@ struct GardenYard: View {
 
 /// 園子的背景，畫到滿版：照寬或照高放大到蓋滿，貼著螢幕下緣，左右裁一樣多。晚上壓暗、加月亮。
 struct GardenBackdrop: View {
-    /// 留幾成亮：每個顏色一起壓暗，天空還是藍的；蓋一層深色會變灰
-    private static let nightLight: Double = 0.42
     private static let nightSaturation: Double = 0.7
     private static let nightHue: Double = 18
 
@@ -318,7 +316,8 @@ struct GardenBackdrop: View {
             Color.rencan.towerZone(0, "FloorBottom")
             GardenImage(art: art, name: GardenArtName.yard, size: places.sceneSize)
                 .position(x: places.size.width / 2, y: places.y(GardenPlaces.design.height / 2))
-                .colorMultiply(Color(white: isNight ? Self.nightLight : 1))
+                // 用乘的壓暗，天空還是藍的；蓋一層深色會變灰濁
+                .colorMultiply(isNight ? Color.rencan.gardenNight : Color.rencan.onSeal)
                 .saturation(isNight ? Self.nightSaturation : 1)
                 .hueRotation(.degrees(isNight ? Self.nightHue : 0))
             if isNight {
