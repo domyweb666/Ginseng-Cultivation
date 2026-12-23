@@ -12,6 +12,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      runner:
+        description: "macOS 機器：macos-26（跑得快、常排不到）或 macos-26-intel（排得快、跑得慢）"
+        required: false
+        default: "macos-26"
 
 permissions:
   contents: read
@@ -27,7 +32,7 @@ env:
   # 小工具 extension 自己的 App ID 與描述檔（組塊 G）
   WIDGET_BUNDLE_ID: org.domyweb.rencan.widget
   WIDGET_PROFILE_NAME: Rencan Widget CI App Store
-  TESTFLIGHT_NOTES: "妖怪廚房改成園子了。練完那天，土裡會種下一隻小人蔘，隔天早上 5 點以後打開園子，按住葉子往上拉三下就拔出來。記完一筆會直接進戰場打關主，丟完按去睡覺，沒按也照樣會長。打倒關主會拿到新的土和擺設。自動打小怪、靈石、洞府都拿掉了。請幫忙試這幾件：第一，往上拔的時候，阻力會不會太重或太輕，每一下的震動有沒有感覺。第二，今天練完，明天早上 5 點以後看園子那格有沒有紅點，拔完紅點有沒有消失。第三，從上一版更新的人，看大招、打到哪一層、關主剩幾格、換過的擺設有沒有少，走過幾區就該有幾種土再加一開始的菜園土；最近 7 天練過的，現在就有得拔。第四，破紀錄那天種的，隔天拔出來是不是金的。第五，土裡空的時候，下面那句關主怕什麼看不看得懂。第六，小人蔘會長年份了，拔到重複的也會變老，滿一百年那一刻有沒有感覺，園子裡老的那幾隻看不看得出來。第七，園子裡站很多隻的時候滑起來順不順，手機會不會燙。"
+  TESTFLIGHT_NOTES: "介面重新排過了。下面那排現在是境界、園子、加號、分析、設定，打開先看到境界。園子變成一頁，下面那排不會不見，打關主的入口固定在園子最下面。境界頁多了一張「今天」卡，寫土裡有幾隻可以拔、還有幾發大招、今天練了幾門，點了會過去。分析頁先看到四張卡，各寫一句結論，點進去才是圖表，成就也搬到這裡。設定頁的成就和園子開關拿掉了。請幫忙試這幾件：第一，打開 app，第一眼知不知道今天要做什麼。第二，想打關主的時候，找不找得到入口。第三，想看功法雷達和成就，會先點哪一格。第四，在園子裡往上拔，會不會誤觸下面那排。第五，境界頁上面那張圖現在只露一條，各境界的臉有沒有被切到。第六，之前把園子關掉的人，更新後園子有沒有回來，存檔有沒有少。第七，右上角的分享鍵按不按得到。"
 
 jobs:
   core-tests:
@@ -46,8 +51,8 @@ jobs:
     needs: core-tests
     # 2026-11-15 踩到：Apple 現在只收用 iOS 26 SDK（Xcode 26）編的 app，
     # 用 Xcode 16 編的會在上傳驗證被退（SDK version issue）。所以機器跟 Xcode 都用 26。
-    runs-on: macos-26
-    timeout-minutes: 60
+    runs-on: ${{ inputs.runner || 'macos-26' }}
+    timeout-minutes: 90
     env:
       BUILD_NUMBER: ${{ github.run_number }}
     steps:
