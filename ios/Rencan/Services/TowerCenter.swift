@@ -26,12 +26,10 @@ final class TowerCenter {
     /// nil 是只記在記憶體（跟 AchievementCenter 一樣）。
     private let defaults: UserDefaults?
 
-    /// 遊戲層開關存在 UserDefaults 的哪個鍵（設定頁「一般」區的「園子」，預設開）。
-    /// 改版前就是這個鍵，不能換：原本關掉的人要維持關掉。
-    static let enabledKey = "tower.enabled"
     static let progressKey = "tower.progress"
-    /// 以前版本用過的鍵（帶哪四招、還沒看的離線成果）。不再讀寫，只在清除資料時一起刪。
-    private static let oldKeys = ["tower.loadout", "tower.pendingRun"]
+    /// 以前版本用過的鍵（帶哪四招、還沒看的離線成果、園子的開關）。不再讀寫，只在清除資料時一起刪。
+    /// 開關 2026-12-23 介面重排拿掉了：園子一律開著，以前關掉的人更新後照常看得到。
+    private static let oldKeys = ["tower.loadout", "tower.pendingRun", "tower.enabled"]
 
     init(defaults: UserDefaults?) {
         self.defaults = defaults
@@ -138,22 +136,20 @@ final class TowerCenter {
     }
 }
 
-/// 什麼時候重看一次：存完一筆、回到前景、遊戲層打開、拔了一隻、清掉重來。
+/// 什麼時候重看一次：存完一筆、回到前景、拔了一隻、清掉重來。
 private struct GardenCheckTrigger: Equatable {
     let revision: Int
     let isActive: Bool
-    let isOn: Bool
     let pickedCount: Int
     let isReadable: Bool
 }
 
-/// 掛在三頁那一層：遊戲層開著、app 在前景時，照修煉紀錄補發大招，再看有沒有可以拔的（分頁列的紅點）。
-/// app 一直開著也會在早上該熟的那一刻再看一次。遊戲層關著就完全不動。
+/// 掛在分頁那一層：app 在前景時，照修煉紀錄補發大招，再看有沒有可以拔的（分頁列的紅點）。
+/// app 一直開著也會在早上該熟的那一刻再看一次。
 struct GardenWatching: ViewModifier {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(StoreService.self) private var store
     @Environment(TowerCenter.self) private var towers
-    @AppStorage(TowerCenter.enabledKey) private var isTowerOn = true
     let digest: Digest
     @Binding var hasRipe: Bool
 
@@ -168,7 +164,7 @@ struct GardenWatching: ViewModifier {
     }
 
     private func watch() async {
-        guard isTowerOn, scenePhase == .active else { return }
+        guard scenePhase == .active else { return }
         if !towers.isWatching {
             _ = towers.collectCharges(digest: digest)
         }
@@ -183,7 +179,7 @@ struct GardenWatching: ViewModifier {
 
     private var trigger: GardenCheckTrigger {
         GardenCheckTrigger(
-            revision: store.revision, isActive: scenePhase == .active, isOn: isTowerOn,
+            revision: store.revision, isActive: scenePhase == .active,
             pickedCount: towers.progress.picked.count, isReadable: towers.issue != .unreadable
         )
     }

@@ -7,7 +7,7 @@ private enum Metrics {
     static let framePadding: CGFloat = 7
     static let portraitCornerRadius: CGFloat = 17
     static let captionSpacing: CGFloat = 6
-    /// 字那一列：左邊的內距、其餘三邊的內距（也是字與印章之間）
+    /// 立繪下面的字與進度那一塊：左右的內距、上下的內距（也是字與印章之間）
     static let captionLeading: CGFloat = 14
     static let captionPadding: CGFloat = 10
     /// 境界名與小字之間、境界名與期別之間、三角符號與小字之間
@@ -23,48 +23,52 @@ private enum Metrics {
     static let sealGlyph = "境"
     /// 深色卡最窄多寬：立繪加左右各一圈邊。立繪框固定大小（跟慶祝、修煉卡的大立繪同一個），不跟著卡片縮。
     static let minimumWidth = RencanLayout.largePortraitSize.width + framePadding * 2
-    /// 下面白卡的內距（2026-12-09 改版 A：20 改 16，省下來讓「還差」那句露在記一筆上方）
-    static let progressCardPadding: CGFloat = 16
+    /// 三期進度條：還沒走到的那段是境界名的顏色調淡；根基不穩時走過的那段也調淡
+    static let trackOpacity: Double = 0.25
+    static let mutedOpacity: Double = 0.55
+    static let fullPercent: Double = 100
 }
 
-/// 境界碑：上面一張深色卡（立繪當主角，下面一列境界與期別、根基、紅印章），
-/// 下面一張白卡（這一期走了幾成、三期進度）。
-/// 深色卡的底色跟著境界換，深淺色模式長一樣。
+/// 境界碑：一張深色卡（2026-12-23 多米定案介面重排，原本下面還有一張白卡）。
+/// 立繪當主角；下面是境界與期別、紅印章，一行宗門身分（原本在頁面頂列）、一行根基，
+/// 再下面是這一期的進度：離下一期、走了幾成、三期進度條。
+/// 深色卡的底色跟著境界換，深淺色模式長一樣，所以卡上的字與進度條都用境界碑自己的顏色。
 /// 境界看修為（2026-12-09，.vibe/修為制規則.md）：記過一筆修煉就有境界，還沒量過體組成時沒有根基那一句。
-/// 體脂超過門檻時標「根基不穩」，白卡多一行說明；境界與進度照常，只是那次量測不算進體魄。
+/// 體脂超過門檻時標「根基不穩」，最下面多一行說明；境界與進度照常，只是那次量測不算進體魄。
 struct SteleView: View {
     @Environment(AppFlow.self) private var flow
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     let realm: RealmDigest
-    /// 最新一筆量測的數字；還沒量過體組成是 nil。不叫 body：那是 View 自己要用的名字。
-    let bodyDigest: BodyDigest?
-    /// 根基不穩那句要用體脂門檻，男女不同。規則引擎那邊性別可以是空的，空的就不寫那句。
-    /// 立繪不分男女（2026-12-10 起），跟性別無關。
-    let sex: Sex?
+    /// 宗門身分、最新一筆量測、性別都從這裡拿。
+    let digest: Digest
     /// 手機有沒有開低耗電模式。app 回到前景時重看一次。
     @State private var isLowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
     /// 深色卡排完版有多寬。立繪上面露出的底色要跟左右一樣寬，左右多寬要量了才知道。
     @State private var heroWidth: CGFloat = 0
 
-    /// 深卡到白卡 8（2026-12-09 改版 A，原本 12）：白卡往上貼，第一屏多露一點。
     var body: some View {
-        VStack(spacing: RencanLayout.itemSpacing) {
-            hero
-            progress
-                .rencanCard(
-                    verticalPadding: Metrics.progressCardPadding,
-                    horizontalPadding: Metrics.progressCardPadding
-                )
-        }
+        hero
     }
 
     private var standing: RealmStanding { realm.standing }
 
+    /// 最新一筆量測的數字；還沒量過體組成是 nil。不叫 body：那是 View 自己要用的名字。
+    private var bodyDigest: BodyDigest? { digest.body }
+
+    /// 根基不穩那句要用體脂門檻，男女不同。規則引擎那邊性別可以是空的，空的就不寫那句。
+    /// 立繪不分男女（2026-12-10 起），跟性別無關。
+    private var sex: Sex? { digest.sex }
+
     private var hero: some View {
         VStack(spacing: Metrics.captionSpacing) {
             portrait
-            caption
+            VStack(alignment: .leading, spacing: RencanLayout.groupSpacing) {
+                caption
+                progress
+            }
+            .padding(.horizontal, Metrics.captionLeading)
+            .padding(.vertical, Metrics.captionPadding)
         }
         .padding([.horizontal, .bottom], Metrics.framePadding)
         .padding(.top, topInset)
@@ -90,6 +94,8 @@ struct SteleView: View {
         // 螢幕寬 375 的手機放不下最窄寬度：對外只佔拿到的寬，多出來的左右平均凸出去，
         // 不把整頁撐寬。
         .frame(maxWidth: .infinity)
+        // 先標成容器：不標的話「stele」會蓋掉裡面宗門那一行自己的 identifier（realm-sect）。
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("stele")
     }
 
@@ -156,6 +162,7 @@ struct SteleView: View {
                 }
                 .foregroundStyle(Color.rencan.realmName)
                 .accessibilityElement(children: .combine)
+                sectLine
                 if let bodyDigest {
                     statusLine(bodyDigest)
                 }
@@ -163,14 +170,26 @@ struct SteleView: View {
             Spacer(minLength: 0)
             seal
         }
-        .padding(.leading, Metrics.captionLeading)
-        .padding([.trailing, .vertical], Metrics.captionPadding)
+    }
+
+    /// 宗門身分與下一步：「內門弟子・再 8 天升真傳」（2026-12-23 從頁面頂列收進來，
+    /// 晉升進度條不再單獨畫）。右邊那句是 digest.sectLineText：下一步，或回來的人看到的「都還在」。
+    /// 字都是 Formulas.sectOf 算好的，這裡只排版；放不下就換行，不截字。
+    /// 畫面上沒有「境界」兩個字，讀屏把這一行當頁標題，開頭先唸「境界」。
+    private var sectLine: some View {
+        Text(digest.sect.title + "・" + digest.sectLineText)
+            .font(RencanType.footnote)
+            .foregroundStyle(Color.rencan.realmSub(standing.realmIndex))
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityLabel("境界。宗門身分：\(digest.sect.title)。\(digest.sectLineSpoken)")
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("realm-sect")
     }
 
     /// 根基那一句，只有量過體組成的人有。根基不穩時換成淺紅，前面加三角符號：
     /// app 原本的紅在深色底上看不清楚，符號是給分不出紅色的人看的。
     /// 2026-12-12 多米問修為要不要顯示：境界碑不再寫「修為 1234」這個總數（一直漲、本身看不出意義），
-    /// 只留境界期別與白卡的進度；修為的數字在分析頁的修為來源、天梯、突破紀錄看得到。
+    /// 只留境界期別與下面的進度；修為的數字在分析頁的修為來源、天梯、突破紀錄看得到。
     private func statusLine(_ latest: BodyDigest) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Metrics.warningSpacing) {
             if isUnstable {
@@ -214,34 +233,53 @@ struct SteleView: View {
         }
     }
 
+    /// 這一期的進度，接在同一張深色卡的下半部（2026-12-23，原本是另一張白卡）。
     private var progress: some View {
         VStack(alignment: .leading, spacing: RencanLayout.itemSpacing) {
             if let gap = realm.gap {
-                HStack(alignment: .firstTextBaseline) {
-                    Text("下一期 " + gap.nextLabel)
-                        .font(RencanType.subheadline)
-                        .foregroundStyle(Color.rencan.textSecondary)
-                    Spacer()
-                    // 2026-12-12 不寫還差幾修為，改寫這一期走了幾成（跟下面的進度條同一個數）。
-                    Text("走了 " + Formulas.fmt(realm.stagePercent, digits: 0) + "%")
-                        .font(RencanType.headline)
+                // 字放大到一行放不下時，「走了幾成」換到下一行。
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline) {
+                        nextLabel(gap)
+                        Spacer()
+                        walkedLabel
+                    }
+                    VStack(alignment: .leading, spacing: Metrics.nameSpacing) {
+                        nextLabel(gap)
+                        walkedLabel
+                    }
                 }
             } else {
                 // 沒有下一期就是最高的那一期，名字照規則引擎給的寫。
                 Text("已達" + standing.label)
                     .font(RencanType.headline)
+                    .foregroundStyle(Color.rencan.realmName)
             }
             stageBars
             if let gateNote {
                 Text(gateNote)
                     .font(RencanType.footnote)
-                    .foregroundStyle(Color.rencan.destructive)
+                    .foregroundStyle(Color.rencan.realmWarning)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
 
-    /// 根基不穩時白卡最下面那一行：體脂要降到哪裡、還差多少。根基沒問題、還沒量過都是 nil。
+    /// 「離元嬰初期」
+    private func nextLabel(_ gap: StageGap) -> some View {
+        Text("離" + gap.nextLabel)
+            .font(RencanType.subheadline)
+            .foregroundStyle(Color.rencan.realmSub(standing.realmIndex))
+    }
+
+    /// 2026-12-12 不寫還差幾修為，改寫這一期走了幾成（跟下面的進度條同一個數）。
+    private var walkedLabel: some View {
+        Text("走了 " + Formulas.fmt(realm.stagePercent, digits: 0) + "%")
+            .font(RencanType.headline)
+            .foregroundStyle(Color.rencan.realmName)
+    }
+
+    /// 根基不穩時最下面那一行：體脂要降到哪裡、還差多少。根基沒問題、還沒量過都是 nil。
     private var gateNote: String? {
         guard let bodyDigest, let sex, case .unstable(let overBy) = bodyDigest.gate else {
             return nil
@@ -252,26 +290,30 @@ struct SteleView: View {
     }
 
     /// 初期、中期、後期三格：過了的填滿，現在這一期照比例，還沒到的空著。
-    /// 填深一號的金棕（2026-12-09 改版 A）：實心的產品色只留給記一筆。
+    /// 現在是哪一期寫在上面境界名旁邊，條下面不再各寫一次（2026-12-23）。
     private var stageBars: some View {
         HStack(spacing: RencanLayout.barGap) {
             ForEach(Tables.stages.indices, id: \.self) { index in
-                VStack(alignment: .leading, spacing: RencanLayout.chipVerticalPadding) {
-                    ProgressBar(
-                        percent: percent(ofStage: index), isMuted: isUnstable,
-                        fillColor: Color.rencan.strong
-                    )
-                    Text(Tables.stages[index])
-                        .font(RencanType.caption)
-                        .foregroundStyle(
-                            index == standing.stageIndex
-                                ? Color.rencan.textPrimary : Color.rencan.textSecondary
-                        )
-                }
+                stageBar(percent: percent(ofStage: index))
             }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(progressLabel)
+    }
+
+    /// 一格進度條。深色卡深淺色模式長一樣，共用的 ProgressBar 底色會跟著模式換，所以這裡自己畫。
+    private func stageBar(percent: Double) -> some View {
+        let fraction = max(0, min(Metrics.fullPercent, percent)) / Metrics.fullPercent
+        return GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(Color.rencan.realmName.opacity(Metrics.trackOpacity))
+                Capsule()
+                    .fill(Color.rencan.realmName.opacity(isUnstable ? Metrics.mutedOpacity : 1))
+                    .frame(width: proxy.size.width * CGFloat(fraction))
+            }
+        }
+        .frame(height: RencanLayout.barHeight)
     }
 
     private func percent(ofStage index: Int) -> Double {

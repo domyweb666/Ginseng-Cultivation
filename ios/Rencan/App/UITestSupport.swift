@@ -23,8 +23,7 @@ import SwiftData
 ///   -rencanTower won       剛打贏關主的卡
 ///   -rencanTower hit       停在主角打到的那一格，看六境的動畫
 ///   -rencanTower skill     停在坐馬樁打中的那一格，點關主換下一門，十九門輪著看
-///   -rencanTower off       遊戲層的開關先關掉
-///   -rencanTowerSmall      戰場與園子整頁框成 375×667，看小螢幕的排法
+///   -rencanTowerSmall      戰場、分頁那一層（境界、園子、分析、設定連分頁列）各框成 375×667，看小螢幕的排法
 ///   -rencanGarden          自己塞一套資料（不看 -rencanSeed）：昨天一筆腿、今天沒有紀錄，拔過 9 隻
 ///                          （兩種土，一隻金的、一隻小怪），走到第二區
 ///   -rencanGardenHour N    園子當作現在是 N 點（0 到 23）
@@ -212,18 +211,11 @@ extension UITestSupport {
         return .standard
     }
 
-    /// UI 測試每次開 app：清掉上一支測試留下的進度，遊戲層的開關回到預設（開）；
-    /// 帶 -rencanTower off 就先關掉。不是 UI 測試什麼都不做。
+    /// UI 測試每次開 app：清掉上一支測試留下的進度。不是 UI 測試什麼都不做。
     static func prepareTower() {
         #if DEBUG
             guard isUITest else { return }
-            let standard = UserDefaults.standard
-            standard.removePersistentDomain(forName: towerSuiteName)
-            if argument(after: "-rencanTower") == "off" {
-                standard.set(false, forKey: TowerCenter.enabledKey)
-            } else {
-                standard.removeObject(forKey: TowerCenter.enabledKey)
-            }
+            UserDefaults.standard.removePersistentDomain(forName: towerSuiteName)
         #endif
     }
 
@@ -234,7 +226,6 @@ extension UITestSupport {
         case won
         case hit
         case skill
-        case off
     }
 
     /// 這次要把戰場停在哪一刻；沒帶是 nil。
@@ -249,8 +240,7 @@ extension UITestSupport {
 
     /// 分頁列的園子要不要直接開戰場。平常只有記完一筆才會進戰場。
     static var startsInFight: Bool {
-        guard let scene = towerScene else { return false }
-        return scene != .off
+        towerScene != nil
     }
 
     /// 園子當作現在幾點；平常是 nil，照手機的時間。
@@ -263,7 +253,7 @@ extension UITestSupport {
         #endif
     }
 
-    /// 戰場與園子要框成多大；平常是 nil，用整個螢幕。
+    /// 戰場、分頁那一層各要框成多大（TowerTestFrame）；平常是 nil，用整個螢幕。
     static var towerFrame: CGSize? {
         #if DEBUG
             let arguments = ProcessInfo.processInfo.arguments
@@ -277,7 +267,7 @@ extension UITestSupport {
     /// 等關主落地最多走幾拍，綽綽有餘。
     static let towerJumpBeats = 200
 
-    /// 帶 -rencanTower（off 以外）或 -rencanGarden 時把一份進度寫進測試用的存檔，TowerCenter 建起來就讀到它。
+    /// 帶 -rencanTower 或 -rencanGarden 時把一份進度寫進測試用的存檔，TowerCenter 建起來就讀到它。
     /// 要在示範資料塞完之後叫：大招是照那份資料的組數發的。
     static func seedTowerIfAsked(_ services: AppServices) throws {
         #if DEBUG

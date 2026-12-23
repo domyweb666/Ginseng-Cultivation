@@ -2,11 +2,13 @@ import RencanCore
 import SwiftData
 import SwiftUI
 
-/// 三頁哪一頁：境界、分析、設定，左右滑照這個順序。底部分頁列在分析與設定中間還有加號與園子，
-/// 那兩格點了是打開東西，不是換頁（2026-12-22 多米定：遊戲層取代週報那格，週報搬進境界頁）。
+/// 哪一頁：境界、園子、分析、設定，照底部分頁列由左到右的順序（2026-12-23 介面重排；中間還有一顆加號，
+/// 點了是記一筆，不是換頁）。左右滑只在境界、分析、設定之間；園子疊在它們上面，要點分頁列才進出，
+/// 因為拔小人蔘是往上拉，跟左右滑放在一起會互相誤觸。
 /// 深連結（通知、小工具、Siri）只准帶境界、分析、設定這三個值（標準清單 I2）。
 enum RencanPage: Int, CaseIterable {
     case realm
+    case garden
     case analysis
     case settings
 }
@@ -31,15 +33,7 @@ struct HealthSyncTrigger: Equatable {
     let isReadEnabled: Bool
 }
 
-/// 什麼時候該看一次有沒有新拿到的成就：存完一筆（存檔次數變了）、回到前景、全螢幕慶祝收掉。
-/// 慶祝或遊戲層還蓋著就先不看，等它收掉這個值變了再看，橫幅才不會疊在慶祝上面、或被戰場蓋掉。
-struct AchievementCheckTrigger: Equatable {
-    let revision: Int
-    let isActive: Bool
-    let isCovered: Bool
-}
-
-/// 最外層：讀資料、拿畫面摘要、決定顯示第一次打開那頁還是三頁。
+/// 最外層：讀資料、拿畫面摘要、決定顯示第一次打開那頁還是分頁那一層。
 /// 量測、修煉、設定在這裡用 @Query 讀一次；Digest 從 StoreService 的快取拿（資料沒變不重算），
 /// 往下傳一份，三頁拿到的是同一份數字。
 struct RootTabView: View {
@@ -186,169 +180,6 @@ struct RootTabView: View {
     /// 存檔之後會跟著重畫；回前景這類重畫不會再整份重算。
     private func digest() -> Result<Digest, Error> {
         Result { try store.digest(today: today) }
-    }
-}
-
-/// 三頁可以左右滑，也可以點底部的分頁列，預設停在最左邊的境界。
-/// 2026-11-16 多米要原生分頁列，那時左右滑被拿掉；2026-11-18 他又要能滑。系統分頁列跟左右滑不能並存，
-/// 所以改回翻頁式的 TabView，分頁列自己畫（RencanTabBar），樣子照原生的浮動膠囊，
-/// 代價是沒有 iOS 26 的液態玻璃折射，改用系統的半透明材質。
-/// 表單、慶祝掛在這一層，三頁共用；小提示與復原掛在目前那一頁上，才不會蓋住分頁列。
-struct PagesView: View {
-    @Environment(\.scenePhase) private var scenePhase
-    @Environment(AppFlow.self) private var flow
-    @Environment(StoreService.self) private var store
-    @Environment(AchievementCenter.self) private var achievements
-    @Environment(TowerCenter.self) private var towers
-    /// 遊戲層開著，分頁列第四格是園子；關掉就換回週報。
-    @AppStorage(TowerCenter.enabledKey) private var isTowerOn = true
-    /// 土裡有可以拔的，園子那格掛紅點（GardenWatching 算）。
-    @State private var hasRipe = false
-    /// 園子的進度讀不出來，正在問要不要重新開始（TowerCover）。
-    @State private var isAskingReset = false
-    let digest: Digest
-    let lifts: [LiftRecord]
-    let latestSource: RecordSource?
-    let healthStatus: HealthLinkStatus
-
-    var body: some View {
-        @Bindable var flow = flow
-        // 分頁列要沉進底部 Home 條的區域一點才像原生的位置，沉多少得看這支手機底部留多少，
-        // 所以在這裡量一次，分頁列的位置跟每頁要讓出的高度都從同一個數字算。
-        GeometryReader { proxy in
-            pages(safeAreaBottom: proxy.safeAreaInsets.bottom)
-        }
-        .ignoresSafeArea(.keyboard)
-        .sheet(
-            item: $flow.sheet, onDismiss: { flow.returnToTowerIfNeeded() },
-            content: { sheetContent($0).presentationDragIndicator(.visible) }
-        )
-        .modifier(TowerCover(digest: digest, isAskingReset: $isAskingReset))
-        .overlay {
-            if let celebration = flow.celebration {
-                CelebrationView(celebration: celebration)
-                    .transition(.opacity)
-            }
-        }
-        .animation(.easeOut(duration: RencanLayout.fadeSeconds), value: flow.celebration)
-        .onChange(of: flow.celebration) {
-            flow.returnToTowerIfNeeded()
-        }
-        // 拿到新成就的橫幅掛在三頁上面、慶祝下面（慶祝開著時本來就不出）。
-        .overlay(alignment: .top) {
-            AchievementBanner()
-        }
-        .task(id: achievementCheck) {
-            checkAchievements()
-        }
-        .modifier(GardenWatching(digest: digest, hasRipe: $hasRipe))
-    }
-
-    private var achievementCheck: AchievementCheckTrigger {
-        AchievementCheckTrigger(
-            revision: store.revision, isActive: scenePhase == .active,
-            isCovered: flow.celebration != nil || flow.isTowerShowing
-        )
-    }
-
-    /// 比對這次拿到的與以前出過橫幅的，新的才出橫幅（AchievementCenter.announce）。
-    private func checkAchievements() {
-        let check = achievementCheck
-        guard check.isActive, !check.isCovered else { return }
-        do {
-            let report = try achievements.report(for: digest, revision: check.revision)
-            achievements.announce(report)
-        } catch {
-            flow.showError(error)
-        }
-    }
-
-    /// 分頁列的「園子」。進度讀不出來時先問過，使用者答應了才把壞的那一份換掉。
-    private func openGarden() {
-        if towers.issue == .unreadable {
-            isAskingReset = true
-        } else if UITestSupport.startsInFight {
-            flow.openFight()
-        } else {
-            flow.openGarden()
-        }
-    }
-
-    /// 三頁翻頁加浮在上面的分頁列。分頁列中間的加號開記一筆修煉，哪一頁都按得到。
-    private func pages(safeAreaBottom: CGFloat) -> some View {
-        @Bindable var flow = flow
-        let clearance = RencanTabBar.clearance(safeAreaBottom: safeAreaBottom)
-        return TabView(selection: $flow.page) {
-            RealmView(digest: digest, latestSource: latestSource, healthStatus: healthStatus)
-                .tabPage(.realm, current: flow.page, clearance: clearance)
-                .tag(RencanPage.realm)
-            AnalysisView(digest: digest)
-                .tabPage(.analysis, current: flow.page, clearance: clearance)
-                .tag(RencanPage.analysis)
-            SettingsView(digest: digest)
-                .tabPage(.settings, current: flow.page, clearance: clearance)
-                .tag(RencanPage.settings)
-        }
-        .tabViewStyle(.page(indexDisplayMode: .never))
-        .overlay(alignment: .bottom) {
-            RencanTabBar(
-                page: $flow.page, hasNewAchievement: hasNewAchievement, isTowerOn: isTowerOn,
-                hasRipe: hasRipe,
-                onLog: { flow.sheet = .liftForm }, onGarden: { openGarden() },
-                onWeekly: { flow.sheet = .weekly }
-            )
-            .offset(y: RencanTabBar.sink(safeAreaBottom: safeAreaBottom))
-        }
-    }
-
-    /// 有拿到還沒點開看過的成就：設定那格掛小紅點（成就的入口卡在設定頁最上面）。
-    private var hasNewAchievement: Bool {
-        do {
-            let report = try achievements.report(for: digest, revision: store.revision)
-            return achievements.hasNew(in: report)
-        } catch {
-            // 算不出來的錯誤由設定頁的入口卡照實顯示，這裡只是不掛紅點。
-            return false
-        }
-    }
-
-    @ViewBuilder
-    private func sheetContent(_ sheet: AppFlow.Sheet) -> some View {
-        switch sheet {
-        case .liftForm:
-            LiftFormView(digest: digest, lifts: lifts)
-        case .measurementForm:
-            MeasurementFormView(digest: digest)
-        case .editLift(let record):
-            EditRecordView(record: record, digest: digest)
-        case .moveDetail(let key):
-            MoveDetailView(key: key, digest: digest)
-        case .shareCard:
-            ShareCardSheet(digest: digest)
-        case .achievements:
-            AchievementsView(digest: digest)
-        case .achievement(let code):
-            AchievementDetailView(code: code, digest: digest)
-        case .weekly:
-            WeeklyReportView(digest: digest)
-        }
-    }
-}
-
-extension View {
-    /// 翻頁裡的一頁：自己鋪暖米白底，底部讓出分頁列的高度（內容還是捲得到分頁列後面）。
-    /// 小提示與復原列只掛在目前那一頁，同一時間只有一份（兩份會各自倒數）。
-    func tabPage(_ page: RencanPage, current: RencanPage, clearance: CGFloat) -> some View {
-        background(Color.rencan.canvas.ignoresSafeArea())
-            .overlay(alignment: .bottom) {
-                if page == current {
-                    FlowBanners()
-                        .padding(.bottom, RencanLayout.itemSpacing)
-                }
-            }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                Color.clear.frame(height: clearance)
-            }
     }
 }
 

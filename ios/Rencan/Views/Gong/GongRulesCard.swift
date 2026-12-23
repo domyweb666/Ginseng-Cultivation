@@ -10,7 +10,7 @@ private enum Metrics {
 }
 
 /// 「功法等級怎麼算」（畫布 AnalysisGong 最下面）：一列可以點開的說明，下面常駐一句摘要。
-/// 長相與點開的方式跟境界段的「境界怎麼算」（RealmRulesCard）一樣。
+/// 長相與點開的方式跟境界那一頁的「境界怎麼算」（RealmRulesCard）一樣。
 /// 點開後的兩段話照網頁版 index.html 的「功法等級怎麼算」；女性的門檻另外訂，換成女性那一句
 /// （.vibe/女性版規則.md 第三節）。
 struct GongRulesCard: View {

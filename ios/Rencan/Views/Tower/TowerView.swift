@@ -285,8 +285,8 @@ private struct TowerScreen: View {
     }
 }
 
-/// UI 測試用：帶 -rencanTowerSmall 時把整頁框成 375×667，在大手機的模擬器上看小螢幕的排法。
-/// 打關主與園子兩頁都套這個。
+/// UI 測試用：帶 -rencanTowerSmall 時框成 375×667，在大手機的模擬器上看小螢幕的排法。
+/// 戰場（全螢幕蓋版）套一次，分頁那一層（PagesView：境界、園子、分析、設定連分頁列）套一次。
 struct TowerTestFrame: ViewModifier {
     func body(content: Content) -> some View {
         if let size = UITestSupport.towerFrame {
@@ -297,7 +297,7 @@ struct TowerTestFrame: ViewModifier {
     }
 }
 
-/// 掛在三頁那一層的全螢幕遊戲層：照 flow.towerPlace 切園子與打關主兩頁。
+/// 掛在分頁那一層的全螢幕戰場（園子 2026-12-23 介面重排後是分頁列上的一頁，不在這裡）。
 /// 進度讀不出來時要問的那一句、沒存進去時說的那一句也在這。
 struct TowerCover: ViewModifier {
     @Environment(AppFlow.self) private var flow
@@ -325,25 +325,18 @@ struct TowerCover: ViewModifier {
     }
 
     private var page: some View {
-        Group {
-            switch flow.towerPlace {
-            case .garden:
-                GardenView(digest: digest)
-            case .fight:
-                TowerView(digest: digest)
+        TowerView(digest: digest)
+            // 記完直接進戰場，底下那一頁的小提示（破紀錄、多幾發大招）會被蓋住，這裡再放一份；
+            // 倒數由底下那一份管（FlowBanners）
+            .overlay(alignment: .top) {
+                if let toast = flow.toast {
+                    Text(toast.text)
+                        .modifier(BannerStyle())
+                        .padding(.horizontal, RencanLayout.screenMargin)
+                        .allowsHitTesting(false)
+                        .accessibilityIdentifier("tower-toast")
+                }
             }
-        }
-        // 記完直接進戰場，三頁上的小提示（破紀錄、多幾發大招）會被蓋住，這裡再放一份；
-        // 倒數由三頁那一份管（FlowBanners）
-        .overlay(alignment: .top) {
-            if let toast = flow.toast {
-                Text(toast.text)
-                    .modifier(BannerStyle())
-                    .padding(.horizontal, RencanLayout.screenMargin)
-                    .allowsHitTesting(false)
-                    .accessibilityIdentifier("tower-toast")
-            }
-        }
     }
 
     private func didClose() {

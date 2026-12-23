@@ -211,10 +211,14 @@ struct RowDivider: View {
     }
 }
 
-/// 底部的小提示與「復原」列。小提示 2.6 秒自己消失，復原 5 秒。
+/// 小提示與「復原」列。小提示 2.6 秒自己消失，復原 5 秒；倒數是這裡管的，所以同一時間畫面上只能有一份。
+/// 境界、分析、設定掛在目前那一頁的底部；園子那一頁掛在上面（isOnTop），底下要留給「打關主」。
 struct FlowBanners: View {
     @Environment(AppFlow.self) private var flow
     @Environment(StoreService.self) private var store
+    /// 園子那一頁的那一份：放在上面。識別碼照戰場頂端那一句叫 tower-toast，也一樣不擋手指，
+    /// 壓在標題與圖鑑鈕上面的那幾秒照樣點得到。
+    var isOnTop = false
 
     var body: some View {
         VStack(spacing: RencanLayout.itemSpacing) {
@@ -223,7 +227,8 @@ struct FlowBanners: View {
             }
             if let toast = flow.toast {
                 banner(Text(toast.text))
-                    .accessibilityIdentifier("toast")
+                    .allowsHitTesting(!isOnTop)
+                    .accessibilityIdentifier(isOnTop ? "tower-toast" : "toast")
             }
         }
         .padding(.horizontal, RencanLayout.screenMargin)

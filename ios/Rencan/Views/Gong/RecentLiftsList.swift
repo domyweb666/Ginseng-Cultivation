@@ -17,6 +17,7 @@ private enum Metrics {
 }
 
 /// 最近修煉（畫布 AnalysisGong）：最新的 20 筆，同一天的排在一起、新的在上，右邊寫日期。
+/// 2026-12-23 介面重排：從功法段搬到分析頁第二層的「修煉天數」（AnalysisDaysSection）。
 /// 先列 5 筆，最後一列是「顯示全部 N 筆」，點了原地展開（2026-12-09 改版 A）。
 /// 點一列進編輯（PRD S15）；刪除在編輯表單裡，這裡不做左滑。
 struct RecentLiftsList: View {

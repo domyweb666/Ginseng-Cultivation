@@ -23,10 +23,12 @@ private enum Metrics {
     static let cellPadding: CGFloat = 12
 }
 
-/// 分析頁的功法段（2026-12-09 改版 A，畫板 gong-A、gong-A-scroll）：功法雷達、三格統計、
-/// 十九門功法（練過的攤開排兩欄，沒練過的收成一張卡）、最近修煉、等級怎麼算。
-/// 放在 AnalysisView 的 ScrollView 裡，所以自己不捲動。數字全部來自 Digest，這裡只排版。
-/// 一筆修煉都沒有時，三格是 0、十九門都收在「還沒練過」那張卡裡，「最近修煉」那格換成一句說明。
+/// 分析頁第二層的「功法」（2026-12-09 改版 A，畫板 gong-A、gong-A-scroll）：功法雷達、三格統計、
+/// 十九門功法（練過的攤開排兩欄，沒練過的收成一張卡）、等級怎麼算。
+/// 2026-12-23 介面重排（多米定案）：原本是分析頁的功法段、雷達在第一屏；現在第一層只剩一張結論卡，
+/// 點了才進這一頁。「最近修煉」搬到修煉天數那一頁（AnalysisDaysSection）。
+/// 放在 AnalysisDetailPage 的 ScrollView 裡，所以自己不捲動。數字全部來自 Digest，這裡只排版。
+/// 一筆修煉都沒有時，三格是 0、十九門都收在「還沒練過」那張卡裡。
 struct GongView: View {
     @Environment(AppFlow.self) private var flow
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -41,12 +43,11 @@ struct GongView: View {
             radar
             GongStats(digest: digest)
             moveCards
-            RecentLiftsList(today: digest.today, totalCount: digest.lifts.count)
             GongRulesCard(sex: digest.sex)
         }
     }
 
-    /// 雷達圖排第一塊、三格統計移到它下面：打開功法段第一屏就看得到整張雷達連刻度條
+    /// 雷達圖排第一塊、三格統計移到它下面：打開這一頁第一屏就看得到整張雷達連刻度條
     /// （2026-12-09 改版 A；原本排在三格下面，刻度條被分頁列蓋住）。
     /// 2026-12-13 多米選方向 A：十九根軸擠成一團，改成上面一排按鈕，一次只畫一部分；
     /// 2026-12-15 多米看過真機：不要分四排，分兩張就好，腿推拉十二門一張（直寫，跟加居家之前一樣）、

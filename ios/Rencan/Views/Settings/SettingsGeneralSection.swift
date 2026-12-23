@@ -20,8 +20,7 @@ enum SettingsSystemLink {
 
 /// 設定頁「一般」區（蔬菜家族共用規格，2026-11-19 照規格重排）：外觀、通知、觸覺回饋、產品更新。
 /// 產品更新（2026-12-20 加）：App Store 有新版本時要不要提示；關掉就不查、不連網。
-/// 園子（2026-12-20 加，12-23 改名）：遊戲層的開關，預設開；關掉後分頁列那格換回週報，
-/// 不掛紅點，記完一筆也不進戰場。
+/// 園子的開關 2026-12-23 介面重排時拿掉（多米定案）：園子是分頁列上固定的一頁，週報固定在境界頁。
 /// 通知原本在「權限」區，那一區拿掉了；點這列直接跳系統設定改。
 struct SettingsGeneralSection: View {
     @Environment(NotificationService.self) private var notifications
@@ -30,7 +29,6 @@ struct SettingsGeneralSection: View {
     @AppStorage(Appearance.storageKey) private var appearanceCode = Appearance.system.rawValue
     @AppStorage(VeggieHaptics.storageKey) private var isHapticsOn = true
     @AppStorage(UpdateNoticeSetup.enabledKey) private var isUpdateNoticeOn = true
-    @AppStorage(TowerCenter.enabledKey) private var isTowerOn = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: RencanLayout.itemSpacing) {
@@ -52,9 +50,6 @@ struct SettingsGeneralSection: View {
                     isOn: $isUpdateNoticeOn
                 )
                 .accessibilityIdentifier("settings-update-notice")
-                RowDivider()
-                VeggieToggleRow(icon: "leaf", title: TowerText.title, isOn: $isTowerOn)
-                    .accessibilityIdentifier("settings-tower")
             }
             .padding(.horizontal, Metrics.cardInset)
             .background(

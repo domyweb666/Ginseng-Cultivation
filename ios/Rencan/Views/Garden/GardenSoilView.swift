@@ -99,7 +99,7 @@ struct GardenNight: View {
 
     private var chrome: some View {
         GardenChrome(
-            insets: setting.insets, title: GardenText.sleepingIn(soil),
+            setting: setting, title: GardenText.sleepingIn(soil),
             tip: GardenText.waiting(bed, today: today)
         ) {
             HStack(spacing: RencanLayout.groupSpacing) {

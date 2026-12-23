@@ -3,8 +3,6 @@ import SwiftUI
 
 /// 園子整頁的版面常數。
 private enum Metrics {
-    static let backCircle: CGFloat = 36
-    static let circleOpacity: Double = 0.55
     static let capsuleOpacity: Double = 0.8
     static let capsuleHeight: CGFloat = 36
     static let topGap: CGFloat = 4
@@ -29,8 +27,9 @@ enum GardenScene: Equatable {
         switch self {
         case .yard:
             return "yard"
-        case .night(let bed, _):
-            return "night-" + bed.day
+        case .night(let bed, let dives):
+            // 已經在看這塊土、又從戰場按去睡覺回來：要當成新的一頁，鑽進土裡才會從頭播
+            return "night-" + bed.day + (dives ? "-dive" : "")
         case .morning(let bed):
             return "morning-" + bed.day
         }
@@ -60,12 +59,13 @@ struct GardenSetting {
     let insets: EdgeInsets
     /// 減少動態、低耗電、自動測試：東西都不動
     let isCalm: Bool
-    /// 在前景、上面沒有疊表單
+    /// 在前景，上面沒有疊表單、沒有蓋著戰場
     let isPlaying: Bool
 }
 
-/// 園子（全螢幕，2026-12-23）：練完種下、隔天早上來拔。平常看到人蔘精跟拔過的小人蔘；
-/// 有能拔的就直接是土堆，一塊一塊拔；從戰場按「去睡覺」過來是晚上。
+/// 園子（分頁列第二格的那一頁；2026-12-23 介面重排前是全螢幕蓋版）：練完種下、隔天早上來拔。
+/// 平常看到人蔘精跟拔過的小人蔘；有能拔的就直接是土堆，一塊一塊拔；從戰場按「去睡覺」過來是晚上。
+/// 分頁列浮在這一頁上面，所以整個場景與底下的按鈕都往上讓出它蓋住的那一條（GardenPlaces.lift）。
 /// 哪天該長、能不能拔、拔到哪一隻都是 RencanCore 算的，存檔在 TowerCenter。
 struct GardenView: View {
     @Environment(TowerCenter.self) private var towers
@@ -92,23 +92,40 @@ struct GardenView: View {
                 page(size: CGSize(width: proxy.size.width, height: height), insets: insets)
                     .ignoresSafeArea()
             }
-            .modifier(TowerTestFrame())
         }
+        // 晚上天空是暗的，狀態列的字會看不到
         .statusBarHidden()
         .sheet(item: $sheet) { panel($0) }
         .onAppear { refresh(digest) }
         .onChange(of: digest) { _, latest in refresh(latest) }
+        // 這一頁可能早就在戰場底下了：戰場收完才輪到播鑽進土裡，不能只靠 onAppear
+        .onChange(of: flow.wantsDive) { _, wantsDive in
+            if wantsDive {
+                refresh(digest)
+            }
+        }
         .task(id: scenePhase) { await watchClock() }
         .task(id: artNames) { await art.load(artNames) }
-        .onDisappear { art.release() }
+        .onDisappear {
+            art.release()
+            // 還沒播就離開園子的，下次進來不補播
+            flow.wantsDive = false
+        }
     }
 
     private var isCalm: Bool { reduceMotion || isLowPower || UITestSupport.isUITest }
 
+    /// 在前景，上面沒有疊表單、也沒有蓋著戰場（戰場開著時這一頁還在底下，不用白白重畫）
+    private var isPlaying: Bool {
+        scenePhase == .active && sheet == nil && flow.sheet == nil && !flow.isTowerOpen
+    }
+
     private func page(size: CGSize, insets: EdgeInsets) -> some View {
+        // 分頁列蓋住的那一條：它讓出來的高度加上底部留白
+        let lift = RencanTabBar.clearance(safeAreaBottom: insets.bottom) + insets.bottom
         let setting = GardenSetting(
-            art: art, places: GardenPlaces(size: size), insets: insets, isCalm: isCalm,
-            isPlaying: scenePhase == .active && sheet == nil
+            art: art, places: GardenPlaces(size: size, lift: lift), insets: insets,
+            isCalm: isCalm, isPlaying: isPlaying
         )
         return ZStack {
             if let scene {
@@ -254,21 +271,23 @@ struct GardenView: View {
     }
 }
 
-/// 三種樣子共用的外框：上面返回與標題，下面一行字加按鈕。中間空著，手指點得到後面的東西。
+/// 三種樣子共用的外框：上面標題與圖鑑，下面一行字、這一頁自己的按鈕、最底下固定的「打關主」。
+/// 中間空著，手指點得到後面的東西。下緣停在分頁列讓出來的那條線上，離加號 8、離分頁列上緣 24。
 struct GardenChrome<Bottom: View>: View {
-    @Environment(AppFlow.self) private var flow
-    let insets: EdgeInsets
+    let setting: GardenSetting
     let title: String
     let tip: String
     /// 圖鑑拔到幾種；nil 是這一頁不放圖鑑
     var found: Int?
     var onDex: () -> Void = {}
+    /// 最底下放不放「打關主」。剛拔出來、等著按「放進園子」的那一刻不放
+    var showsFight = true
     @ViewBuilder let bottom: () -> Bottom
 
     var body: some View {
         VStack(spacing: 0) {
             topRow
-                .padding(.top, insets.top + Metrics.topGap)
+                .padding(.top, setting.insets.top + Metrics.topGap)
             Spacer(minLength: RencanLayout.groupSpacing)
             VStack(spacing: RencanLayout.groupSpacing) {
                 // 沒有字時留一個空格，按鈕才不會上下跳
@@ -280,31 +299,20 @@ struct GardenChrome<Bottom: View>: View {
                     .accessibilityHidden(tip.isEmpty)
                     .accessibilityIdentifier("garden-tip")
                 bottom()
+                if showsFight {
+                    GardenFightBar()
+                }
             }
-            .padding(.bottom, max(RencanLayout.sectionSpacing, insets.bottom))
+            .padding(.bottom, setting.places.lift)
         }
         .foregroundStyle(Color.rencan.towerInk)
         .padding(.horizontal, Metrics.margin)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
+    /// 沒有圖鑑鈕的那幾頁也留 44 高，下面的東西（箭頭、名字）才算得出這一列到哪。
     private var topRow: some View {
         HStack(spacing: RencanLayout.itemSpacing) {
-            Button {
-                flow.closeTower()
-            } label: {
-                Image(systemName: "chevron.left")
-                    .font(RencanType.headline)
-                    .frame(width: Metrics.backCircle, height: Metrics.backCircle)
-                    .background(
-                        Color.rencan.towerPlate.opacity(Metrics.circleOpacity), in: Circle()
-                    )
-                    .frame(width: RencanLayout.tapTarget, height: RencanLayout.tapTarget)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(GardenText.back)
-            .accessibilityIdentifier("garden-back")
             Text(title)
                 .font(RencanType.towerPlace)
                 .lineLimit(1)
@@ -317,6 +325,7 @@ struct GardenChrome<Bottom: View>: View {
                 dexButton(found)
             }
         }
+        .frame(minHeight: RencanLayout.tapTarget)
     }
 
     private func dexButton(_ found: Int) -> some View {

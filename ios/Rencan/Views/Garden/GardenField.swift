@@ -21,8 +21,9 @@ private enum Metrics {
     static let rayTurnSeconds: Double = 40
     static let rayScale: Double = 0.2
     static let raySeconds: Double = 0.4
-    /// 名字
+    /// 名字。nameRoom 是名字那一塊最多佔多高（大字加兩行小字，字級開到最大那一檔）
     static let nameTop: CGFloat = 150
+    static let nameRoom: CGFloat = 148
     static let nameScale: Double = 0.3
     static let nameSeconds: Double = 0.36
     /// 箭頭
@@ -64,7 +65,7 @@ struct GardenMorning: View {
                 )
             if pull.harvest == nil {
                 if !pull.hasGrabbed {
-                    GardenArrow(setting: setting)
+                    GardenArrow(setting: setting, ceiling: header)
                 }
                 zone
             }
@@ -86,6 +87,22 @@ struct GardenMorning: View {
     }
 
     private var places: GardenPlaces { setting.places }
+
+    /// 標題那一列的下緣再空一點：名字、箭頭最高只能到這裡。
+    private var header: CGFloat {
+        setting.insets.top + RencanLayout.tapTarget + RencanLayout.groupSpacing
+    }
+
+    /// 名字那一塊的上緣。
+    private var nameTop: CGFloat { max(header, places.y(Metrics.nameTop)) }
+
+    /// 跳出來之後站在哪（正中間的高度）。分頁列把場景往上抬了，矮的螢幕上照稿子站會頂到名字，
+    /// 這時整隻往下讓到名字下面；螢幕夠高就是稿子上的位置。
+    private var outMiddle: CGFloat {
+        let canvas = GardenArtTable.canvas
+        let height = Metrics.outWidth * places.scale * canvas.height / canvas.width
+        return max(places.y(Metrics.outMiddle), nameTop + Metrics.nameRoom + height / 2)
+    }
 
     private var isFlying: Bool {
         if case .flying = pull.step { return true }
@@ -143,14 +160,18 @@ struct GardenMorning: View {
             art: setting.art, sprout: sprout, width: Metrics.outWidth * places.scale
         )
         .modifier(GardenMoving(move: .pop, startedAt: pull.poppedAt, scale: places.scale))
-        .position(x: places.x(GardenGround.center), y: places.y(Metrics.outMiddle))
+        .position(x: places.x(GardenGround.center), y: outMiddle)
     }
 
     private var rays: some View {
         ZStack {
             if isNamed {
-                GardenRays(setting: setting)
-                    .transition(.scale(scale: Metrics.rayScale).combined(with: .opacity))
+                // 星芒跟著那一隻走，照稿子比牠的正中間高一點
+                GardenRays(
+                    setting: setting,
+                    middle: outMiddle - (Metrics.outMiddle - Metrics.rayMiddle) * places.scale
+                )
+                .transition(.scale(scale: Metrics.rayScale).combined(with: .opacity))
             }
         }
         .animation(
@@ -227,15 +248,14 @@ struct GardenMorning: View {
     // MARK: 字
 
     private var nameLayer: some View {
-        let header = setting.insets.top + RencanLayout.tapTarget + RencanLayout.groupSpacing
-        return VStack {
+        VStack {
             if isNamed, let harvest = pull.harvest {
                 GardenNameTag(harvest: harvest)
                     .transition(.scale(scale: Metrics.nameScale).combined(with: .opacity))
             }
             Spacer(minLength: 0)
         }
-        .padding(.top, max(header, places.y(Metrics.nameTop)))
+        .padding(.top, nameTop)
         .padding(.horizontal, RencanLayout.screenMargin)
         .allowsHitTesting(false)
         .animation(
@@ -244,7 +264,10 @@ struct GardenMorning: View {
     }
 
     private var chrome: some View {
-        GardenChrome(insets: setting.insets, title: GardenText.title, tip: tip) {
+        // 拔出來之後底下只放「放進園子」，「打關主」先收起來
+        GardenChrome(
+            setting: setting, title: GardenText.title, tip: tip, showsFight: pull.harvest == nil
+        ) {
             if isNamed {
                 Button(GardenText.keep, action: onKeep)
                     .buttonStyle(GardenButtonStyle())
@@ -265,9 +288,15 @@ struct GardenMorning: View {
 /// 往上的箭頭，抓過一次就收起來。
 private struct GardenArrow: View {
     let setting: GardenSetting
+    /// 標題那一列到哪：矮的螢幕上照稿子放會頂到它，就往下讓，往上飄到最高也不超過
+    let ceiling: CGFloat
 
     var body: some View {
         let places = setting.places
+        let half = Metrics.arrowSize.height / 2
+        let middle = max(
+            places.y(Metrics.arrowTop + half), ceiling + CGFloat(Metrics.arrowRise) + half
+        )
         TimelineView(
             .animation(
                 minimumInterval: Metrics.frameSeconds,
@@ -281,10 +310,7 @@ private struct GardenArrow: View {
             .offset(y: rise(at: timeline.date))
         }
         .frame(width: Metrics.arrowSize.width, height: Metrics.arrowSize.height)
-        .position(
-            x: places.x(GardenGround.center),
-            y: places.y(Metrics.arrowTop + Metrics.arrowSize.height / 2)
-        )
+        .position(x: places.x(GardenGround.center), y: middle)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
@@ -312,6 +338,8 @@ private struct GardenArrowShape: Shape {
 /// 名字後面的星芒，很慢地轉。
 private struct GardenRays: View {
     let setting: GardenSetting
+    /// 正中間在螢幕上的高度
+    let middle: CGFloat
 
     var body: some View {
         let places = setting.places
@@ -334,7 +362,7 @@ private struct GardenRays: View {
                 .rotationEffect(turn(at: timeline.date))
         }
         .frame(width: radius * 2, height: radius * 2)
-        .position(x: places.x(GardenGround.center), y: places.y(Metrics.rayMiddle))
+        .position(x: places.x(GardenGround.center), y: middle)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }

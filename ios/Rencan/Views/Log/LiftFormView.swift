@@ -11,7 +11,6 @@ struct LiftFormView: View {
     @Environment(AppFlow.self) private var flow
     @Environment(StoreService.self) private var store
     @Environment(TowerCenter.self) private var towers
-    @AppStorage(TowerCenter.enabledKey) private var isTowerOn = true
     let digest: Digest
     let lifts: [LiftRecord]
 
@@ -229,13 +228,12 @@ struct LiftFormView: View {
         }
     }
 
-    /// 這一筆拿到幾發大招。遊戲層關著、今天拿滿了是 0。
+    /// 這一筆拿到幾發大招。今天拿滿了是 0。
     private func collectCharges() -> Int {
-        guard isTowerOn else { return 0 }
         do {
             return towers.collectCharges(digest: try store.digest(today: digest.today))
         } catch {
-            // 這一筆已經存好了。摘要算不出來時三頁會自己顯示錯誤，這裡只是不進戰場。
+            // 這一筆已經存好了。摘要算不出來時外面那一層會自己顯示錯誤，這裡只是不進戰場。
             return 0
         }
     }

@@ -78,7 +78,6 @@ private struct GardenPet: Identifiable {
 /// 平常的園子：人蔘精站中間，最近拔的八隻圍著牠，擺設在籬笆上。土裡有一隻在睡就畫在最前面。
 struct GardenYard: View {
     @Environment(TowerCenter.self) private var towers
-    @Environment(AppFlow.self) private var flow
     let setting: GardenSetting
     /// 還不能拔的那一塊
     let bed: GardenBed?
@@ -106,32 +105,15 @@ struct GardenYard: View {
             if let bed {
                 bedButton(bed)
             }
+            // 這一頁沒有自己的按鈕：記修煉用分頁列的加號，打關主是最底下固定的那一條
             GardenChrome(
-                insets: setting.insets, title: GardenText.title,
+                setting: setting, title: GardenText.title,
                 tip: GardenText.yardTip(
                     bed: bed, today: today, progress: towers.progress
                 ),
                 found: GardenEngine.kindsFound(towers.progress), onDex: onDex
-            ) {
-                buttons
-            }
+            ) {}
             callout
-        }
-    }
-
-    /// 還有沒丟的大招才多一顆「打關主」：沒丟完就離開、用 Siri 記的人從這裡回戰場。
-    private var buttons: some View {
-        let charges = towers.progress.chargeTotal
-        return HStack(spacing: RencanLayout.groupSpacing) {
-            if charges > 0 {
-                Button(GardenText.fight(charges)) { flow.openFight() }
-                    .buttonStyle(GardenButtonStyle(isPrimary: false))
-                    .accessibilityLabel(GardenText.fightSpoken(charges))
-                    .accessibilityIdentifier("garden-fight")
-            }
-            Button(GardenText.logButton) { flow.openLogAfterTower() }
-                .buttonStyle(GardenButtonStyle())
-                .accessibilityIdentifier("garden-log")
         }
     }
 
@@ -340,7 +322,8 @@ struct GardenYard: View {
 
 // MARK: 背景與位置
 
-/// 園子的背景，畫到滿版：照寬或照高放大到蓋滿，貼著螢幕下緣，左右裁一樣多。晚上壓暗、加月亮。
+/// 園子的背景：照寬或照高放大到蓋滿分頁列以上那一塊，下緣貼著分頁列讓出來的那條線，左右裁一樣多；
+/// 分頁列後面那一條墊土色。晚上壓暗、加月亮。
 struct GardenBackdrop: View {
     private static let nightSaturation: Double = 0.7
     private static let nightHue: Double = 18
@@ -351,14 +334,18 @@ struct GardenBackdrop: View {
 
     var body: some View {
         ZStack {
-            // 圖還沒讀到時先墊土色，畫面不會閃白
-            Color.rencan.towerZone(0, "FloorBottom")
-            GardenImage(art: art, name: GardenArtName.yard, size: places.sceneSize)
-                .position(x: places.size.width / 2, y: places.y(GardenPlaces.design.height / 2))
-                // 用乘的壓暗，天空還是藍的；蓋一層深色會變灰濁
-                .colorMultiply(isNight ? Color.rencan.gardenNight : Color.rencan.onSeal)
-                .saturation(isNight ? Self.nightSaturation : 1)
-                .hueRotation(.degrees(isNight ? Self.nightHue : 0))
+            ZStack {
+                // 分頁列後面那一條一直是這個土色；圖還沒讀到時整片也先墊著，畫面不會閃白
+                Color.rencan.towerZone(0, "FloorBottom")
+                GardenImage(art: art, name: GardenArtName.yard, size: places.sceneSize)
+                    .position(
+                        x: places.size.width / 2, y: places.y(GardenPlaces.design.height / 2)
+                    )
+            }
+            // 用乘的壓暗，天空還是藍的；蓋一層深色會變灰濁。墊的土色一起壓，才接得起來
+            .colorMultiply(isNight ? Color.rencan.gardenNight : Color.rencan.onSeal)
+            .saturation(isNight ? Self.nightSaturation : 1)
+            .hueRotation(.degrees(isNight ? Self.nightHue : 0))
             if isNight {
                 // 月亮貼著上緣，矮的螢幕才不會被裁掉
                 GardenImage(art: art, name: GardenArtName.moon, size: places.sceneSize)
@@ -376,10 +363,15 @@ struct GardenPlaces: Equatable {
     static let design = CGSize(width: 390, height: 844)
 
     let size: CGSize
+    /// 底部抬高多少：分頁列蓋住的那一條（含底部留白）。稿子的底對在這一條的上緣，不會有東西被蓋住
+    let lift: CGFloat
 
-    /// 稿子上的一點在螢幕上多大。
+    /// 稿子的底在螢幕上的哪裡。
+    private var ground: CGFloat { size.height - lift }
+
+    /// 稿子上的一點在螢幕上多大：蓋滿分頁列以上那一塊。
     var scale: CGFloat {
-        max(size.width / Self.design.width, size.height / Self.design.height)
+        max(size.width / Self.design.width, ground / Self.design.height)
     }
 
     var sceneSize: CGSize {
@@ -391,6 +383,6 @@ struct GardenPlaces: Equatable {
     }
 
     func y(_ value: CGFloat) -> CGFloat {
-        size.height - (Self.design.height - value) * scale
+        ground - (Self.design.height - value) * scale
     }
 }

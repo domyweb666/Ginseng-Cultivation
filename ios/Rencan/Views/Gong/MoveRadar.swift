@@ -26,11 +26,13 @@ private enum Metrics {
     static let dotSize: CGFloat = 6
     /// 沒練過的功法在軸端畫的空心點的框線
     static let hollowDotStroke: CGFloat = 1
+    /// 分析頁第一層功法卡上的小雷達：外圈與形狀的線寬
+    static let thumbnailLineWidth: CGFloat = 1.5
 }
 
 /// 功法雷達圖（2026-11-18 多米要的，參考足球球員的能力雷達圖）：每門功法一根軸，
 /// 由內到外五圈是入門、小成、大成、圓滿、化境，點的位置是 MoveCard.score（等級加往下一階走了幾成）。
-/// 軸的數量跟著傳進來的功法走（功法段一次給一張），之後加功法不用改這裡。數字全部來自 Digest，這裡只畫圖。
+/// 軸的數量跟著傳進來的功法走（功法那一頁一次給一張），之後加功法不用改這裡。數字全部來自 Digest，這裡只畫圖。
 ///
 /// 功法名有直寫、橫寫兩種（2026-12-15 多米：雷達分兩張，腿推拉十二門一張、居家七門一張）。
 /// 十二根軸時直寫像碑文（2026-11-19 丙版），橫寫左右兩側的字會壓到外圈；七根軸橫寫放得下（2026-12-13）。
@@ -175,6 +177,53 @@ struct MoveRadar: View {
     private var accessibilityText: String {
         let parts = cards.map { "\($0.move.artName)\($0.levelName)" }
         return "功法雷達：" + parts.joined(separator: "、")
+    }
+}
+
+/// 分析頁第一層功法卡上的小雷達（2026-12-23 介面重排：整張雷達退到第二層，第一層只留縮圖）。
+/// 只畫最外圈與形狀，不寫字、不畫點；每門功法一根軸，全部畫在同一張（縮這麼小分兩張也看不出差別）。
+/// 軸的方向、分數換成半徑的算法跟 MoveRadar 一樣。一門都沒練過時只剩外圈。純裝飾，旁白唸卡上的字。
+struct MoveRadarThumbnail: View {
+    let cards: [MoveCard]
+
+    var body: some View {
+        GeometryReader { proxy in
+            let center = CGPoint(x: proxy.size.width / 2, y: proxy.size.height / 2)
+            let outer = min(proxy.size.width, proxy.size.height) / 2 - Metrics.thumbnailLineWidth
+            ZStack {
+                polygon(center: center, radii: cards.map { _ in outer })
+                    .stroke(Color.rencan.textSecondary, lineWidth: Metrics.majorGridWidth)
+                if cards.contains(where: \.hasRecords) {
+                    let radii = cards.map { dataRadius($0, outer: outer) }
+                    polygon(center: center, radii: radii)
+                        .fill(Color.rencan.strong.opacity(Metrics.fillOpacity))
+                    polygon(center: center, radii: radii)
+                        .stroke(Color.rencan.strong, lineWidth: Metrics.thumbnailLineWidth)
+                }
+            }
+        }
+    }
+
+    private func dataRadius(_ card: MoveCard, outer: CGFloat) -> CGFloat {
+        let maxScore = Double(Tables.levelNames.count - 1)
+        return outer * CGFloat(max(0, min(card.score, maxScore)) / maxScore)
+    }
+
+    private func polygon(center: CGPoint, radii: [CGFloat]) -> Path {
+        Path { path in
+            for (index, radius) in radii.enumerated() {
+                let direction = RadarLayout.direction(index, count: radii.count)
+                let corner = CGPoint(
+                    x: center.x + radius * direction.dx, y: center.y + radius * direction.dy
+                )
+                if index == 0 {
+                    path.move(to: corner)
+                } else {
+                    path.addLine(to: corner)
+                }
+            }
+            path.closeSubpath()
+        }
     }
 }
 

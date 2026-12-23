@@ -32,25 +32,22 @@ struct RencanSecondaryButtonStyle: ButtonStyle {
     }
 }
 
-/// 底部分頁列：浮在底部的半透明膠囊，由左到右是境界、分析、加號、園子、設定
-/// （2026-12-15 多米定：左兩格、右兩格，中間的加號就是記一筆修煉；原本三格設定、境界、分析，
-/// 記一筆是境界頁底下浮著的一顆膠囊。同一天成就那格換成週報，12-22 再換成遊戲層，12-23 改名園子）。
-/// 選中那格墊一塊淺灰、字變產品色。園子是全螢幕打開，收起來回到原本那一頁，所以不會是選中的；
-/// 設定頁把遊戲層關掉，那一格換回週報。
+/// 底部分頁列：浮在底部的半透明膠囊，由左到右是境界、園子、加號、分析、設定
+/// （2026-12-23 介面重排：每天會開的排左邊，偶爾才看的排右邊；園子從全螢幕蓋版改成真的一頁，
+/// 週報那一格與園子開關都拿掉了。中間的加號就是記一筆修煉，2026-12-15 多米定）。
+/// 選中那格墊一塊淺灰、字變產品色，四格都一樣。
 /// 樣子照 iOS 26 原生的浮動分頁列（2026-11-18 為了能左右滑改成自己畫，見 PagesView）。
 struct RencanTabBar: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Binding var page: RencanPage
-    /// 有拿到還沒看過的成就：設定那格的圖示右上角掛一個小紅點（2026-12-10 加；成就入口卡在設定頁）。
-    var hasNewAchievement = false
-    /// 遊戲層開著沒有
-    let isTowerOn: Bool
-    /// 土裡有可以拔的，園子那格掛小紅點
+    let page: RencanPage
+    /// 土裡有可以拔的：園子那格的圖示右上角掛一個小紅點
     let hasRipe: Bool
-    /// 點了中間的加號、園子、週報
+    /// 有拿到還沒看過的成就：分析那格掛小紅點（成就在分析頁的第四張卡）
+    let hasNewAchievement: Bool
+    /// 點了中間的加號
     let onLog: () -> Void
-    let onGarden: () -> Void
-    let onWeekly: () -> Void
+    /// 點了其中一格。換不換頁由外面決定：園子的進度讀不出來要先問，已經在分析頁再點一次是回第一層
+    let onSelect: (RencanPage) -> Void
 
     /// 一格的寬高、膠囊的內距。四格加中間的加號共 336 寬，最窄的手機（375）左右還各剩 19。
     private static let itemWidth: CGFloat = 64
@@ -68,7 +65,8 @@ struct RencanTabBar: View {
     /// 小紅點（新成就、可以拔了）的直徑，與它往圖示右上角挪多少
     private static let badgeSize: CGFloat = 8
     private static let badgeOffset = CGSize(width: 4, height: -2)
-    /// 設定那格前面隔了幾格（加號不算）、中間留給加號多寬
+    /// 分析、設定前面各隔了幾格（加號不算）、中間留給加號多寬
+    private static let slotsBeforeAnalysis: CGFloat = 2
     private static let slotsBeforeSettings: CGFloat = 3
     private static let plusSlotWidth: CGFloat = 72
     /// 加號那顆圓的直徑（主要動作 60）、外面那圈白邊多粗、圓的下緣離分頁列的下緣多遠
@@ -77,6 +75,7 @@ struct RencanTabBar: View {
     private static let plusBottomInset: CGFloat = 14
     /// 加號連白邊比分頁列的上緣高出多少
     private static let plusRise = plusSize + plusRing + plusBottomInset - barHeight
+    private static let newAchievementSpoken = "有新成就"
 
     /// 分頁列從底部留白的上緣往下移多少（負的是往上）。翻頁的 TabView 裡 ignoresSafeArea 不生效
     /// （2026-11-18 檢查線截圖：分頁列停在留白上面，蓋到「記一筆修煉」），所以用位移。
@@ -93,21 +92,11 @@ struct RencanTabBar: View {
     var body: some View {
         HStack(spacing: 0) {
             item(.realm, title: "境界", symbol: "mountain.2")
-            item(.analysis, title: "分析", symbol: "chart.xyaxis.line")
+            item(.garden, title: TowerText.title, symbol: "leaf", identifier: "tab-garden")
             Color.clear
                 .frame(width: Self.plusSlotWidth, height: Self.itemHeight)
                 .accessibilityHidden(true)
-            if isTowerOn {
-                opener(
-                    TowerText.title, symbol: "leaf", identifier: "tab-garden", hasBadge: hasRipe,
-                    action: onGarden
-                )
-            } else {
-                opener(
-                    WeeklyReportText.pageTitle, symbol: "doc.text", identifier: "tab-週報",
-                    action: onWeekly
-                )
-            }
+            item(.analysis, title: "分析", symbol: "chart.xyaxis.line")
             item(.settings, title: "設定", symbol: "gearshape")
         }
         .background(alignment: .leading) { thumb }
@@ -127,7 +116,7 @@ struct RencanTabBar: View {
     }
 
     /// 選中那格的淺灰底。四格共用一塊、墊在字的後面，點的和左右滑的都會滑過去；
-    /// 設定那格要多跳過中間的加號與園子。
+    /// 分析與設定在加號右邊，要多跳過加號那一格。
     private var thumb: some View {
         Capsule()
             .fill(Color.rencan.surfaceMuted)
@@ -139,8 +128,10 @@ struct RencanTabBar: View {
         switch page {
         case .realm:
             return 0
-        case .analysis:
+        case .garden:
             return Self.itemWidth
+        case .analysis:
+            return Self.itemWidth * Self.slotsBeforeAnalysis + Self.plusSlotWidth
         case .settings:
             return Self.itemWidth * Self.slotsBeforeSettings + Self.plusSlotWidth
         }
@@ -169,35 +160,36 @@ struct RencanTabBar: View {
         .accessibilityIdentifier("log-plus")
     }
 
-    private func item(_ target: RencanPage, title: String, symbol: String) -> some View {
+    /// 一格。識別碼預設是「tab-」加標題；園子那格從全螢幕時期就叫 tab-garden，沿用。
+    private func item(
+        _ target: RencanPage, title: String, symbol: String, identifier: String? = nil
+    ) -> some View {
         let isSelected = page == target
-        let hasBadge = hasNewAchievement && target == .settings
+        let badge = badgeSpoken(target)
         return Button {
             withAnimation(slide) {
-                page = target
+                onSelect(target)
             }
         } label: {
-            itemLabel(title, symbol: symbol, isSelected: isSelected, hasBadge: hasBadge)
+            itemLabel(title, symbol: symbol, isSelected: isSelected, hasBadge: badge != nil)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
-        .accessibilityValue(hasBadge ? "有新成就" : "")
+        .accessibilityValue(badge ?? "")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityIdentifier("tab-\(title)")
+        .accessibilityIdentifier(identifier ?? "tab-\(title)")
     }
 
-    /// 點了是打開東西的那一格（園子、週報），不換頁，所以沒有選中的樣子。
-    private func opener(
-        _ title: String, symbol: String, identifier: String, hasBadge: Bool = false,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            itemLabel(title, symbol: symbol, isSelected: false, hasBadge: hasBadge)
+    /// 這一格掛著小紅點時旁白多唸的那一句；沒掛是 nil。
+    private func badgeSpoken(_ target: RencanPage) -> String? {
+        switch target {
+        case .garden:
+            return hasRipe ? TowerText.hasRipeSpoken : nil
+        case .analysis:
+            return hasNewAchievement ? Self.newAchievementSpoken : nil
+        case .realm, .settings:
+            return nil
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(title)
-        .accessibilityValue(hasBadge ? TowerText.hasRipeSpoken : "")
-        .accessibilityIdentifier(identifier)
     }
 
     private func itemLabel(

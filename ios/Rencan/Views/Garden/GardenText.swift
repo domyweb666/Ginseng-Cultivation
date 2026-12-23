@@ -14,9 +14,7 @@ private enum Metrics {
 /// 名字、第幾種土、拔到幾種都是 RencanCore 算的，這裡只把結果組成句子。
 enum GardenText {
     static let title = "園子"
-    static let back = "返回"
     static let close = "關閉"
-    static let logButton = "記修煉"
     static let hero = "人蔘精"
 
     // MARK: 園子
@@ -57,13 +55,12 @@ enum GardenText {
         return bed.day == today ? "明天" + morning : morning
     }
 
-    /// 「打關主 3 發」
-    static func fight(_ charges: Int) -> String {
-        "打關主 \(charges) 發"
-    }
+    /// 最底下固定的那一條
+    static let fightTitle = "打關主"
 
-    static func fightSpoken(_ charges: Int) -> String {
-        "打關主，還有 \(charges) 發大招"
+    /// 「打關主」下面那一行：有大招寫還有幾發，沒有就寫怎麼拿（沒有大招也進得了戰場）。
+    static func fightNote(_ charges: Int) -> String {
+        charges >= 1 ? "還有 \(charges) 發大招" : "練一組就有一發大招"
     }
 
     static let bedSpoken = "土裡有一隻在睡，打開來看"

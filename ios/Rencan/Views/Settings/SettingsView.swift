@@ -27,6 +27,7 @@ private enum Metrics {
 /// 設定頁（分頁列最右那格，照畫布 Settings）：文楷大標題，下面一區一張卡。
 /// 順序照蔬菜家族共用規格（2026-11-19）：app 自己的設定（身體、健康 app、提醒）→
 /// 一般 → 資料 → 支援 → 關於與頁尾（立繪造型、購買兩區 2026-12-09 隨付費造型拿掉）。
+/// 最上面原本有成就入口卡，2026-12-23 介面重排搬到分析頁第四張卡（多米定案：設定頁只放設定）。
 /// 最下面的更新提示測試開關只有 Debug 版與 TestFlight 版有（2026-12-20 加）。
 /// 後面幾區的列用 VeggieKit 的共用元件，顏色字體照人蔘修煉。
 /// 每一區自己一個檔（Settings*Section.swift），這裡只管「身體」區與排順序。
@@ -45,9 +46,6 @@ struct SettingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Metrics.sectionGap) {
                 header
-                // 成就是紀念品，入口放設定頁最上面一張卡（2026-12-10，照豆鍵的入口 A；
-                // 2026-12-15 成就自己一頁之後，同一天多米又要放回這裡，分頁列那格給週報）。
-                AchievementsEntryCard(digest: digest)
                 // 身高與性別沒填齊時 RootTabView 會停在第一次打開那頁，進不到這裡。
                 if let heightCm = digest.heightCm, let sex = digest.sex {
                     bodySection(heightCm: heightCm, sex: sex)

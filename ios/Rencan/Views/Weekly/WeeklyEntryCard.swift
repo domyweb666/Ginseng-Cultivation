@@ -3,7 +3,7 @@ import SwiftUI
 
 /// 這一張卡自己的版面常數。
 private enum Metrics {
-    /// 卡片的左右內距（跟上面的來源列對齊）與上下內距
+    /// 卡片的左右內距（跟上面的體組成列、「今天」卡對齊）與上下內距
     static let horizontalPadding: CGFloat = 16
     static let verticalPadding: CGFloat = 12
     /// 兩行字之間
@@ -12,7 +12,8 @@ private enum Metrics {
     static let badgeSize: CGFloat = 8
 }
 
-/// 境界頁上週報的入口卡（2026-12-22 多米定：分頁列那格給遊戲層，週報搬來這裡）：
+/// 境界頁上週報的入口卡（2026-12-22 多米定：分頁列那格給遊戲層，週報搬來這裡；
+/// 2026-12-23 介面重排拿掉園子開關，這張卡固定留在境界頁，排在「今天」卡下面）：
 /// 「週報」與那一週的一句結論，新的一週出來還沒看過，標題旁邊掛小紅點。點了彈出整份週報。
 /// 還沒有第一份週報的新手不放這張卡。
 struct WeeklyEntryCard: View {
