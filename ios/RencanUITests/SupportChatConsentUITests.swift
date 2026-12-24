@@ -22,7 +22,10 @@ final class SupportChatConsentUITests: RencanUITestCase {
         field.tap()
         _ = app.keyboards.firstMatch.waitForExistence(timeout: 3)
         field.typeText("test")
-        let draft = field.value as? String
+        // 打了字，提示文字就沒了，不能再用它找輸入框；改用框裡的字找，不管系統把它當哪一種元件
+        let typed = NSPredicate(format: "value == %@", "test")
+        let draft = app.descendants(matching: .any).matching(typed).firstMatch
+        require(draft, "輸入框裡打好的字")
         tapButton("傳送")
 
         let alert = require(app.alerts["傳送前先跟你說"], "傳送前的同意框")
@@ -35,7 +38,7 @@ final class SupportChatConsentUITests: RencanUITestCase {
 
         alert.buttons["先不要"].tap()
         XCTAssertTrue(waitUntil(timeout: 5) { !alert.exists }, "按了「先不要」，同意框還在")
-        XCTAssertEqual(field.value as? String, draft, "按了「先不要」，打好的字不見了")
+        XCTAssertTrue(draft.exists, "按了「先不要」，打好的字不見了")
         XCTAssertFalse(app.staticTexts["傳送中"].exists, "沒同意卻開始傳送")
     }
 }
