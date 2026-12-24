@@ -76,7 +76,7 @@ struct SettingsReminderSection: View {
     private var card: some View {
         VStack(alignment: .leading, spacing: 0) {
             Toggle(isOn: toggleBinding) {
-                Text("每月提醒量一次")
+                Text("每月量測提醒")
                     .font(RencanType.body)
             }
             .tint(Color.rencan.accent)
@@ -145,7 +145,7 @@ struct SettingsReminderSection: View {
                 .foregroundStyle(Color.rencan.destructive)
                 .padding(.horizontal, Metrics.cardInset)
                 .accessibilityIdentifier("reminder-denied")
-            Button("到手機設定打開通知") {
+            Button("到系統設定打開通知") {
                 if let url = SettingsSystemLink.url {
                     openURL(url)
                 }

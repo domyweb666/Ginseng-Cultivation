@@ -26,7 +26,7 @@ public enum RencanError: Error, Equatable, CaseIterable {
     public var message: String {
         switch self {
         case .invalidDate:
-            return "日期寫法不對"
+            return "日期格式不對"
         case .weightOutOfRange:
             return "體重超出範圍"
         case .bodyFatOutOfRange:
@@ -40,21 +40,21 @@ public enum RencanError: Error, Equatable, CaseIterable {
         case .setsOutOfRange:
             return "組數超出範圍"
         case .negativeLoad:
-            return "重量不能比零還小"
+            return "重量不得為負"
         case .unknownMove:
             return "不認得的功法"
         case .missingField:
-            return "少了該有的資料"
+            return "少了必要欄位"
         case .wrongFieldType:
-            return "有一項資料寫法不對"
+            return "欄位的格式不對"
         case .duplicateID:
             return "同一筆紀錄出現兩次"
         case .notJSON:
-            return "這不是網頁版存出來的檔案"
+            return "檔案不是網頁版匯出的格式"
         case .profileMissing:
             return "先填身高和性別"
         case .sameDayMeasurement:
-            return "這一天已經量過一次"
+            return "這一天已經有一筆量測"
         case .saveFailed:
             return "沒存成功，請再試一次"
         }

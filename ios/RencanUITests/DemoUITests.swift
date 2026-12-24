@@ -16,7 +16,7 @@ extension RencanUITestCase {
 }
 
 /// 境界頁（境界碑、體組成列、「今天」卡），加上分析頁境界那一層從頭捲到尾：
-/// 宗門卡、FFMI 變化、突破紀錄、天梯、境界怎麼算。
+/// 宗門卡、FFMI 走勢、突破紀錄、天梯、境界怎麼算。
 final class DemoRealmUITests: RencanUITestCase {
     func test示範資料境界頁與分析境界那一層() {
         launch(["-rencanSeed", "demo"])
@@ -42,7 +42,7 @@ final class DemoRealmUITests: RencanUITestCase {
 
         let rules = app.buttons.matching(named("境界怎麼算"))
         scrollToSee(rules, "「境界怎麼算」那一列").tap()
-        require(textContaining("體脂計不太準"), "點開「境界怎麼算」後的說明")
+        require(textContaining("體脂秤誤差大"), "點開「境界怎麼算」後的說明")
         scrollDown()
         shot("分析境界-境界怎麼算點開")
         checkSourcesPage(shotName: "境界怎麼算-出處頁")
@@ -157,7 +157,7 @@ final class DemoRealmUITests: RencanUITestCase {
     /// 境界那一層四塊都在。這一層不是懶載入，捲到哪裡都找得到，所以放在截完圖之後才查。
     private func checkRealmSection() {
         require(textContaining("再修煉 15 天，升內門弟子"), "宗門卡的下一步")
-        waitForText("FFMI 變化")
+        waitForText("FFMI 走勢")
         waitForText("突破紀錄")
         require(anyElements(containing: "・開始修煉").firstMatch, "突破紀錄的第一筆")
         waitForText("天梯")
@@ -345,7 +345,7 @@ final class FemaleUITests: RencanUITestCase {
 
         openAnalysisDetail("analysis-card-realm")
         waitForText("天梯")
-        require(textContaining("目前只量過一次"), "只有一筆量測時走勢那格的說明")
+        require(textContaining("目前只有一次量測"), "只有一筆量測時走勢那格的說明")
         shot("分析境界-頂")
         scrollShots("分析境界", count: 2)
     }

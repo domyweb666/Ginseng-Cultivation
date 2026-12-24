@@ -237,20 +237,20 @@ enum WeeklyReportText {
     }
 
     /// 句子裡的寫法，跟今天的修煉清單（LiftText.detail）同一套，只是不寫組數：
-    /// 「60 公斤 × 5 下」；引體向上徒手「不加重 × 8 下」；居家「20 下」；棒式「60 秒」。
+    /// 「60 公斤 × 5 下」；引體向上徒手「自重 × 8 下」；居家「20 下」；棒式「60 秒」。
     private static func amount(kg: Double, count: Int, move: Move?) -> String {
         if move?.unit == .reps { return "\(count) 下" }
         if move?.unit == .seconds { return "\(count) 秒" }
         let reps = " × \(count) 下"
         guard move?.usesBodyweight == true else { return "\(LiftText.kg(kg)) 公斤" + reps }
-        return (kg == 0 ? "不加重" : "多加 \(LiftText.kg(kg)) 公斤") + reps
+        return (kg == 0 ? "自重" : "自重加 \(LiftText.kg(kg)) 公斤") + reps
     }
 
-    /// 回來那張卡的窄欄位：「60 × 5」「不加重 × 8」「20 下」「60 秒」。
+    /// 回來那張卡的窄欄位：「60 × 5」「自重 × 8」「20 下」「60 秒」。
     private static func compact(kg: Double, count: Int, move: Move) -> String {
         if move.unit == .reps { return "\(count) 下" }
         if move.unit == .seconds { return "\(count) 秒" }
         guard move.usesBodyweight else { return "\(LiftText.kg(kg)) × \(count)" }
-        return (kg == 0 ? "不加重" : "多加 \(LiftText.kg(kg))") + " × \(count)"
+        return (kg == 0 ? "自重" : "自重加 \(LiftText.kg(kg))") + " × \(count)"
     }
 }

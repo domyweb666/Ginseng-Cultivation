@@ -71,20 +71,20 @@ final class LogPreviewUITests: RencanUITestCase {
         tapVisibleButton("記一筆修煉")
         let submit = require(app.buttons["記下"], "記一筆表單的「記下」按鈕")
         // 表單先帶上次記的那一門（推山掌 62.5 公斤）
-        expectPreview("大概最重 73 公斤・1.04 倍體重")
+        expectPreview("預估 1RM 73 公斤・1.04 倍體重")
         expectLast("上次 今天・62.5 公斤 × 5 下 × 3 組")
         shot("表單帶上次的數字")
 
         // 分頁停在推山掌的推那頁，坐馬樁要先切到腿
         tapButton("腿")
         tapButton("坐馬樁・深蹲")
-        expectPreview("大概最重 117 公斤・1.66 倍體重")
+        expectPreview("預估 1RM 117 公斤・1.66 倍體重")
         expectLast("上次 今天・100 公斤 × 5 下 × 3 組")
         XCTAssertFalse(element(id: "lift-record").exists, "跟上次一樣重，不該寫「新紀錄」")
         shot("換成坐馬樁100公斤")
 
         tapButton("重量加 2.5 公斤")
-        expectPreview("大概最重 120 公斤・1.70 倍體重")
+        expectPreview("預估 1RM 120 公斤・1.70 倍體重")
         expectLast("上次 今天・100 公斤 × 5 下 × 3 組")
         require(element(id: "lift-record"), "破紀錄時重量卡右上角的「新紀錄」")
         shot("加到102點5公斤預覽跟著變")

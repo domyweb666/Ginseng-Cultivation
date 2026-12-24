@@ -50,7 +50,7 @@ enum LiftText {
         return Formulas.fmt(value, digits: isWhole ? 0 : 1)
     }
 
-    /// 「90 公斤 × 5 下 × 3 組」；引體向上徒手寫「不加重」，加重寫「多加 10 公斤」；
+    /// 「90 公斤 × 5 下 × 3 組」；引體向上徒手寫「自重」，加重寫「自重加 10 公斤」；
     /// 居家不寫重量：「30 下 × 3 組」，棒式「60 秒 × 3 組」。
     static func detail(of record: LiftRecord) -> String {
         detail(move: move(of: record), kg: record.kg, reps: record.reps, sets: record.sets)
@@ -65,7 +65,7 @@ enum LiftText {
         guard found?.usesBodyweight == true else {
             return "\(kg(weight)) 公斤" + tail
         }
-        return (weight == 0 ? "不加重" : "多加 \(kg(weight)) 公斤") + tail
+        return (weight == 0 ? "自重" : "自重加 \(kg(weight)) 公斤") + tail
     }
 
     /// 「上次 10 月 3 日・60 公斤 × 5 下 × 3 組」；今天記的寫「上次 今天・…」。

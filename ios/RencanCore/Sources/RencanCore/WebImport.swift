@@ -81,14 +81,14 @@ public struct WebImportPlan: Equatable {
 }
 
 extension WebExportError {
-    /// 給使用者看的那句話：哪一筆、什麼原因，例如「第 3 筆量的紀錄：體重超出範圍」。
+    /// 給使用者看的那句話：哪一筆、什麼原因，例如「第 3 筆量測：體重超出範圍」。
     /// 只說第幾筆，不夾那一筆的數值（安全標準類別 1）。
     public var message: String {
         switch record {
         case .file:
             return reason.message
         case .measurement(let number):
-            return "第 \(number) 筆量的紀錄：" + reason.message
+            return "第 \(number) 筆量測：" + reason.message
         case .lift(let number):
             return "第 \(number) 筆修煉：" + reason.message
         case .settings:

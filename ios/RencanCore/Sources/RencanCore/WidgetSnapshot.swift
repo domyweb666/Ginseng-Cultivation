@@ -34,7 +34,7 @@ public struct WidgetSnapshot: Codable, Equatable {
     public static let widgetKind = "RencanWidget"
 
     /// 一筆修煉、一筆量測都沒有時畫面上的字。
-    public static let notStartedText = "還沒入道"
+    public static let notStartedText = "尚未入道"
     /// 從沒打開過 app、讀不到快照時用的那一份。
     public static let empty = WidgetSnapshot(
         realmName: nil, stageName: nil, isUnstable: false, nextLabel: nil, pointsToNext: nil,
@@ -93,7 +93,7 @@ public struct WidgetSnapshot: Codable, Equatable {
 
     // MARK: 畫面上的字
 
-    /// 境界那一行：「金丹中期」或「還沒入道」。
+    /// 境界那一行：「金丹中期」或「尚未入道」。
     public var realmText: String {
         guard let realmName, let stageName else { return WidgetSnapshot.notStartedText }
         return realmName + stageName
@@ -104,8 +104,8 @@ public struct WidgetSnapshot: Codable, Equatable {
     public var detailLines: [String] {
         guard realmName != nil else { return ["先量一次體組成"] }
         if isUnstable { return ["根基不穩", "體脂降下來體魄才算"] }
-        guard let nextLabel, let pointsToNext else { return ["已經是最高的一期"] }
-        return ["離\(nextLabel)", "還差 \(pointsToNext) 修為"]
+        guard let nextLabel, let pointsToNext else { return ["已是最高的一期"] }
+        return ["距\(nextLabel)", "還差 \(pointsToNext) 修為"]
     }
 
     /// 同樣的話接成一句，給讀螢幕的功能唸。

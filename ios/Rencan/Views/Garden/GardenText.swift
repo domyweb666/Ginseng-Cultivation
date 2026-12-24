@@ -40,7 +40,7 @@ enum GardenText {
             return goalTip(goal)
         }
         let weakness = progress.bossWeakness.rawValue
-        return TowerText.bossName(progress) + "怕" + weakness + "，練" + weakness + "一發算兩發"
+        return TowerText.bossName(progress) + "怕" + weakness + "，練" + weakness + "一發抵兩發"
     }
 
     /// 「大腿蔘再 20 年就滿 300 年，練腿」

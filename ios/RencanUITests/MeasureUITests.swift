@@ -1,6 +1,6 @@
 import XCTest
 
-/// 手動量體組成，從還沒量過的狀態起手：開表單、三欄打數字、看到「算出來會是」的預覽、按「結算境界」，
+/// 手動量體組成，從還沒量過的狀態起手：開表單、三欄打數字、看到結算後的預覽、結算，
 /// 第一次量測會跳「踏入仙途」的全螢幕慶祝，點一下關掉後境界碑有數字。
 /// 身高 174、體重 70、體脂 15%、去脂體重 60 公斤 → FFMI 20.20，體魄 460（第三代），修為 460 是築基後期。
 final class MeasureUITests: RencanUITestCase {
@@ -20,7 +20,7 @@ final class MeasureUITests: RencanUITestCase {
         typeNumber("15", into: "bodyfat")
         typeNumber("60", into: "lean")
         shot("填好三欄")
-        let preview = require(element(id: "measurement-preview"), "「算出來會是」的預覽")
+        let preview = require(element(id: "measurement-preview"), "結算後的預覽")
         let previewText = preview.label
         XCTAssertTrue(previewText.contains("築基後期"), "預覽不是築基後期：\(previewText)")
         XCTAssertTrue(previewText.contains("FFMI 20.20"), "預覽不是 FFMI 20.20：\(previewText)")
@@ -59,7 +59,7 @@ final class MeasureAverageUITests: RencanUITestCase {
         seeStele(timeout: 30)
         scrollAboveTabBar(idQuery("realm-measure"), "體組成列的「量體組成」").tap()
         require(app.buttons["結算境界"], "體組成表單的「結算境界」按鈕")
-        let preview = require(element(id: "measurement-preview"), "「算出來會是」的預覽")
+        let preview = require(element(id: "measurement-preview"), "結算後的預覽")
         let text = preview.label
         XCTAssertTrue(text.contains("體魄看近 3 次的平均"), "預覽沒寫看近三次的平均：\(text)")
         requireVisible(idQuery("measurement-preview"), "畫面上的預覽")

@@ -58,7 +58,7 @@ struct GongRulesCard: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityValue(isExpanded ? "已展開" : "已收起")
+        .accessibilityValue(isExpanded ? "已展開" : "已收合")
     }
 
     private var details: some View {
@@ -80,9 +80,9 @@ struct GongRulesCard: View {
     /// 1RM 怎麼估。除數跟規則引擎用同一個數字，改只改 Tables 一處。
     private var formulaText: String {
         let divisor = Formulas.fmt(Tables.epleyRepsDivisor, digits: 0)
-        let method = "用你那組的重量和次數，大概算出一次最多能舉多重"
+        let method = "用你那組的重量和次數估算單次最大重量"
         let formula = "（1RM = 重量 ×（1 + 次數 ÷ \(divisor)）），"
-        let bodyweight = "再除以當天體重。引體向上、雙槓撐體把自己的體重算進去。"
+        let bodyweight = "再除以當天體重。引體向上、雙槓撐體把自身體重算進去。"
         // 2026-12-12 加的居家七門：徒手只看次數，棒式看秒數（Formulas.strength）。
         return method + formula + bodyweight + "居家功法只看一組做幾下，棒式看撐幾秒。"
     }
@@ -91,10 +91,10 @@ struct GongRulesCard: View {
     /// 查不到是哪一份）；女性的係數照女性版規則第三節。
     private var levelsText: String {
         let ladder = "等級：" + Tables.levelNames.joined(separator: " → ")
-        guard sex == .female else { return ladder + "。標準是 app 訂的遊戲設定。" }
-        let lower = "。女性的標準另外訂：深蹲、前蹲、硬舉、羅馬尼亞硬舉是男性的七成，"
+        guard sex == .female else { return ladder + "。門檻是 app 訂的遊戲設定。" }
+        let lower = "。女性的門檻另外訂：深蹲、前蹲、硬舉、羅馬尼亞硬舉是男性的七成，"
         let upper = "臥推、上斜臥推、肩推、划船、彎舉是六成，臀推跟男性一樣，"
-        let bodyweight = "引體向上、雙槓撐體不加重量做得到一下就算入門，"
-        return ladder + lower + upper + bodyweight + "居家七門照女性的次數另外訂。"
+        let bodyweight = "引體向上、雙槓撐體自重做得到一下就算入門，"
+        return ladder + lower + upper + bodyweight + "居家七門照女性的次數另訂。"
     }
 }

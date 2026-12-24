@@ -56,10 +56,10 @@ struct SettingsHealthSection: View {
             }
         }
         .confirmationDialog(
-            "要從健康 app 把以前量的帶進來嗎？", isPresented: $isAskingRebuild,
+            "要從健康 app 重建量測紀錄嗎？", isPresented: $isAskingRebuild,
             titleVisibility: .visible
         ) {
-            Button("帶進來") {
+            Button("重建") {
                 Task { await rebuild() }
             }
             Button("取消", role: .cancel) {}
@@ -85,7 +85,7 @@ struct SettingsHealthSection: View {
     private var card: some View {
         VStack(alignment: .leading, spacing: 0) {
             Toggle(isOn: readBinding) {
-                Text("讀體重與體脂")
+                Text("讀取體重與體脂")
                     .font(RencanType.body)
             }
             .tint(Color.rencan.accent)
@@ -93,7 +93,7 @@ struct SettingsHealthSection: View {
             .accessibilityIdentifier("health-read-toggle")
             RowDivider()
             Toggle(isOn: writeBinding) {
-                Text("量的紀錄存到健康 app")
+                Text("量測寫回健康 app")
                     .font(RencanType.body)
             }
             .tint(Color.rencan.accent)
@@ -222,28 +222,28 @@ struct SettingsHealthSection: View {
 
 /// 健康 app 區畫面上的字。筆數先組成字串再交給小提示，數字才不會被系統加上千分位。
 enum SettingsHealthText {
-    static let unavailable = "這支手機沒有健康 app，體組成請自己填。"
-    static let rebuild = "從健康 app 把以前量的帶進來"
+    static let unavailable = "這台裝置沒有健康 app，體組成請用手動輸入。"
+    static let rebuild = "從健康 app 重建量測紀錄"
     static let rebuilding = "正在讀健康 app"
     /// 系統設定裡健康授權的位置。iOS 改版可能換名字，上架前要在真機上對一次。
     private static let systemPath = "手機的「設定」→「隱私權與安全性」→「健康」→「人蔘修煉」"
 
     static var writeDenied: String {
-        let reason = "健康 app 沒有允許寫入體重、體脂率、去脂體重，所以存到健康 app 這一項沒打開。"
+        let reason = "健康 app 沒有允許寫入體重、體脂率、去脂體重，所以回寫沒打開。"
         let fix = "到" + systemPath + "把這三項的寫入打開，再回來開一次。"
         return reason + fix
     }
 
     /// 按下重建之前那段說明：會讀什麼、怎麼合併、什麼不會動。
     static var rebuildExplanation: String {
-        let reads = "會把健康 app 裡過去全部的體重、體脂率、去脂體重讀一次，同一天的合成一筆紀錄。"
-        let keeps = "這支手機上已經有紀錄的那一天不會動。帶進來的紀錄不放慶祝。"
+        let reads = "會把健康 app 裡過去全部的體重、體脂率、去脂體重讀一次，同一天的合成一筆量測。"
+        let keeps = "這支手機上已經有量測的那一天不會動。帶進來的量測不放慶祝。"
         return reads + keeps
     }
 
     /// 重建做完的小提示。found 是健康 app 裡湊得成一筆的天數。
     static func rebuilt(added: Int, found: Int) -> String {
-        if added > 0 { return "新增 \(added) 筆量的紀錄" }
+        if added > 0 { return "新增 \(added) 筆量測" }
         if found == 0 { return "新增 0 筆：健康 app 裡沒有同一天的體重和體脂率" }
         return "新增 0 筆：健康 app 有的那幾天這裡都有了"
     }

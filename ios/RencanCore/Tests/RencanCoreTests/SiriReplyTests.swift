@@ -62,123 +62,123 @@ final class SiriLogReplyTests: XCTestCase {
 
     func test修煉加1回記了什麼估計1RM與這一組的等級() throws {
         let text = try reply(lift(.squat, kg: 60), before: squatDays(3), measurements: body)
-        XCTAssertEqual(text, "記下了坐馬樁 60 公斤 5 下，修煉 +1。大概最重能舉 70 公斤，這一組算小成。")
+        XCTAssertEqual(text, "已記下坐馬樁 60 公斤 5 下，修煉 +1。估計 1RM 70 公斤，這一組算小成。")
     }
 
     func test講了3組回覆裡帶組數沒講就不提() throws {
         let three = lift(.squat, kg: 60, sets: 3)
         let text = try reply(three, before: squatDays(3), measurements: body)
         XCTAssertEqual(
-            text, "記下了坐馬樁 60 公斤 5 下 3 組，修煉 +1。大概最重能舉 70 公斤，這一組算小成。"
+            text, "已記下坐馬樁 60 公斤 5 下 3 組，修煉 +1。估計 1RM 70 公斤，這一組算小成。"
         )
     }
 
     func test功法突破回升到哪一階() throws {
         let text = try reply(lift(.squat, kg: 80), before: squatDays(3), measurements: body)
-        XCTAssertEqual(text, "記下了坐馬樁 80 公斤 5 下，功法突破。大概最重能舉 93 公斤，升到大成。")
+        XCTAssertEqual(text, "已記下坐馬樁 80 公斤 5 下，功法突破。估計 1RM 93 公斤，升到大成。")
     }
 
     func test功法精進而且重量有小數照樣唸出來() throws {
         let text = try reply(lift(.squat, kg: 62.5), before: squatDays(3), measurements: body)
         XCTAssertEqual(
-            text, "記下了坐馬樁 62.5 公斤 5 下，功法精進。大概最重能舉 73 公斤，這一組算小成。"
+            text, "已記下坐馬樁 62.5 公斤 5 下，功法精進。估計 1RM 73 公斤，這一組算小成。"
         )
     }
 
     func test這門功法第一次記回開練了() throws {
         let text = try reply(lift(.bench, kg: 40), before: squatDays(3), measurements: body)
         XCTAssertEqual(
-            text, "記下了推山掌 40 公斤 5 下，這門功法開練了。大概最重能舉 47 公斤，這一組算入門。"
+            text, "已記下推山掌 40 公斤 5 下，這門功法開練了。估計 1RM 47 公斤，這一組算入門。"
         )
     }
 
     func test宗門晉升回新的身分() throws {
         let text = try reply(lift(.squat, kg: 60), before: squatDays(7), measurements: body)
         XCTAssertEqual(
-            text, "記下了坐馬樁 60 公斤 5 下，宗門身分升到外門弟子。大概最重能舉 70 公斤，這一組算小成。"
+            text, "已記下坐馬樁 60 公斤 5 下，宗門晉升為外門弟子。估計 1RM 70 公斤，這一組算小成。"
         )
     }
 
     func test宗門晉升同時突破也講升到哪一階() throws {
         let text = try reply(lift(.squat, kg: 80), before: squatDays(7), measurements: body)
         XCTAssertEqual(
-            text, "記下了坐馬樁 80 公斤 5 下，宗門身分升到外門弟子。大概最重能舉 93 公斤，升到大成。"
+            text, "已記下坐馬樁 80 公斤 5 下，宗門晉升為外門弟子。估計 1RM 93 公斤，升到大成。"
         )
     }
 
     func test沒量過體重只回修煉加1與一句提醒() throws {
         let text = try reply(lift(.squat, kg: 60), before: squatDays(3), measurements: [])
-        XCTAssertEqual(text, "記下了坐馬樁 60 公斤 5 下，修煉 +1。量過體重才算得出等級。")
+        XCTAssertEqual(text, "已記下坐馬樁 60 公斤 5 下，修煉 +1。量過體重才算得出等級。")
     }
 
     func test第一筆修煉回引氣入體() throws {
         // 55 公斤是入門：修為 695 + 50 + 10 = 755，還在築基後期
         let text = try reply(lift(.squat, kg: 55), before: [], measurements: body)
-        XCTAssertEqual(text, "記下了坐馬樁 55 公斤 5 下，引氣入體。大概最重能舉 64 公斤，這一組算入門。")
+        XCTAssertEqual(text, "已記下坐馬樁 55 公斤 5 下，引氣入體。估計 1RM 64 公斤，這一組算入門。")
     }
 
     func test境界突破回突破到哪一期() throws {
         // 60 公斤是小成：修為 695 + 150 + 10 = 855，從築基後期到金丹初期
         let text = try reply(lift(.squat, kg: 60), before: [], measurements: body)
         XCTAssertEqual(
-            text, "記下了坐馬樁 60 公斤 5 下，境界突破到金丹初期。大概最重能舉 70 公斤，這一組算小成。"
+            text, "已記下坐馬樁 60 公斤 5 下，境界突破到金丹初期。估計 1RM 70 公斤，這一組算小成。"
         )
     }
 
     func test同一個大境界裡的突破也講突破到哪一期() throws {
         // 沒量過：5 天修為 50，第 6 天 60 到築基中期
         let text = try reply(lift(.squat, kg: 60), before: squatDays(5), measurements: [])
-        XCTAssertEqual(text, "記下了坐馬樁 60 公斤 5 下，境界突破到築基中期。量過體重才算得出等級。")
+        XCTAssertEqual(text, "已記下坐馬樁 60 公斤 5 下，境界突破到築基中期。量過體重才算得出等級。")
     }
 
     func test沒量過體重的第一筆回引氣入體與一句提醒() throws {
         let text = try reply(lift(.squat, kg: 60), before: [], measurements: [])
-        XCTAssertEqual(text, "記下了坐馬樁 60 公斤 5 下，引氣入體。量過體重才算得出等級。")
+        XCTAssertEqual(text, "已記下坐馬樁 60 公斤 5 下，引氣入體。量過體重才算得出等級。")
     }
 
     func test隔21天回出關() throws {
         let back = lift(.squat, kg: 60, on: "2026-01-24")
         let text = try reply(back, before: squatDays(3), measurements: body)
-        XCTAssertEqual(text, "記下了坐馬樁 60 公斤 5 下，出關。大概最重能舉 70 公斤，這一組算小成。")
+        XCTAssertEqual(text, "已記下坐馬樁 60 公斤 5 下，出關。估計 1RM 70 公斤，這一組算小成。")
     }
 
     func test出關同時功法突破只講突破() throws {
         let back = lift(.squat, kg: 80, on: "2026-01-24")
         let text = try reply(back, before: squatDays(3), measurements: body)
-        XCTAssertEqual(text, "記下了坐馬樁 80 公斤 5 下，功法突破。大概最重能舉 93 公斤，升到大成。")
+        XCTAssertEqual(text, "已記下坐馬樁 80 公斤 5 下，功法突破。估計 1RM 93 公斤，升到大成。")
     }
 
     func test沒量過體重破紀錄回功法精進與一句提醒() throws {
         let text = try reply(lift(.squat, kg: 62.5), before: squatDays(3), measurements: [])
-        XCTAssertEqual(text, "記下了坐馬樁 62.5 公斤 5 下，功法精進。量過體重才算得出等級。")
+        XCTAssertEqual(text, "已記下坐馬樁 62.5 公斤 5 下，功法精進。量過體重才算得出等級。")
     }
 
     func test引體向上徒手寫自重回幾倍體重() throws {
         let pull = lift(.pull, kg: 0, reps: 8)
         let text = try reply(pull, before: squatDays(3), measurements: body)
         XCTAssertEqual(
-            text, "記下了攀雲梯不加重 8 下，這門功法開練了。等於 1.27 倍體重的拉力，這一組算小成。"
+            text, "已記下攀雲梯自重 8 下，這門功法開練了。相當於 1.27 倍體重的拉力，這一組算小成。"
         )
     }
 
     func test引體向上加重寫自重加幾公斤() throws {
         let pull = lift(.pull, kg: 5, reps: 8)
         let text = try reply(pull, before: squatDays(3), measurements: body)
-        let tail = "等於 1.36 倍體重的拉力，這一組算大成。"
-        XCTAssertEqual(text, "記下了攀雲梯多加 5 公斤 8 下，這門功法開練了。" + tail)
+        let tail = "相當於 1.36 倍體重的拉力，這一組算大成。"
+        XCTAssertEqual(text, "已記下攀雲梯自重加 5 公斤 8 下，這門功法開練了。" + tail)
     }
 
     func test還沒到入門門檻回這一組算未入門() throws {
         let text = try reply(lift(.squat, kg: 40), before: squatDays(3), measurements: body)
         XCTAssertEqual(
-            text, "記下了坐馬樁 40 公斤 5 下，修煉 +1。大概最重能舉 47 公斤，這一組算未入門。"
+            text, "已記下坐馬樁 40 公斤 5 下，修煉 +1。估計 1RM 47 公斤，這一組算未入門。"
         )
     }
 
     func test次數超出範圍回沒記下與原因不說已記下() {
         let text = SiriReply.logFailure(RencanError.repsOutOfRange)
         XCTAssertEqual(text, "這筆沒記下：次數超出範圍。")
-        XCTAssertFalse(text.contains("記下了"))
+        XCTAssertFalse(text.contains("已記下"))
     }
 
     func test存檔失敗或不認得的錯誤回沒存成功() {
@@ -236,7 +236,7 @@ final class SiriRealmReplyTests: XCTestCase {
     }
 
     func test一筆紀錄都沒有回尚未入道() throws {
-        XCTAssertEqual(try reply([]), "還沒入道，先量一次體組成。")
+        XCTAssertEqual(try reply([]), "尚未入道，先量一次體組成。")
     }
 
     func test一筆紀錄都沒有又沒填身高性別請他先打開app() throws {
@@ -268,7 +268,7 @@ final class SiriRealmReplyTests: XCTestCase {
         let top = weighing(400, bodyFat: 11, on: "2026-03-05", leanMassKg: 325)
         let lifts = dailyDates(1500).map { lift(.squat, kg: 60, on: $0) }
         let text = try reply([top], lifts: lifts, heightCm: 180)
-        XCTAssertEqual(text, "飛升後期，修為 21214，已經是最高的一期。")
+        XCTAssertEqual(text, "飛升後期，修為 21214，已是最高的一期。")
     }
 
     func test女性的體魄查女性參考表() throws {
@@ -286,7 +286,7 @@ final class SiriRealmReplyTests: XCTestCase {
 
     func test資料壞掉時回讀不出來與原因() {
         let broken = SiriReply.realmFailure(RencanError.invalidDate)
-        XCTAssertEqual(broken, "資料讀不出來：日期寫法不對。")
+        XCTAssertEqual(broken, "資料讀不出來：日期格式不對。")
         let unknown = SiriReply.realmFailure(OtherError())
         XCTAssertEqual(unknown, "資料讀不出來，先打開人蔘修煉看一下。")
     }

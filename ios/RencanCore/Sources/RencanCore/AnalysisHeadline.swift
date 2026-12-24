@@ -12,7 +12,7 @@ import Foundation
 //   每一門都到最高一階 →「每一門都到化境」。
 // 境界：
 //   還沒有境界 →「還沒有境界」。有 →「〈境界期別〉，往〈下一期〉走了 P%」（P 跟境界碑上的是同一個數）；
-//   已是最後一期 →「〈境界期別〉，已經是最高一期」。
+//   已是最後一期 →「〈境界期別〉，已是最高一期」。
 //   小字寫第二層有哪幾塊；沒量過體組成就沒有走勢圖，那時不寫「走勢」。
 // 修煉天數：
 //   沒練過 →「還沒開始修煉」。這週練過 →「這週 N 天，累計 M 天」；
@@ -107,10 +107,10 @@ public struct AnalysisHeadline: Equatable {
         guard let realm else {
             return CardHeadline(conclusion: "還沒有境界", detail: "記一筆修煉或量一次體組成就有")
         }
-        let detail = hasTrend ? "變化、突破紀錄、天梯" : "突破紀錄、天梯"
+        let detail = hasTrend ? "走勢、突破紀錄、天梯" : "突破紀錄、天梯"
         let label = realm.standing.label
         guard let gap = realm.gap else {
-            return CardHeadline(conclusion: label + "，已經是最高一期", detail: detail)
+            return CardHeadline(conclusion: label + "，已是最高一期", detail: detail)
         }
         let percent = Formulas.fmt(realm.stagePercent, digits: 0)
         return CardHeadline(

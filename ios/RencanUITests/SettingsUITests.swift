@@ -86,7 +86,7 @@ final class SettingsOverviewUITests: RencanUITestCase {
         // 最上面沒有成就入口卡了（2026-12-23 搬到分析頁第四張卡）
         XCTAssertNil(visibleElement(in: idQuery("achievements-entry")), "設定頁還放著成就入口卡")
 
-        // 一次捲不到半個螢幕，區塊變多了，捲九次才到底（2026-12-20 一般區多一列「新版本提醒」，七次改八次；
+        // 一次捲不到半個螢幕，區塊變多了，捲九次才到底（2026-12-20 一般區多一列「產品更新」，七次改八次；
         // 同一天再多一列「園子」，八次改九次；2026-12-23 園子那一列與成就卡拿掉，多捲的那幾次已經到底，不影響）；
         // 捲到底那一拖會回彈，先查一次元素等畫面停下來再截。
         let version = element(id: "veggie-version")
@@ -105,12 +105,12 @@ final class SettingsOverviewUITests: RencanUITestCase {
         for title in ["身體", "提醒", "一般", "資料", "支援", "關於"] {
             waitForText(title)
         }
-        require(element(id: "reminder-toggle"), "「每月提醒量一次」開關")
+        require(element(id: "reminder-toggle"), "「每月量測提醒」開關")
         require(element(id: "reminder-day"), "提醒日那顆按鈕")
         require(element(id: "settings-appearance"), "「外觀」那一列")
         require(element(id: "settings-notifications"), "「通知」那一列")
         require(element(id: "settings-haptics"), "「觸覺回饋」開關")
-        require(element(id: "settings-update-notice"), "「新版本提醒」開關")
+        require(element(id: "settings-update-notice"), "「產品更新」開關")
         // 園子的開關 2026-12-23 拿掉了：設定頁不該再有寫著「園子」的開關
         let gardenSwitches = app.switches.matching(NSPredicate(format: "label CONTAINS %@", "園子"))
         XCTAssertEqual(gardenSwitches.count, 0, "設定頁還有「園子」開關")
@@ -120,7 +120,7 @@ final class SettingsOverviewUITests: RencanUITestCase {
         require(element(id: "settings-feedback"), "「意見回饋」那一列")
         require(element(id: "settings-share"), "「分享給朋友」那一列")
         require(element(id: "about-family"), "「蔬菜家族的其他 app」那一列")
-        require(element(id: "about-sources"), "「算法與資料來源」那一列")
+        require(element(id: "about-sources"), "「計算依據與出處」那一列")
         require(element(id: "about-privacy"), "「隱私權政策」那一列")
         require(element(id: "about-licenses"), "「開源授權」那一列")
     }
@@ -132,7 +132,7 @@ final class SettingsReminderUITests: RencanUITestCase {
         openDemoSettings()
         // 提醒日帶到畫面上半：選單才會往下長，「每月 5 日」不用在選單裡捲就點得到。
         scrollToPlace(idQuery("reminder-day"), "提醒日那顆按鈕", within: 0.4)
-        let toggle = requireVisible(idQuery("reminder-toggle"), "「每月提醒量一次」開關")
+        let toggle = requireVisible(idQuery("reminder-toggle"), "「每月量測提醒」開關")
         XCTAssertEqual(switchValue(toggle), "0", "提醒一開始應該是關的")
         requireVisible(anyElements(containing: "每月 1 日 08:00"), "一開始的提醒日「每月 1 日 08:00」")
         shot("提醒-還沒開")
@@ -143,7 +143,7 @@ final class SettingsReminderUITests: RencanUITestCase {
         shot("提醒-改成每月5日")
 
         tapSwitchKnob(toggle)
-        confirmSwitch(toggle, becomes: "0", "「每月提醒量一次」")
+        confirmSwitch(toggle, becomes: "0", "「每月量測提醒」")
         requireVisible(anyElements(containing: "每月 5 日 08:00"), "關掉提醒後還留著的提醒日")
         shot("提醒-關掉")
     }
@@ -154,7 +154,7 @@ final class SettingsReminderUITests: RencanUITestCase {
         tapSwitchKnob(toggle)
         let sawExplain = explain.waitForExistence(timeout: 2.5)
         shot(sawExplain ? "提醒-打開時的說明" : "提醒-打開時沒抓到說明")
-        confirmSwitch(toggle, becomes: "1", "「每月提醒量一次」")
+        confirmSwitch(toggle, becomes: "1", "「每月量測提醒」")
 
         // 說明收掉代表權限問完、設定存好了；這時候開關要還是開的，沒有彈回去。
         waitUntil(timeout: 5) { !explain.exists }
@@ -181,7 +181,7 @@ final class SettingsReminderUITests: RencanUITestCase {
     }
 }
 
-/// 匯出：點「匯出資料」跳出表單，上面寫量體組成 3 筆、修煉 13 筆與「有你身體的數字」的提醒。
+/// 匯出：點「匯出資料」跳出表單，上面寫量測 3 筆、修煉 13 筆與「含身體數據」的提醒。
 /// 不點「分享檔案」（系統分享表單在模擬器上不穩），按「關閉」收掉。
 final class SettingsExportUITests: RencanUITestCase {
     func test匯出表單寫對筆數再關閉() {
@@ -193,11 +193,11 @@ final class SettingsExportUITests: RencanUITestCase {
         export.tap()
         let summary = require(element(id: "export-summary"), "匯出表單上的筆數")
         let counts = summary.label
-        XCTAssertTrue(counts.contains("量體組成 3 筆"), "匯出表單不是「量體組成 3 筆」，上面寫的是：\(counts)")
+        XCTAssertTrue(counts.contains("量測 3 筆"), "匯出表單不是「量測 3 筆」，上面寫的是：\(counts)")
         XCTAssertTrue(counts.contains("修煉 13 筆"), "匯出表單不是「修煉 13 筆」，上面寫的是：\(counts)")
-        let reminder = require(element(id: "export-reminder"), "匯出表單上「有你身體的數字」的提醒")
+        let reminder = require(element(id: "export-reminder"), "匯出表單上「含身體數據」的提醒")
         let reminderText = reminder.label
-        XCTAssertTrue(reminderText.contains("身體的數字"), "匯出前的提醒沒講到身體的數字：\(reminderText)")
+        XCTAssertTrue(reminderText.contains("身體數據"), "匯出前的提醒沒講到身體數據：\(reminderText)")
         require(element(id: "export-share"), "匯出表單的「分享檔案」按鈕")
         shot("匯出表單")
 
@@ -215,8 +215,8 @@ final class SettingsEraseUITests: RencanUITestCase {
     func test清除所有資料問兩次刪完回到第一次打開() {
         openDemoSettings()
         let proceed = openEraseDialog()
-        require(anyElements(containing: "量體組成 3 筆、修煉 13 筆").firstMatch, "第一次確認裡寫的筆數")
-        require(app.buttons["先備份"].firstMatch, "第一次確認的「先備份」")
+        require(anyElements(containing: "量測 3 筆、修煉 13 筆").firstMatch, "第一次確認裡寫的筆數")
+        require(app.buttons["先匯出"].firstMatch, "第一次確認的「先匯出」")
         shot("第一次確認")
         tapButton("取消")
         let isGone = waitUntil(timeout: 5) { !proceed.exists }
@@ -266,7 +266,7 @@ final class SettingsAboutUITests: RencanUITestCase {
         XCTAssertTrue(versionText.contains("人蔘修煉"), "頁尾版本號沒有 app 名字：\(versionText)")
         XCTAssertTrue(versionText.contains("（"), "頁尾版本號沒有建置號：\(versionText)")
 
-        requireVisible(idQuery("about-sources"), "「算法與資料來源」那一列").tap()
+        requireVisible(idQuery("about-sources"), "「計算依據與出處」那一列").tap()
         let disclaimer = idQuery("health-sources-disclaimer")
         requireVisible(disclaimer, "從設定打開的出處頁")
         shot("設定打開的出處頁")

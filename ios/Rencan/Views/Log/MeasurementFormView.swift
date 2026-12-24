@@ -48,7 +48,7 @@ struct MeasurementFormView: View {
             await fillFromHealth()
         }
         .confirmationDialog(
-            "這一天已經量過一次，要蓋掉嗎？", isPresented: $isAskingReplace,
+            "這一天已經有一筆量測，要蓋掉嗎？", isPresented: $isAskingReplace,
             titleVisibility: .visible
         ) {
             Button("蓋掉", role: .destructive) {
@@ -67,12 +67,12 @@ struct MeasurementFormView: View {
                         .padding(.horizontal, RencanLayout.sectionSpacing)
                 }
                 if let healthFill, healthFill == currentFill {
-                    Text("健康 app " + DayStamp.monthDay(healthFill.day) + "量的數字帶進來了。")
+                    Text("已帶入健康 app " + DayStamp.monthDay(healthFill.day) + "的量測。")
                         .font(RencanType.footnote)
                         .foregroundStyle(Color.rencan.strong)
                         .accessibilityIdentifier("health-fill-note")
                 }
-                Text("體脂計有給去脂體重就填，會直接用那個數字。沒填就用體脂率來算。")
+                Text("體脂秤有給去脂體重就填，會直接用那個數字；沒填就用體脂率換算。")
                     .font(RencanType.footnote)
                     .foregroundStyle(Color.rencan.textSecondary)
                 sourcesRow
@@ -98,7 +98,7 @@ struct MeasurementFormView: View {
             field("體脂率", text: $bodyFatText, unit: "%", placeholder: "", identifier: "bodyfat")
             RowDivider()
             field(
-                "去脂體重（可不填）", text: $leanText, unit: "公斤", placeholder: "自動算",
+                "去脂體重（選填）", text: $leanText, unit: "公斤", placeholder: "自動算",
                 identifier: "lean"
             )
         }
@@ -148,7 +148,7 @@ struct MeasurementFormView: View {
     }
 
     private var datePicker: some View {
-        DatePicker("哪一天量的", selection: $date, in: ...Date(), displayedComponents: .date)
+        DatePicker("量測日期", selection: $date, in: ...Date(), displayedComponents: .date)
             .font(RencanType.body)
             .padding(.horizontal, RencanLayout.sectionSpacing)
             .frame(minHeight: RencanLayout.rowHeight)
@@ -227,7 +227,7 @@ struct MeasurementFormView: View {
         if let entry = previewEntry, let judgement = previewJudgement(entry), let sex = digest.sex {
             MeasurementPreview(judgement: judgement, entry: entry, sex: sex)
         }
-        Text("這一天如果已經量過，算之前會先問你要不要蓋掉。")
+        Text("這一天已經有一筆量測的話，結算前會先問你要不要蓋掉。")
             .font(RencanType.footnote)
             .foregroundStyle(Color.rencan.textSecondary)
     }
@@ -316,7 +316,7 @@ extension MeasurementFormView {
     }
 }
 
-/// 「算出來會是」的預覽：境界、會不會突破、FFMI 與去脂體重、根基不穩的提醒。
+/// 「結算後」的預覽：境界、會不會突破、FFMI 與去脂體重、根基不穩的提醒。
 private struct MeasurementPreview: View {
     let judgement: MeasurementJudgement
     let entry: MeasurementEntry
@@ -324,7 +324,7 @@ private struct MeasurementPreview: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: RencanLayout.chipVerticalPadding) {
-            Text("算出來會是")
+            Text("結算後")
                 .font(RencanType.footnote)
                 .foregroundStyle(Color.rencan.textSecondary)
             HStack(alignment: .firstTextBaseline, spacing: RencanLayout.itemSpacing) {

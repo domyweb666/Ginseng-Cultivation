@@ -18,7 +18,7 @@ enum ImportExportError: LocalizedError, Equatable {
         case .unreadable:
             return "檔案讀不出來"
         case .tooLarge:
-            return "檔案太大，不像是這個 app 的備份"
+            return "檔案太大，不像是匯出的紀錄"
         }
     }
 

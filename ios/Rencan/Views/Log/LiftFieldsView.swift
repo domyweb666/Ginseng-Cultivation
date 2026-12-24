@@ -76,7 +76,7 @@ struct LiftFieldsView: View {
     private var weightLabel: String {
         guard move.usesBodyweight else { return "重量" }
         guard let bodyweightKg else { return "額外負重" }
-        return "額外負重（體重 \(Formulas.fmt(bodyweightKg, digits: 1)) 公斤另外算）"
+        return "額外負重（自重 \(Formulas.fmt(bodyweightKg, digits: 1)) 公斤另計）"
     }
 
     private var weightCard: some View {

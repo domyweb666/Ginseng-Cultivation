@@ -20,7 +20,7 @@ enum TowerText {
     // MARK: 存檔出了事
 
     static let unreadable = "進度讀不出來"
-    static let unreadableHint = "要玩的話，園子和關主都得重新開始。修煉紀錄都還在。"
+    static let unreadableHint = "要玩的話，園子和關主都得重新開始。修煉紀錄不受影響。"
     static let restart = "重新開始"
     static let keepForNow = "先不要"
     static let unwritable = "園子這一次的進度沒存進去。"

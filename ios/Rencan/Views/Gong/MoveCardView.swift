@@ -67,7 +67,7 @@ struct MoveCardView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(spokenLabel)
-        .accessibilityHint("看這門功法的變化和全部紀錄")
+        .accessibilityHint("看這門功法的走勢與全部紀錄")
         .accessibilityIdentifier("move-card-" + card.move.key.rawValue)
         .rotation3DEffect(
             .degrees(flipDegrees), axis: (x: 0, y: 1, z: 0),
@@ -244,10 +244,10 @@ extension MoveCard {
 
     /// 走勢寫成一句話：VoiceOver 念走勢線用，單一功法頁的走勢圖底下也寫這句。
     var trendText: String {
-        guard let first = history.first, let last = history.last else { return "還畫不出變化" }
+        guard let first = history.first, let last = history.last else { return "還沒有走勢" }
         let latest = Formulas.fmt(last, digits: 0) + " " + historyUnit
-        guard history.count > 1 else { return "\(historyName) 變化，只有 1 筆，\(latest)" }
+        guard history.count > 1 else { return "\(historyName) 走勢，只有 1 筆，\(latest)" }
         let earliest = Formulas.fmt(first, digits: 0) + " " + historyUnit
-        return "\(historyName) 變化，共 \(history.count) 筆，從 \(earliest)到 \(latest)"
+        return "\(historyName) 走勢，共 \(history.count) 筆，從 \(earliest)到 \(latest)"
     }
 }

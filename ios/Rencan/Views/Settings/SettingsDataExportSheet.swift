@@ -8,7 +8,7 @@ struct SettingsDataExportFile: Identifiable, Equatable {
 
     var id: URL { url }
 
-    /// 「量的紀錄 3 筆、修煉 13 筆」
+    /// 「量測 3 筆、修煉 13 筆」
     var countsText: String {
         SettingsDataText.counts(measurements: measurementCount, lifts: liftCount)
     }

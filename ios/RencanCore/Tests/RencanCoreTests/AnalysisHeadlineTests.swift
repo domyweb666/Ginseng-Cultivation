@@ -103,7 +103,7 @@ final class AnalysisHeadlineRealmTests: XCTestCase {
         )
         let realm = try headline([], measurements: [measurement], today: "2026-03-11").realm
         XCTAssertEqual(realm.conclusion, "築基後期，往金丹初期走了 43%")
-        XCTAssertEqual(realm.detail, "變化、突破紀錄、天梯")
+        XCTAssertEqual(realm.detail, "走勢、突破紀錄、天梯")
     }
 
     func test只記修煉沒量過就不寫走勢() throws {
@@ -126,7 +126,7 @@ final class AnalysisHeadlineRealmTests: XCTestCase {
             stagePercent: 100
         )
         let realm = AnalysisHeadline.realm(top, hasTrend: true)
-        XCTAssertEqual(realm.conclusion, "飛升後期，已經是最高一期")
+        XCTAssertEqual(realm.conclusion, "飛升後期，已是最高一期")
     }
 }
 

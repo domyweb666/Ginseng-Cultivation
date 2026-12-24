@@ -67,8 +67,8 @@ extension Formulas {
         let percent = Double(trainDays) / Double(target.requiredDays) * fullPercent
         return SectStatus(
             rankIndex: rankIndex, title: title,
-            note: "實力到了\(realmName)，用客卿的身分進宗門",
-            next: "再修煉 \(target.requiredDays - trainDays) 天，轉成正式\(target.name)",
+            note: "實力已達\(realmName)，以客卿身分入宗",
+            next: "再修煉 \(target.requiredDays - trainDays) 天，轉為正式\(target.name)",
             shortNext: "再 \(target.requiredDays - trainDays) 天轉正式\(shortName(target))",
             progressPercent: max(minimumPercent, min(fullPercent, percent))
         )
@@ -80,8 +80,8 @@ extension Formulas {
         let rank = Tables.ranks[rankIndex]
         guard rankIndex + 1 < Tables.ranks.count else {
             return SectStatus(
-                rankIndex: rankIndex, title: rank.name, note: rank.note, next: "已經是宗門最高位",
-                shortNext: "已經是最高位", progressPercent: fullPercent
+                rankIndex: rankIndex, title: rank.name, note: rank.note, next: "已是宗門最高位",
+                shortNext: "已是最高位", progressPercent: fullPercent
             )
         }
         let nextRank = Tables.ranks[rankIndex + 1]
@@ -97,7 +97,7 @@ extension Formulas {
         }
         if realmIndex < nextRank.requiredRealmIndex {
             let realmName = Tables.realms[nextRank.requiredRealmIndex].name
-            needs.append("突破到\(realmName)")
+            needs.append("突破至\(realmName)")
             // 只差境界時寫「突破金丹」，跟天數一起時寫「＋金丹」。
             shortNeeds.append(shortNeeds.isEmpty ? "突破\(realmName)" : "＋\(realmName)")
         }

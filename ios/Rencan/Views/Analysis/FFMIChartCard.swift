@@ -58,12 +58,12 @@ struct FFMIChartCard: View {
 
     private var header: some View {
         HStack(alignment: .firstTextBaseline) {
-            Text("FFMI 變化")
+            Text("FFMI 走勢")
                 .font(RencanType.headline)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
             if points.count > 1 {
-                Text("量了 \(points.count) 次")
+                Text("共 \(points.count) 次量測")
                     .font(RencanType.footnote)
                     .foregroundStyle(Color.rencan.textSecondary)
             }
@@ -71,9 +71,9 @@ struct FFMIChartCard: View {
     }
 
     private var singleNote: String {
-        guard let only = points.first else { return "還沒有量的紀錄。" }
+        guard let only = points.first else { return "還沒有量測紀錄。" }
         let value = Formulas.fmt(only.ffmi, digits: 1)
-        return "目前只量過一次（FFMI \(value)）。下個月再量一次，這裡就會畫出 FFMI 的變化。"
+        return "目前只有一次量測（FFMI \(value)）。下個月再量一次，這裡就會畫出 FFMI 的走勢。"
     }
 
     // MARK: 圖
@@ -98,7 +98,7 @@ struct FFMIChartCard: View {
     private var marks: some ChartContent {
         ForEach(points.indices, id: \.self) { index in
             LineMark(
-                x: .value("第一次量之後幾天", points[index].dayOffset),
+                x: .value("距第一次量測幾天", points[index].dayOffset),
                 y: .value("FFMI", points[index].ffmi)
             )
             .foregroundStyle(Color.rencan.accent)
@@ -125,7 +125,7 @@ struct FFMIChartCard: View {
 
     private func pointMark(_ point: FFMIPoint) -> PointMark {
         PointMark(
-            x: .value("第一次量之後幾天", point.dayOffset),
+            x: .value("距第一次量測幾天", point.dayOffset),
             y: .value("FFMI", point.ffmi)
         )
     }
@@ -212,6 +212,6 @@ struct FFMIChartCard: View {
         let until = DayStamp.monthDay(last.date, today: today)
         let start = Formulas.fmt(first.ffmi, digits: 1)
         let end = Formulas.fmt(last.ffmi, digits: 1)
-        return "FFMI 變化，量了 \(points.count) 次，從\(from)的 \(start) 到\(until)的 \(end)"
+        return "FFMI 走勢，共 \(points.count) 次量測，從\(from)的 \(start) 到\(until)的 \(end)"
     }
 }

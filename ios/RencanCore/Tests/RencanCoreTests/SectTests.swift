@@ -27,7 +27,7 @@ final class SectTests: XCTestCase {
         let status = Formulas.sectOf(trainDays: 24, realmIndex: 0)
         XCTAssertEqual(status.title, "內門弟子")
         XCTAssertEqual(status.note, "修煉成了習慣，正式入了內門")
-        XCTAssertEqual(status.next, "再修煉 26 天、突破到金丹，升真傳弟子")
+        XCTAssertEqual(status.next, "再修煉 26 天、突破至金丹，升真傳弟子")
     }
 
     func test修煉24天又到金丹是內門弟子只差天數() {
@@ -40,27 +40,27 @@ final class SectTests: XCTestCase {
         let status = Formulas.sectOf(trainDays: 50, realmIndex: 1)
         XCTAssertEqual(status.title, "真傳弟子")
         XCTAssertEqual(status.note, "結成金丹，宗門重點栽培")
-        XCTAssertEqual(status.next, "再修煉 100 天、突破到元嬰，升長老")
+        XCTAssertEqual(status.next, "再修煉 100 天、突破至元嬰，升長老")
     }
 
     func test修煉50天還在築基還是內門弟子() {
         let status = Formulas.sectOf(trainDays: 50, realmIndex: 0)
         XCTAssertEqual(status.title, "內門弟子")
-        XCTAssertEqual(status.next, "突破到金丹，升真傳弟子")
+        XCTAssertEqual(status.next, "突破至金丹，升真傳弟子")
     }
 
     func test修煉150天又到元嬰是長老() {
         let status = Formulas.sectOf(trainDays: 150, realmIndex: 2)
         XCTAssertEqual(status.title, "長老")
         XCTAssertEqual(status.note, "元嬰已成，坐鎮一方")
-        XCTAssertEqual(status.next, "再修煉 150 天、突破到化神，升太上長老")
+        XCTAssertEqual(status.next, "再修煉 150 天、突破至化神，升太上長老")
     }
 
     func test修煉300天又到化神是太上長老() {
         let status = Formulas.sectOf(trainDays: 300, realmIndex: 3)
         XCTAssertEqual(status.title, "太上長老")
         XCTAssertEqual(status.note, "化神有成，宗門底蘊")
-        XCTAssertEqual(status.next, "已經是宗門最高位")
+        XCTAssertEqual(status.next, "已是宗門最高位")
         XCTAssertEqual(status.progressPercent, 100)
     }
 
@@ -78,7 +78,7 @@ final class SectTests: XCTestCase {
     func test元嬰修煉300天沒到化神是長老() {
         let status = Formulas.sectOf(trainDays: 300, realmIndex: 2)
         XCTAssertEqual(status.title, "長老")
-        XCTAssertEqual(status.next, "突破到化神，升太上長老")
+        XCTAssertEqual(status.next, "突破至化神，升太上長老")
     }
 
     // MARK: 三種特殊身分
@@ -86,8 +86,8 @@ final class SectTests: XCTestCase {
     func test元嬰但只修煉10天是客卿() {
         let status = Formulas.sectOf(trainDays: 10, realmIndex: 2)
         XCTAssertEqual(status.title, "客卿")
-        XCTAssertEqual(status.note, "實力到了元嬰，用客卿的身分進宗門")
-        XCTAssertEqual(status.next, "再修煉 40 天，轉成正式真傳弟子")
+        XCTAssertEqual(status.note, "實力已達元嬰，以客卿身分入宗")
+        XCTAssertEqual(status.next, "再修煉 40 天，轉為正式真傳弟子")
         XCTAssertEqual(status.progressPercent, 20, accuracy: 1e-9)
     }
 
@@ -107,15 +107,15 @@ final class SectTests: XCTestCase {
     func test化神但只修煉10天是客卿長老() {
         let status = Formulas.sectOf(trainDays: 10, realmIndex: 3)
         XCTAssertEqual(status.title, "客卿長老")
-        XCTAssertEqual(status.note, "實力到了化神，用客卿的身分進宗門")
-        XCTAssertEqual(status.next, "再修煉 140 天，轉成正式長老")
+        XCTAssertEqual(status.note, "實力已達化神，以客卿身分入宗")
+        XCTAssertEqual(status.next, "再修煉 140 天，轉為正式長老")
         XCTAssertEqual(status.progressPercent, 6.666666666666667, accuracy: 1e-9)
     }
 
     func test化神修煉60天還是客卿長老() {
         let status = Formulas.sectOf(trainDays: 60, realmIndex: 3)
         XCTAssertEqual(status.title, "客卿長老")
-        XCTAssertEqual(status.next, "再修煉 90 天，轉成正式長老")
+        XCTAssertEqual(status.next, "再修煉 90 天，轉為正式長老")
         XCTAssertEqual(status.progressPercent, 40, accuracy: 1e-9)
     }
 
@@ -123,27 +123,27 @@ final class SectTests: XCTestCase {
         let status = Formulas.sectOf(trainDays: 120, realmIndex: 0)
         XCTAssertEqual(status.title, "內門執事")
         XCTAssertEqual(status.note, "修煉 120 天，資歷深厚，掌管宗門事務")
-        XCTAssertEqual(status.next, "突破到金丹，升真傳弟子")
+        XCTAssertEqual(status.next, "突破至金丹，升真傳弟子")
         XCTAssertEqual(status.progressPercent, 100)
     }
 
     func test修煉99天還在築基還是內門弟子不是執事() {
         let status = Formulas.sectOf(trainDays: 99, realmIndex: 0)
         XCTAssertEqual(status.title, "內門弟子")
-        XCTAssertEqual(status.next, "突破到金丹，升真傳弟子")
+        XCTAssertEqual(status.next, "突破至金丹，升真傳弟子")
     }
 
     func test修煉120天金丹沒到元嬰是真傳弟子() {
         let status = Formulas.sectOf(trainDays: 120, realmIndex: 1)
         XCTAssertEqual(status.title, "真傳弟子")
-        XCTAssertEqual(status.next, "再修煉 30 天、突破到元嬰，升長老")
+        XCTAssertEqual(status.next, "再修煉 30 天、突破至元嬰，升長老")
         XCTAssertEqual(status.progressPercent, 70, accuracy: 1e-9)
     }
 
     func test金丹修煉160天沒到元嬰是真傳弟子不是執事() {
         let status = Formulas.sectOf(trainDays: 160, realmIndex: 1)
         XCTAssertEqual(status.title, "真傳弟子")
-        XCTAssertEqual(status.next, "突破到元嬰，升長老")
+        XCTAssertEqual(status.next, "突破至元嬰，升長老")
     }
 
     // MARK: 境界頁小卡的短句（2026-11-18 多米說小卡右邊的字被拆成兩行）
@@ -168,7 +168,7 @@ final class SectTests: XCTestCase {
     }
 
     func test短句已是最高位() {
-        XCTAssertEqual(Formulas.sectOf(trainDays: 300, realmIndex: 3).shortNext, "已經是最高位")
+        XCTAssertEqual(Formulas.sectOf(trainDays: 300, realmIndex: 3).shortNext, "已是最高位")
     }
 
     // MARK: 進度條

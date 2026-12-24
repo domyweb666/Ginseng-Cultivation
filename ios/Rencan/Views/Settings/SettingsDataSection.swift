@@ -14,8 +14,8 @@ private enum Metrics {
 /// 設定頁的「資料」區（蔬菜家族共用規格，2026-11-19 照規格重排）：匯出資料、匯入資料、清除所有資料。
 /// 外層的 SettingsView 已經有 ScrollView 與左右邊距，這裡不再包。
 /// 匯出（PRD S23）：寫暫存檔，彈出一張小表單講「含身體數據」，再交給系統的分享表單。
-/// 匯入（PRD S22）：選檔、整份檢查、先講會新增幾筆，使用者按了「讀進來」才一次寫入。
-/// 清除所有資料（PRD S28）：不可逆，問兩次。第一次講會刪什麼、可以先備份；第二次的按鈕才寫「刪除所有資料」。
+/// 匯入（PRD S22）：選檔、整份檢查、先講會新增幾筆，使用者按了「匯入」才一次寫入。
+/// 清除所有資料（PRD S28）：不可逆，問兩次。第一次講會刪什麼、可以先匯出；第二次的按鈕才寫「刪除所有資料」。
 /// 連身高性別與設定一起清，刪完回到第一次打開那頁（多米 2026-11-19 決定照規格全部清）。健康 app 的資料不動。
 struct SettingsDataSection: View {
     @Environment(AppFlow.self) private var flow
@@ -38,7 +38,7 @@ struct SettingsDataSection: View {
                 .padding(.horizontal, Metrics.titleInset)
             recordsCard
         }
-        .alert("這個檔案讀不進來", isPresented: isShowingRejection, presenting: rejection) { _ in
+        .alert("這個檔案不能匯入", isPresented: isShowingRejection, presenting: rejection) { _ in
             Button("知道了", role: .cancel) {}
         } message: { reason in
             Text(reason)
@@ -74,18 +74,18 @@ struct SettingsDataSection: View {
             Color.rencan.surface,
             in: RoundedRectangle(cornerRadius: RencanLayout.cardCornerRadius)
         )
-        .alert("把檔案讀進來", isPresented: isShowingPlan, presenting: importPlan) { plan in
+        .alert("匯入紀錄", isPresented: isShowingPlan, presenting: importPlan) { plan in
             importActions(plan)
         } message: { plan in
             Text(SettingsDataText.preview(plan))
         }
     }
 
-    /// 預覽視窗的按鈕。沒有東西要新增時只有「知道了」，不給一顆按了沒事發生的「讀進來」。
+    /// 預覽視窗的按鈕。沒有東西要新增時只有「知道了」，不給一顆按了沒事發生的「匯入」。
     @ViewBuilder
     private func importActions(_ plan: WebImportPlan) -> some View {
         if plan.hasChanges {
-            Button("讀進來") {
+            Button("匯入") {
                 commit(plan)
             }
             Button("取消", role: .cancel) {}
@@ -94,7 +94,7 @@ struct SettingsDataSection: View {
         }
     }
 
-    /// 資料卡最後一列，紅字。問兩次：第一次講會刪什麼、附「先備份」；第二次的按鈕才寫「刪除所有資料」，
+    /// 資料卡最後一列，紅字。問兩次：第一次講會刪什麼、附「先匯出」；第二次的按鈕才寫「刪除所有資料」，
     /// 兩次的按鈕字不一樣，不會連點兩下同一個地方就刪掉。
     private var eraseRow: some View {
         Button {
@@ -105,7 +105,7 @@ struct SettingsDataSection: View {
         .buttonStyle(.plain)
         .accessibilityIdentifier("settings-erase-all")
         .alert("要清除所有資料嗎？", isPresented: $isAskingErase) {
-            Button("先備份") {
+            Button("先匯出") {
                 startExport()
             }
             Button("繼續", role: .destructive) {
@@ -179,7 +179,7 @@ struct SettingsDataSection: View {
         }
     }
 
-    /// 使用者在預覽按了「讀進來」。匯入的量測不放慶祝、不震動，只有一句小提示。
+    /// 使用者在預覽按了「匯入」。匯入的量測不放慶祝、不震動，只有一句小提示。
     private func commit(_ plan: WebImportPlan) {
         do {
             try ImportExportService.commit(plan, to: store)
@@ -232,10 +232,10 @@ private struct SettingsDataRow: View {
 /// 資料區畫面上的字。筆數先組成字串再交給 Text，數字才不會被系統加上千分位。
 enum SettingsDataText {
     /// 匯出前的提醒（安全標準類別 1）。
-    static let exportReminder = "這個檔案裡有你身體的數字，自己收好。"
+    static let exportReminder = "這個檔案含你的身體數據，自己保管。"
 
     static func counts(measurements: Int, lifts: Int) -> String {
-        "量體組成 \(measurements) 筆、修煉 \(lifts) 筆"
+        "量測 \(measurements) 筆、修煉 \(lifts) 筆"
     }
 
     /// 匯入預覽：檔案裡有幾筆、幾筆本機已經有、會新增幾筆、身高會不會改。
@@ -244,11 +244,11 @@ enum SettingsDataText {
         var lines: [String] = []
         lines.append("檔案裡有" + total + "。")
         if plan.alreadyHaveCount > 0 {
-            lines.append("其中 \(plan.alreadyHaveCount) 筆這支手機已經有，不會重複讀進來。")
+            lines.append("其中 \(plan.alreadyHaveCount) 筆本機已經有，不會重複匯入。")
         }
         if plan.sameDayExtraCount > 0 {
             let extra = plan.sameDayExtraCount
-            lines.append("同一天量了好幾次的只留最後量的那筆，\(extra) 筆不讀進來。")
+            lines.append("同一天有好幾筆量測的只留最後量的那筆，\(extra) 筆不匯入。")
         }
         if plan.addCount > 0 {
             let added = counts(measurements: plan.measurements.count, lifts: plan.lifts.count)
@@ -264,15 +264,15 @@ enum SettingsDataText {
 
     /// 匯入成功的小提示。只改了身高、沒有新增紀錄時說身高。
     static func imported(_ plan: WebImportPlan) -> String {
-        guard plan.addCount > 0 else { return "身高照檔案改好了" }
-        return "讀進來了：" + counts(measurements: plan.measurements.count, lifts: plan.lifts.count)
+        guard plan.addCount > 0 else { return "身高已照檔案更新" }
+        return "已匯入：" + counts(measurements: plan.measurements.count, lifts: plan.lifts.count)
     }
 
     /// 清除所有資料第一次問的那段說明：刪什麼、健康 app 不受影響、可以先匯出。
     static func eraseWarning(measurements: Int, lifts: Int) -> String {
         let total = counts(measurements: measurements, lifts: lifts)
         let removed = "會刪掉這支手機上全部的紀錄（" + total + "），還有園子、身高、性別和設定，回到第一次打開的樣子。"
-        let untouched = "健康 app 裡的資料不會刪，重新填好身高性別後，有打開「讀體重與體脂」的話會再帶回來。想留一份就先備份。"
+        let untouched = "健康 app 裡的資料不會刪，重新填好身高性別後，有開讀取的話會再帶回來。想留一份就先匯出。"
         return removed + untouched
     }
 
