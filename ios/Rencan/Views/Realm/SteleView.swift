@@ -37,6 +37,11 @@ struct SteleView: View {
     let realm: RealmDigest
     /// 宗門身分、最新一筆量測、性別都從這裡拿。
     let digest: Digest
+    /// 狀態列下緣在境界頁捲動區（RealmScroll.space）裡的 y。立繪下緣捲到這條線附近時要回報。
+    var coverLine: CGFloat = 0
+    /// 立繪讓出狀態列幾成：0 還蓋在狀態列底下，1 下緣已經捲過這條線。值變了才叫，
+    /// 境界頁拿它決定狀態列底下那條底色多不透明。
+    var onCoverChange: (Double) -> Void = { _ in }
     /// 手機有沒有開低耗電模式。app 回到前景時重看一次。
     @State private var isLowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
 
@@ -100,8 +105,11 @@ struct SteleView: View {
     /// 靜態圖一直墊在底下，要動時影片疊在上面：影片第一格就是這張圖，第一格解出來之前看到的也是它，
     /// 動靜切換畫面不跳；影片找不到或播不出來，看到的就是靜態圖。影片跟靜態圖一樣大，也是整張。
     /// 影片與靜態圖合成一個旁白元素，唸「某某期人蔘立繪」，UI 測試也認這句。
+    /// 最後量立繪下緣離狀態列下緣多近，換算成 0 到 1 再回報：大半段捲動算出來都是 0 或 1，
+    /// 值沒變就不叫，境界頁不會每捲一格重畫一次。
     private var portrait: some View {
-        Image(RencanPortrait.name(realmIndex: standing.realmIndex))
+        let line = coverLine
+        return Image(RencanPortrait.name(realmIndex: standing.realmIndex))
             .resizable()
             .scaledToFit()
             .overlay {
@@ -115,6 +123,12 @@ struct SteleView: View {
             .accessibilityAddTraits(.isImage)
             .onChange(of: scenePhase) { _, _ in
                 isLowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+            }
+            .onGeometryChange(for: Double.self) { proxy in
+                let gap = proxy.frame(in: .named(RealmScroll.space)).maxY - line
+                return min(max(1 - Double(gap / RealmScroll.fadeDistance), 0), 1)
+            } action: { cover in
+                onCoverChange(cover)
             }
     }
 

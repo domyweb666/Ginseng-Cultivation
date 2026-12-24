@@ -14,6 +14,13 @@ private enum Metrics {
     static let shareShadowOpacity: Double = 0.18
 }
 
+/// 境界頁的捲動區。RealmView 把這個座標空間掛在 ScrollView 上，SteleView 在裡面量立繪下緣捲到哪。
+enum RealmScroll {
+    static let space = "realm-scroll"
+    /// 立繪下緣離狀態列下緣還剩這麼多點時，狀態列底下那條底色開始淡入，碰到就全不透明
+    static let fadeDistance: CGFloat = 24
+}
+
 /// 什麼時候重看一次土裡有哪幾塊：存完一筆、回到前景、換回這一頁、換日、拔了一隻、清掉重來。
 private struct BedCheckTrigger: Equatable {
     let revision: Int
@@ -29,6 +36,7 @@ private struct BedCheckTrigger: Equatable {
 /// 宗門身分與這一期的進度收在立繪下面那一塊）、體組成那一列、「今天」卡、週報入口卡
 /// （2026-12-24 多米選的排法 C，畫布在 .uiux/境界頁調整/立繪滿版-2026-12-24）。
 /// 境界碑跟著頁面一起捲；下面幾張卡照舊離螢幕左右各一個頁面邊距。
+/// 立繪捲過狀態列之後，狀態列底下墊一條頁面底色（statusBacking），字才不會跟時鐘疊在一起。
 /// 原本頂列的宗門那一行、本週與累計兩格天數、頁面最下面的今天的修煉清單都拿掉：
 /// 天數搬去分析頁，清單改從「今天」卡第三列彈出（TodayLiftsSheet）。
 /// 有任何一筆紀錄就有境界碑（2026-12-09 境界改看修為）；一筆都沒有時是空狀態那張卡，
@@ -46,6 +54,8 @@ struct RealmView: View {
     /// bedCheck 變了才重看。app 開著放過早上 5 點不會自己更新，回到前景或換回這一頁就會；
     /// 為了這一列不另外寫一個計時。
     @State private var beds: [GardenBed] = []
+    /// 立繪讓出狀態列幾成：0 還蓋在狀態列底下，1 下緣已經捲過狀態列下緣（SteleView 量了回報）。
+    @State private var statusCover: Double = 0
     let digest: Digest
     /// 最新那筆量測是手打的還是健康 app 帶進來的。
     let latestSource: RecordSource?
@@ -72,18 +82,40 @@ struct RealmView: View {
         ScrollView {
             VStack(spacing: RencanLayout.groupSpacing) {
                 if let realm = digest.realm {
-                    SteleView(realm: realm, digest: digest)
-                        .overlay(alignment: .topTrailing) {
-                            shareButton
-                        }
+                    SteleView(
+                        realm: realm, digest: digest, coverLine: statusBarHeight,
+                        onCoverChange: { statusCover = $0 }
+                    )
+                    .overlay(alignment: .topTrailing) {
+                        shareButton
+                    }
                 }
                 cards
             }
             .padding(.top, digest.realm == nil ? Metrics.emptyTopInset : 0)
             .padding(.bottom, RencanLayout.sectionSpacing)
         }
+        .coordinateSpace(.named(RealmScroll.space))
+        .overlay(alignment: .top) {
+            statusBacking
+        }
         .onChange(of: bedCheck, initial: true) {
             refreshBeds()
+        }
+    }
+
+    /// 狀態列底下墊的一條頁面底色，蓋在捲動的內容（連同跟著立繪捲走的分享鍵）上面。
+    /// 為什麼要有：立繪伸到狀態列底下又跟著捲，捲下去之後境界碑與卡片上的字會從時鐘底下經過、疊在一起。
+    /// 立繪還蓋在狀態列底下時全透明，看得到圖；下緣快捲到狀態列下緣時淡入（RealmScroll.fadeDistance），
+    /// 透明多少直接照捲到哪裡算，不另外加動畫。不接觸控，旁白也不唸。
+    /// 一筆紀錄都沒有的空狀態本來就從狀態列下面開始（PagesView 讓的），不用墊。
+    @ViewBuilder private var statusBacking: some View {
+        if digest.realm != nil {
+            Color.rencan.canvas
+                .frame(height: statusBarHeight)
+                .opacity(statusCover)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
         }
     }
 
