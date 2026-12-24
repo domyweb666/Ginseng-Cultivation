@@ -72,6 +72,18 @@ final class ReworkShotsUITests: RencanUITestCase {
         shootRealm(.dark)
     }
 
+    /// 深色加最大字級，捲到「今天」卡：看狀態列底下墊的那條頁面底色在深色模式的樣子。
+    /// 一般字級整頁捲到底，立繪還有半張蓋在狀態列底下，那條不會出來（rework-realm-today、-dark），
+    /// 要最大字級才捲得過立繪（rework-realm-today-xxxl 是淺色的）。那條不接觸控、旁白不唸，
+    /// 測試查不到它，所以只截圖，靠看圖。
+    func test境界頁深色最大字級() {
+        launch(["-rencanSeed", "demo"] + Variant.dark.arguments + Variant.xxxl.arguments)
+        seeStele(timeout: 60)
+        scrollAboveTabBar(idQuery("realm-measure"), "體組成列的「量體組成」")
+        scrollAboveTabBar(idQuery("today-lifts"), "「今天」卡最下面那一列")
+        plainShot("rework-realm-today-dark-xxxl")
+    }
+
     /// 一筆紀錄都沒有的境界頁：只有空狀態那張卡，沒有分享鍵、體組成列、「今天」卡、週報卡。
     func test境界頁空狀態() {
         launch(["-rencanSeed", "profile"])
