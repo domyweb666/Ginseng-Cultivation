@@ -123,17 +123,17 @@ public enum AchievementCatalog {
         metric: .measurementCount, goal: 10
     )
     private static let t03 = Achievement(
-        code: "T03", category: .physique, name: "根基穩固", condition: "第一次量到體脂在門檻以內。",
+        code: "T03", category: .physique, name: "根基穩固", condition: "第一次量到體脂在標準以內。",
         glyph: "穩", metric: .stableBodyFat, goal: 1
     )
     private static let t04 = Achievement(
         code: "T04", category: .physique, name: "更上一層",
-        condition: "FFMI（近三次平均）比以前都高，累計 3 次。", glyph: "層", metric: .physiqueHighs,
+        condition: "FFMI（近三次平均）比以前都高，一共 3 次。", glyph: "層", metric: .physiqueHighs,
         goal: 3
     )
     private static let t05 = Achievement(
         code: "T05", category: .physique, name: "日進不已",
-        condition: "FFMI（近三次平均）比以前都高，累計 10 次。", glyph: "進", metric: .physiqueHighs,
+        condition: "FFMI（近三次平均）比以前都高，一共 10 次。", glyph: "進", metric: .physiqueHighs,
         goal: 10
     )
     private static let t06 = Achievement(

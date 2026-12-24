@@ -16,7 +16,7 @@ private enum Metrics {
 
 /// 境界頁上跟健康 app 有關的字。畫布有的照畫布（RealmEmpty），沒有的是組塊 E 自己寫的。
 enum HealthLinkText {
-    static let guideButton = "去設定打開讀取"
+    static let guideButton = "去設定打開"
     static let unreadable = "健康 app 讀不到體重和體脂。"
     static let failed = "健康 app 讀不出來，這是上次的數字。"
     /// 記一筆修煉或量一次體組成都會有境界（2026-12-09 境界改看修為），所以兩條路都講。
@@ -26,7 +26,7 @@ enum HealthLinkText {
     static func emptyHint(for status: HealthLinkStatus) -> String {
         switch status {
         case .needsGuide:
-            return "健康 app 還沒開放讀取，可以去設定打開。" + startHint
+            return "還不能讀健康 app 的數字，可以去設定打開。" + startHint
         case .failed:
             return "健康 app 讀不出來。" + startHint
         case .idle, .reading:
@@ -43,7 +43,7 @@ enum HealthLinkText {
 /// 左邊換成「還沒量過體組成」與一句為什麼要量，右邊同一顆按鈕。
 /// 字放大到左右放不下一行時，按鈕換到下一行。
 /// 健康 app 讀不出來、或超過 30 天沒量時，要講的話接在下面那一行（片 K3、K4）；
-/// 健康 app 讀不到時再多一行「去設定打開讀取」（片 E2）。
+/// 健康 app 讀不到時再多一行「去設定打開」（片 E2）。
 struct SourceRow: View {
     @Environment(AppFlow.self) private var flow
     /// 最新一筆量測；還沒量過是 nil。
@@ -110,7 +110,7 @@ struct SourceRow: View {
         .accessibilityIdentifier("realm-measure")
     }
 
-    /// 健康 app 讀不到時多出來的那一行：一句話加「去設定打開讀取」。
+    /// 健康 app 讀不到時多出來的那一行：一句話加「去設定打開」。
     private var guideLine: some View {
         HStack(spacing: RencanLayout.itemSpacing) {
             Text(HealthLinkText.unreadable)
@@ -161,7 +161,7 @@ struct SourceRow: View {
     }
 }
 
-/// 「去設定打開讀取」（畫布 RealmEmpty）：翻到這個 app 的設定頁，健康 app 那一區在那裡。
+/// 「去設定打開」（畫布 RealmEmpty）：翻到這個 app 的設定頁，健康 app 那一區在那裡。
 struct HealthGuideButton: View {
     @Environment(AppFlow.self) private var flow
 

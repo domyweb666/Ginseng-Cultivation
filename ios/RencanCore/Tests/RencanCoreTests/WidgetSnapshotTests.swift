@@ -3,7 +3,7 @@ import XCTest
 @testable import RencanCore
 
 // 小工具的快照（組塊 G，PRD S19、S20）。假資料跟 SiriReplyTests、DigestTests 同一組：
-// 身高 174 的男性，體重 70.4、體脂 14.2% 的體魄是 514：築基後期，距金丹初期還差 286 修為。
+// 身高 174 的男性，體重 70.4、體脂 14.2% 的體魄是 514：築基後期，離金丹初期還差 286 修為。
 // 今天固定 2026-03-11（星期三），那一週的星期一是 2026-03-09。
 
 private func weighing(
@@ -55,8 +55,8 @@ final class WidgetSnapshotTests: XCTestCase {
         XCTAssertFalse(made.isUnstable)
         XCTAssertEqual(made.nextLabel, "金丹初期")
         XCTAssertEqual(made.pointsToNext, 286)
-        XCTAssertEqual(made.detailText, "距金丹初期還差 286 修為")
-        XCTAssertEqual(made.detailLines, ["距金丹初期", "還差 286 修為"])
+        XCTAssertEqual(made.detailText, "離金丹初期還差 286 修為")
+        XCTAssertEqual(made.detailLines, ["離金丹初期", "還差 286 修為"])
         XCTAssertEqual(made.updatedAtMs, 1_000)
     }
 
@@ -69,7 +69,7 @@ final class WidgetSnapshotTests: XCTestCase {
         let made = try WidgetSnapshot(digest: digest, updatedAtMs: 0)
         XCTAssertEqual(made.realmText, digest.realm?.standing.label)
         XCTAssertEqual(made.pointsToNext, digest.realm?.gap?.pointsNeeded)
-        XCTAssertEqual(made.detailText, "距金丹初期還差 28 修為")
+        XCTAssertEqual(made.detailText, "離金丹初期還差 28 修為")
     }
 
     func test一筆紀錄都沒有是尚未入道() throws {
@@ -77,14 +77,14 @@ final class WidgetSnapshotTests: XCTestCase {
         XCTAssertNil(made.realmName)
         XCTAssertNil(made.stageName)
         XCTAssertNil(made.pointsToNext)
-        XCTAssertEqual(made.realmText, "尚未入道")
+        XCTAssertEqual(made.realmText, "還沒入道")
         XCTAssertEqual(made.detailText, "先量一次體組成")
     }
 
     func test只記修煉沒量過也有境界() throws {
         let made = try snapshot(lifts: [squat(on: "2026-03-09"), squat(on: "2026-03-11")])
         XCTAssertEqual(made.realmText, "築基初期")
-        XCTAssertEqual(made.detailLines, ["距築基中期", "還差 40 修為"])
+        XCTAssertEqual(made.detailLines, ["離築基中期", "還差 40 修為"])
     }
 
     func test沒填身高或性別但量過照樣有境界() throws {
@@ -93,7 +93,7 @@ final class WidgetSnapshotTests: XCTestCase {
         let noSex = try snapshot(measurements: measurements, sex: nil)
         XCTAssertEqual(noHeight.realmText, "築基初期")
         XCTAssertEqual(noSex.realmText, "築基初期")
-        XCTAssertEqual(noSex.detailText, "距築基中期還差 60 修為")
+        XCTAssertEqual(noSex.detailText, "離築基中期還差 60 修為")
     }
 
     func test體脂24是根基不穩境界照算() throws {
@@ -113,7 +113,7 @@ final class WidgetSnapshotTests: XCTestCase {
         XCTAssertEqual(made.realmText, "飛升後期")
         XCTAssertNil(made.nextLabel)
         XCTAssertNil(made.pointsToNext)
-        XCTAssertEqual(made.detailText, "已是最高的一期")
+        XCTAssertEqual(made.detailText, "已經是最高的一期")
     }
 
     // MARK: 本週天數
@@ -170,14 +170,14 @@ final class WidgetSnapshotTests: XCTestCase {
     func test這一週還沒練以前練過寫累計() throws {
         let made = try snapshot(lifts: [squat(on: "2026-03-02"), squat(on: "2026-02-01")])
         XCTAssertEqual(made.trainDays, 2)
-        XCTAssertEqual(try made.dayCount(today: today), count("累計", 2))
+        XCTAssertEqual(try made.dayCount(today: today), count("一共", 2))
     }
 
     func test跨到下一週沒打開app自己從本週換成累計() throws {
         let lifts = [squat(on: "2026-03-02"), squat(on: "2026-03-09"), squat(on: "2026-03-11")]
         let made = try snapshot(lifts: lifts)
         XCTAssertEqual(try made.dayCount(today: "2026-03-15"), count("本週", 2))
-        XCTAssertEqual(try made.dayCount(today: "2026-03-16"), count("累計", 3))
+        XCTAssertEqual(try made.dayCount(today: "2026-03-16"), count("一共", 3))
     }
 
     func test從沒修煉過照舊寫本週0天() throws {
@@ -229,7 +229,7 @@ final class WidgetSnapshotTests: XCTestCase {
     }
 
     func test沒有快照時用的那一份是尚未入道0天() throws {
-        XCTAssertEqual(WidgetSnapshot.empty.realmText, "尚未入道")
+        XCTAssertEqual(WidgetSnapshot.empty.realmText, "還沒入道")
         XCTAssertEqual(try WidgetSnapshot.empty.weekCount(today: today), 0)
     }
 

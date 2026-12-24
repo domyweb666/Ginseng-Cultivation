@@ -66,7 +66,7 @@ struct FoundationLamp: View {
         case .stable:
             return "根基穩固"
         case .wavering:
-            return "根基浮動，離門檻不到 2 個百分點"
+            return "根基浮動，離標準不到 2%"
         case .unstable:
             return "根基不穩，這次不算進體魄"
         }

@@ -68,11 +68,11 @@ struct BreakthroughList: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// 「11 月 3 日・距上次 62 天」；第一筆是有紀錄的第一天（修煉或量測都算），寫「開始修煉」。
+    /// 「11 月 3 日・離上次 62 天」；第一筆是有紀錄的第一天（修煉或量測都算），寫「開始修煉」。
     /// 天數照畫布直接寫幾天。
     private func detail(_ record: Breakthrough) -> String {
         let day = DayStamp.monthDay(record.date, today: today)
         guard !record.isFirst else { return "\(day)・開始修煉" }
-        return "\(day)・距上次 \(record.daysSincePrevious) 天"
+        return "\(day)・離上次 \(record.daysSincePrevious) 天"
     }
 }

@@ -197,7 +197,7 @@ enum SupportChatError: Error, Equatable {
         case .unexpected, .badResponse: "出了點問題，等一下再試一次。"
         case .badAttachmentPath: "圖片讀不出來。"
         case .cancelled: ""
-        case .keychain: "讀不到這支手機存的對話代碼，重開 app 再試一次。"
+        case .keychain: "讀不到這支手機存的對話號碼，重開 app 再試一次。"
         }
     }
 

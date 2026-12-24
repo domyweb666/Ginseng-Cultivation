@@ -101,7 +101,7 @@ final class GardenUITests: RencanUITestCase {
         XCTAssertNil(visibleElement(in: idQuery("garden-fight")), "等著放進園子時不該有「打關主」")
         requireVisible(idQuery("garden-keep"), "「放進園子」").tap()
         requireVisible(idQuery("garden-pet-0"), "剛放進來的那隻")
-        expectTip("水缸大王怕推，練推一發抵兩發")
+        expectTip("水缸大王怕推，練推一發算兩發")
         shot("放進園子")
         openTab("境界")
         seeStele()

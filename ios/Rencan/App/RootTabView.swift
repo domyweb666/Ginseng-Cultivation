@@ -128,7 +128,7 @@ struct RootTabView: View {
             if try !settleToday(additions) {
                 let added = try store.importHealthMeasurements(additions)
                 if added > 0 {
-                    flow.showToast("從健康 app 帶入 \(added) 筆量測")
+                    flow.showToast("從健康 app 帶進來 \(added) 筆量的紀錄")
                 }
             }
             let isReadable = try await isHealthReadable(hasSamples: !samples.isEmpty)

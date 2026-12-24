@@ -59,13 +59,13 @@ enum UpdateNoticeBuild {
 /// 畫面上的字。
 enum UpdateNoticeText {
     static let promptTitle = "有新版本"
-    static let openStore = "前往 App Store"
+    static let openStore = "去 App Store 更新"
     static let later = "之後再說"
     static let close = "關閉"
     static let whatsNewTitle = "新功能"
     static let whatsNewDone = "知道了"
     /// 設定頁那一列
-    static let settingsTitle = "產品更新"
+    static let settingsTitle = "新版本提醒"
     static let debugTitle = "測試更新提示"
     static let debugFootnote = "這一區只有測試版看得到，App Store 下載的版本沒有。"
     static let simulateUpdate = "模擬有新版本"

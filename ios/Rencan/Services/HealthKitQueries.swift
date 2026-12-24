@@ -19,19 +19,19 @@ enum HealthError: LocalizedError, Equatable {
     var message: String {
         switch self {
         case .unavailable:
-            return "這台裝置沒有健康 app"
+            return "這支手機沒有健康 app"
         case .notAsked:
-            return "還沒問過健康 app 的授權"
+            return "還沒問過健康 app 允不允許"
         case .authorizationFailed:
-            return "健康 app 的授權沒問成功，請再試一次"
+            return "問健康 app 允不允許時出錯了，請再試一次"
         case .readFailed:
             return "健康 app 的資料讀不出來"
         case .writeNotAllowed:
             return "健康 app 還沒允許寫入體重、體脂率、去脂體重"
         case .notManual:
-            return "只有手打的量測會寫回健康 app"
+            return "只有自己打的紀錄會存到健康 app"
         case .writeFailed:
-            return "沒寫進健康 app，請再試一次"
+            return "沒存進健康 app，請再試一次"
         }
     }
 

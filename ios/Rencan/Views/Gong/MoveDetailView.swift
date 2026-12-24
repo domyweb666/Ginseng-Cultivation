@@ -86,7 +86,7 @@ struct MoveDetailView: View {
                     .font(RencanType.footnote)
                     .foregroundStyle(Color.rencan.textSecondary)
             } else if card.best != nil {
-                Text("再記一筆，就畫得出走勢。")
+                Text("再記一筆，就畫得出變化。")
                     .font(RencanType.footnote)
                     .foregroundStyle(Color.rencan.textSecondary)
             }

@@ -5,7 +5,7 @@ import RencanCore
 /// 這裡只把判定結果寫成畫面上的字，文案照網頁版 index.html 的 celebrate 呼叫與設計畫布 Celebrate。
 struct Celebration: Identifiable, Equatable {
     let id = UUID()
-    /// 最上面那行小字：踏入仙途、境界突破、大境界突破、宗門晉升、第一筆修煉、功法突破、回來修煉。
+    /// 最上面那行小字：踏入仙途、境界突破、大境界突破、宗門升級、第一筆修煉、功法突破、回來修煉。
     let heading: String
     /// 立繪的資源名；記修煉的慶祝只有宗門晉升與境界突破有圖。
     /// 宗門晉升放使用者現在境界那張（2026-12-10 換成人蔘精，沒有長老圖了）。
@@ -31,7 +31,7 @@ extension Celebration {
     /// 隔了 21 天回來又破紀錄的那一筆照樣放「出關」，多寫一句破了紀錄。
     static func make(for judgement: LiftJudgement, move: Move) -> Celebration? {
         let moveText = "\(move.artName)・\(move.name)"
-        let daysText = "累計修煉 \(judgement.trainDaysAfter) 天"
+        let daysText = "一共修煉 \(judgement.trainDaysAfter) 天"
         // 不是出關時是空字串，畫面不佔位置。
         let returnText = judgement.isReturn ? "出關後的第一筆" : ""
         switch judgement.outcome {
@@ -40,7 +40,7 @@ extension Celebration {
         case .sectPromotion:
             let extra = promotionText(judgement, move: move)
             return Celebration(
-                heading: "宗門晉升",
+                heading: "宗門升級",
                 portrait: RencanPortrait.name(realmIndex: judgement.standing.realmIndex),
                 title: judgement.sectAfter.title, stage: nil,
                 lines: [daysText, extra, returnText], particleCount: 150
@@ -86,7 +86,7 @@ extension Celebration {
             heading: isMajor ? "大境界突破" : "境界突破",
             portrait: RencanPortrait.name(realmIndex: standing.realmIndex),
             title: standing.realm.name, stage: Tables.stages[standing.stageIndex],
-            lines: ["距上一階 " + days, standing.realm.summary, levelUp, note],
+            lines: ["離上一階 " + days, standing.realm.summary, levelUp, note],
             particleCount: isMajor ? 240 : 140
         )
     }
@@ -100,9 +100,9 @@ extension Celebration {
             return "\(move.artName)開練，目前\(Tables.levelNames[level])"
         }
         if judgement.calc == nil {
-            return "已記下\(move.artName)，修煉 +1。量過體重才算得出等級"
+            return "記下了\(move.artName)，修煉 +1。量過體重才算得出等級"
         }
-        return "已記下\(move.artName)，修煉 +1"
+        return "記下了\(move.artName)，修煉 +1"
     }
 
     /// 量一次體組成之後要不要放煙火。根基不穩與結算回 nil，改用小提示。
@@ -122,13 +122,13 @@ extension Celebration {
             heading = isMajor ? "大境界突破" : "境界突破"
             particleCount = isMajor ? 240 : 140
             let days = Formulas.durTxt(days: judgement.daysSincePrevious ?? 0)
-            lines.append("距上一階 " + days)
+            lines.append("離上一階 " + days)
         case .unstable, .settled:
             return nil
         }
         lines.append(standing.realm.summary)
         if let title = judgement.promotedSectTitle {
-            lines.append("宗門身分晉升為\(title)")
+            lines.append("宗門身分升到\(title)")
         }
         return Celebration(
             heading: heading,
@@ -141,9 +141,9 @@ extension Celebration {
     /// 量一次體組成之後的小提示（根基不穩、結算）。
     static func toast(for judgement: MeasurementJudgement, sex: Sex) -> String {
         let label = judgement.standing.label
-        guard judgement.outcome == .unstable else { return "境界結算：" + label }
+        guard judgement.outcome == .unstable else { return "境界算出來了：" + label }
         let limit = Formulas.fmt(sex.bodyFatStableThresholdPercent, digits: 0)
-        return "境界結算：\(label)（體脂超過 \(limit)%，這次不算進體魄）"
+        return "境界算出來了：\(label)（體脂超過 \(limit)%，這次不算進體魄）"
     }
 
     /// 宗門晉升的第二行：同一筆也突破或破紀錄就講那個，沒有就是新身分的說明。
@@ -157,7 +157,7 @@ extension Celebration {
     /// 同一筆也讓功法升了一階時順便提的那一句；沒有就是空字串，畫面不佔位置。
     private static func levelUpText(_ judgement: LiftJudgement, move: Move) -> String {
         guard judgement.isLevelUp, let level = judgement.level else { return "" }
-        return "\(move.artName)也同時突破至\(Tables.levelNames[level])"
+        return "\(move.artName)也一起突破到\(Tables.levelNames[level])"
     }
 
     /// 引氣入體的最後一行。
@@ -173,7 +173,7 @@ extension Celebration {
         guard move.unit == .load, !move.usesBodyweight, let gainKg = judgement.gainKg else {
             return title
         }
-        return title + "，估計 1RM 比歷來最高多 \(Formulas.fmt(gainKg, digits: 1)) 公斤"
+        return title + "，大概最重比以前多 \(Formulas.fmt(gainKg, digits: 1)) 公斤"
     }
 
     /// 居家功法（2026-12-12）沒有公斤可講，講這一組做了幾下、撐了幾秒。
@@ -189,9 +189,9 @@ extension Celebration {
         }
         let ratio = Formulas.fmt(calc.ratio, digits: 2)
         if move.usesBodyweight {
-            return "相當於 \(ratio) 倍體重的拉力"
+            return "等於 \(ratio) 倍體重的拉力"
         }
         let oneRepMax = Formulas.fmt(calc.estimatedOneRepMaxKg, digits: 0)
-        return "估計 1RM \(oneRepMax) 公斤，\(ratio) 倍體重"
+        return "大概最重 \(oneRepMax) 公斤，\(ratio) 倍體重"
     }
 }

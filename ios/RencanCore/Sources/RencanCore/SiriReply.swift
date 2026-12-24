@@ -10,7 +10,7 @@ public enum SiriReply {
     /// 還沒填身高、還沒選性別：等級算不出來，也不替他猜，請他先打開 app。
     public static let profileMissing = "還沒填身高和性別，先打開人蔘修煉填一下。"
     /// 一筆紀錄都沒有（PRD S18 的原句）。量一次體組成或記一筆修煉都會有境界，這句只講一條路。
-    public static let notMeasured = "尚未入道，先量一次體組成。"
+    public static let notMeasured = "還沒入道，先量一次體組成。"
 
     // MARK: 記修煉
 
@@ -20,7 +20,7 @@ public enum SiriReply {
         _ judgement: LiftJudgement, move: Move, kg: Double, reps: Int, sets: Int
     ) -> String {
         let record = recordText(move: move, kg: kg, reps: reps, sets: sets)
-        let head = "已記下\(record)，\(outcomeText(judgement))。"
+        let head = "記下了\(record)，\(outcomeText(judgement))。"
         guard let calc = judgement.calc, let level = judgement.level else {
             return head + "量過體重才算得出等級。"
         }
@@ -32,7 +32,7 @@ public enum SiriReply {
         return head + "\(strength)，\(levelText)。"
     }
 
-    /// 沒記成時回的話。用 RencanError 那一句，絕不說已記下（PRD S24）。
+    /// 沒記成時回的話。用 RencanError 那一句，絕不說記下了（PRD S24）。
     public static func logFailure(_ error: Error) -> String {
         if let known = error as? RencanError, known == .profileMissing { return profileMissing }
         return "這筆沒記下：\(RencanError.message(for: error))。"
@@ -51,7 +51,7 @@ public enum SiriReply {
         if let gap = realm.gap {
             text += "離\(gap.nextLabel)還差 \(gap.pointsNeeded)。"
         } else {
-            text += "已是最高的一期。"
+            text += "已經是最高的一期。"
         }
         // 體脂超標不擋境界，只是最新這次量測不算進體魄，多講一句要降到多少。
         if let sex = digest.sex, let body = digest.body, case .unstable = body.gate {
@@ -83,7 +83,7 @@ public enum SiriReply {
         case .load:
             var load = " \(kgText(kg)) 公斤"
             if move.usesBodyweight {
-                load = kg == 0 ? "自重" : "自重加 \(kgText(kg)) 公斤"
+                load = kg == 0 ? "不加重" : "多加 \(kgText(kg)) 公斤"
             }
             return "\(move.artName)\(load) \(reps) 下\(setsText)"
         }
@@ -101,7 +101,7 @@ public enum SiriReply {
         case .majorBreakthrough, .breakthrough:
             return "境界突破到\(judgement.standing.label)"
         case .sectPromotion:
-            return "宗門晉升為\(judgement.sectAfter.title)"
+            return "宗門身分升到\(judgement.sectAfter.title)"
         case .firstLift:
             return "引氣入體"
         case .levelUp:
@@ -122,8 +122,8 @@ public enum SiriReply {
     private static func strengthText(_ calc: LiftCalc, move: Move) -> String? {
         guard move.unit == .load else { return nil }
         if move.usesBodyweight {
-            return "相當於 \(Formulas.fmt(calc.ratio, digits: 2)) 倍體重的拉力"
+            return "等於 \(Formulas.fmt(calc.ratio, digits: 2)) 倍體重的拉力"
         }
-        return "估計 1RM \(Formulas.fmt(calc.estimatedOneRepMaxKg, digits: 0)) 公斤"
+        return "大概最重能舉 \(Formulas.fmt(calc.estimatedOneRepMaxKg, digits: 0)) 公斤"
     }
 }

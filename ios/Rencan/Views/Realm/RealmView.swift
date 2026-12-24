@@ -206,7 +206,7 @@ struct RealmView: View {
                 )
                 .background(Color.rencan.tint)
                 .clipShape(RoundedRectangle(cornerRadius: RencanLayout.portraitCornerRadius))
-                .accessibilityLabel("人蔘精立繪")
+                .accessibilityLabel("人蔘精的圖")
             Text("還沒開始修煉")
                 .font(RencanType.title3)
                 .accessibilityAddTraits(.isHeader)

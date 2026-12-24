@@ -54,7 +54,7 @@ struct LiftPreviewPanel: View {
             return "這一次撐 \(reps) 秒"
         case .load:
             let oneRepMax = Formulas.fmt(result.estimatedOneRepMaxKg, digits: 0)
-            return "預估 1RM \(oneRepMax) 公斤・\(Formulas.fmt(result.ratio, digits: 2)) 倍體重"
+            return "大概最重 \(oneRepMax) 公斤・\(Formulas.fmt(result.ratio, digits: 2)) 倍體重"
         }
     }
 
@@ -69,7 +69,7 @@ struct LiftPreviewPanel: View {
             return "再撐 \(count) 秒升\(nextLevelName)"
         case .load:
             guard let kgToNext = result.kgToNextLevel else { return "已到化境" }
-            return "1RM 再加 \(kgToNext) 公斤升\(nextLevelName)"
+            return "最重再加 \(kgToNext) 公斤升\(nextLevelName)"
         }
     }
 }

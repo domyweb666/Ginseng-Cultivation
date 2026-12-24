@@ -34,7 +34,7 @@ final class LogUITests: RencanUITestCase {
         passCelebration(heading: "引氣入體", shotName: "引氣入體慶祝", sheetButton: submit)
         let isClosed = waitUntil(timeout: 5) { !submit.exists }
         XCTAssertTrue(isClosed, "按了「記下」，表單沒有收回去")
-        requireVisible(anyElements(containing: "築基期人蔘立繪"), "記了第一筆之後的境界碑")
+        requireVisible(anyElements(containing: "築基期人蔘精的圖"), "記了第一筆之後的境界碑")
         XCTAssertFalse(app.staticTexts["還沒開始修煉"].exists, "記了一筆，空狀態還在")
         shot("記下之後")
 
@@ -71,20 +71,20 @@ final class LogPreviewUITests: RencanUITestCase {
         tapVisibleButton("記一筆修煉")
         let submit = require(app.buttons["記下"], "記一筆表單的「記下」按鈕")
         // 表單先帶上次記的那一門（推山掌 62.5 公斤）
-        expectPreview("預估 1RM 73 公斤・1.04 倍體重")
+        expectPreview("大概最重 73 公斤・1.04 倍體重")
         expectLast("上次 今天・62.5 公斤 × 5 下 × 3 組")
         shot("表單帶上次的數字")
 
         // 分頁停在推山掌的推那頁，坐馬樁要先切到腿
         tapButton("腿")
         tapButton("坐馬樁・深蹲")
-        expectPreview("預估 1RM 117 公斤・1.66 倍體重")
+        expectPreview("大概最重 117 公斤・1.66 倍體重")
         expectLast("上次 今天・100 公斤 × 5 下 × 3 組")
         XCTAssertFalse(element(id: "lift-record").exists, "跟上次一樣重，不該寫「新紀錄」")
         shot("換成坐馬樁100公斤")
 
         tapButton("重量加 2.5 公斤")
-        expectPreview("預估 1RM 120 公斤・1.70 倍體重")
+        expectPreview("大概最重 120 公斤・1.70 倍體重")
         expectLast("上次 今天・100 公斤 × 5 下 × 3 組")
         require(element(id: "lift-record"), "破紀錄時重量卡右上角的「新紀錄」")
         shot("加到102點5公斤預覽跟著變")
@@ -127,7 +127,7 @@ final class AwayUITests: RencanUITestCase {
         XCTAssertFalse(element(id: "today-card").exists, "最近沒練、沒大招，不該有「今天」卡")
         shot("第一屏-天數都還在")
         openAnalysisDetail("analysis-card-days")
-        requireVisible(anyElements(containing: "累計修煉"), "修煉天數那一層的累計")
+        requireVisible(anyElements(containing: "一共修煉"), "修煉天數那一層的累計")
         XCTAssertNil(visibleElement(in: anyElements(containing: "本週")), "這週 0 天，還放著「本週」")
         shot("修煉天數-回來還沒記")
         openTab("境界")
@@ -141,7 +141,7 @@ final class AwayUITests: RencanUITestCase {
         )
         shot("表單-上次寫日期")
         submit.tap()
-        require(anyElements(containing: "累計修煉 10 天").firstMatch, "慶祝上的累計天數", timeout: 8)
+        require(anyElements(containing: "一共修煉 10 天").firstMatch, "慶祝上的累計天數", timeout: 8)
         passCelebration(heading: "出關", shotName: "出關慶祝", sheetButton: submit)
         let next = requireVisible(idQuery("realm-sect"), "記完之後境界碑上的宗門身分").label
         XCTAssertTrue(next.contains("升內門弟子"), "記完之後宗門那一行沒換回下一步：\(next)")

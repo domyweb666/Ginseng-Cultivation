@@ -5,10 +5,10 @@ import RencanCore
 // 論文標題照原文，審查員與使用者才對得上；連結寫死，不帶任何使用者的資料。
 
 enum HealthSourcesText {
-    static let title = "計算依據與出處"
+    static let title = "算法與資料來源"
     static let disclaimer =
-        "這個 app 的數字和境界只供記錄與遊戲，不能用來診斷或治療，也不能取代醫師的建議。"
-        + "要做健康相關的決定之前，或有慢性病、懷孕、身體不舒服，請先問醫師。"
+        "這個 app 的數字和境界只拿來記錄和玩遊戲，不能用來診斷或治療，也不能代替醫師的建議。"
+        + "要決定跟健康有關的事之前，或是有慢性病、懷孕、身體不舒服，請先問醫師。"
 }
 
 /// 一筆出處：標題、期刊與年份、連結。
@@ -39,28 +39,28 @@ extension HealthSourceTopic {
     private static let ffmi = HealthSourceTopic(
         title: "FFMI（去脂體重指數）",
         note: "FFMI = 去脂體重（公斤）÷ 身高（公尺）²，再加 \(heightSlope) ×（\(heightBase) − 身高）。"
-            + "去脂體重是體重扣掉脂肪，包含肌肉、骨頭和水分；沒填的話用體重 ×（1 − 體脂率）算。"
-            + "身高校正的 \(heightSlope) 來自男性運動員的研究，女性沿用同一個數字。",
+            + "去脂體重是體重扣掉脂肪，剩下肌肉、骨頭和水分。沒填的話用體重 ×（1 − 體脂率）算。"
+            + "照身高調整的那個 \(heightSlope) 是從男運動員的研究來的，女生也用同一個數字。",
         sources: [.kouri]
     )
 
     private static let realm = HealthSourceTopic(
         title: "境界與修為",
         note: "境界看修為，修為是修煉天數、功法等級、體魄三樣加起來。"
-            + "每一樣算多少、修為到多少是哪個境界，都是這個 app 自己訂的遊戲設定，沒有醫學意義。"
-            + "FFMI 只用在體魄那一樣：用 \(Tables.realmAverageWindowDays) 天內"
-            + "最近 \(Tables.realmAverageCount) 次量測的去脂體重平均來算，"
-            + "修為只算歷來最高的、升上去不會掉，這些也是 app 訂的規則。"
-            + "體魄看這個 FFMI 在同性別、有在練的人裡大約排在哪裡，男女各用一張參考表，"
-            + "越往前給的越多。參考表是 app 估的，沒有直接的研究資料，估的時候參考了三個研究："
-            + "沒用類固醇的男運動員 FFMI 最高約 25；"
-            + "正常體重成人的 FFMI 下緣是男 16.7、女 14.6；女大學運動員的上緣是 23.9。",
+            + "每一樣算多少、修為到多少是哪個境界，都是這個 app 自己訂的遊戲設定，在醫學上不代表什麼。"
+            + "FFMI 只用在體魄那一樣：拿 \(Tables.realmAverageWindowDays) 天內"
+            + "最近 \(Tables.realmAverageCount) 次量的去脂體重，平均起來算，"
+            + "修為只算從以前到現在最高的、升上去不會掉，這些也是 app 訂的規則。"
+            + "體魄看這個 FFMI 在跟你一樣是男生（或女生）、有在練的人裡大概排在哪裡，男女各用一張參考表，"
+            + "排越前面給的越多。參考表是 app 自己大概訂的，沒有研究直接給這張表，訂的時候參考了三個研究："
+            + "沒用類固醇的男運動員 FFMI 最高大約 25；"
+            + "體重正常的成人，FFMI 的範圍最低是男 16.7、女 14.6；女大學運動員的範圍最高是 23.9。",
         sources: [.kouri, .kyle, .harty]
     )
 
     private static let bodyFat = HealthSourceTopic(
         title: "體脂率與根基",
-        note: "體脂超過男 \(limit(.male))%、女 \(limit(.female))% 顯示根基不穩，那次量測不算進體魄。"
+        note: "體脂超過男 \(limit(.male))%、女 \(limit(.female))% 顯示根基不穩，那次量的不算進體魄。"
             + "這條線是 app 訂的遊戲規則。"
             + "參考的範圍有兩組：瑞士健康成人是男 13.4–21.7%、女 24.6–33.2%；"
             + "美國運動委員會（ACE）的一般人範圍是男 18–24%、女 25–31%。",
@@ -68,24 +68,24 @@ extension HealthSourceTopic {
     )
 
     private static let scale = HealthSourceTopic(
-        title: "體脂秤的誤差與量法",
-        note: "體脂秤用微弱電流推估，喝水、吃東西、運動和機型不同都會讓數字變動。"
-            + "所以建議每次都在早上、如廁後、空腹時量，看一段時間的走勢，不看單次。",
+        title: "體脂計準不準、怎麼量",
+        note: "體脂計是用很小的電流大概算出來的，喝水、吃東西、運動、換一台量，數字都會變。"
+            + "所以每次最好都在早上、上完廁所、還沒吃東西的時候量，看一段時間怎麼變，不要只看一次。",
         sources: [.tinsley, .kasper, .espen]
     )
 
     private static let oneRepMax = HealthSourceTopic(
-        title: "估計 1RM",
-        note: "1RM = 重量 ×（1 + 次數 ÷ \(repsDivisor)），叫 Epley 公式。這是估計值，"
-            + "不要直接拿來當下一次要挑戰的重量。研究建議用 10 下以內的組來估，次數越多誤差越大。",
+        title: "大概最重（1RM）",
+        note: "1RM = 重量 ×（1 + 次數 ÷ \(repsDivisor)），叫 Epley 公式。這是大概算出來的數字，"
+            + "不要直接拿來當下一次要挑戰的重量。研究建議用 10 下以內的組來算，次數越多越不準。",
         sources: [.backSquat, .reynolds]
     )
 
     private static let gong = HealthSourceTopic(
-        title: "功法等級門檻",
-        note: "入門到化境的門檻是 app 訂的遊戲設定。深蹲、硬舉、臥推、肩推、划船、引體向上"
-            + "是這個 app 一開始就有的數字，沒有對應的研究；另外六門參考 Strength Level 的"
-            + "使用者紀錄換算。女性的門檻另外訂，多數是男性的六到七成。"
+        title: "功法等級標準",
+        note: "入門到化境的標準是 app 訂的遊戲設定。深蹲、硬舉、臥推、肩推、划船、引體向上"
+            + "是這個 app 一開始就有的數字，不是從研究來的；另外六門是照 Strength Level 的"
+            + "使用者紀錄算出來的。女生的標準另外訂，大多是男生的六到七成。"
             + "居家七門（伏地挺身、仰臥起坐、徒手深蹲、弓箭步、臀橋、超人式、棒式）"
             + "照 Strength Level 男女分開的徒手次數與棒式秒數。",
         sources: [.strengthLevel]

@@ -195,7 +195,7 @@ final class WebImportTests: XCTestCase {
 
     func test壞的是量測時說第幾筆量測與原因() {
         let problem = WebExportError(record: .measurement(3), reason: .weightOutOfRange)
-        XCTAssertEqual(problem.message, "第 3 筆量測：體重超出範圍")
+        XCTAssertEqual(problem.message, "第 3 筆量的紀錄：體重超出範圍")
     }
 
     func test壞的是修煉時說第幾筆修煉與原因() {
@@ -210,13 +210,13 @@ final class WebImportTests: XCTestCase {
 
     func test整份檔案不是JSON時只說原因() {
         let problem = WebExportError(record: .file, reason: .notJSON)
-        XCTAssertEqual(problem.message, "檔案不是網頁版匯出的格式")
+        XCTAssertEqual(problem.message, "這不是網頁版存出來的檔案")
     }
 
     func test真的壞檔丟出來的錯誤換得成那句說明() {
         let bad = #"{"meas":[{"id":"m1","date":"2026-03-01","weight":500,"bf":15}],"lift":[]}"#
         XCTAssertThrowsError(try WebExport.decode(Data(bad.utf8))) { error in
-            XCTAssertEqual((error as? WebExportError)?.message, "第 1 筆量測：體重超出範圍")
+            XCTAssertEqual((error as? WebExportError)?.message, "第 1 筆量的紀錄：體重超出範圍")
         }
     }
 }

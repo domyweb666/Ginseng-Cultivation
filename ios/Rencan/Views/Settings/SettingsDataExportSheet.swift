@@ -8,7 +8,7 @@ struct SettingsDataExportFile: Identifiable, Equatable {
 
     var id: URL { url }
 
-    /// 「量測 3 筆、修煉 13 筆」
+    /// 「量的紀錄 3 筆、修煉 13 筆」
     var countsText: String {
         SettingsDataText.counts(measurements: measurementCount, lifts: liftCount)
     }
@@ -45,7 +45,7 @@ struct SettingsDataExportSheet: View {
     /// 這張表單是設定頁自己開的，所以另外寫，用系統的 dismiss 關。
     private var header: some View {
         ZStack {
-            Text("匯出紀錄")
+            Text("備份紀錄")
                 .font(RencanType.headline)
                 .accessibilityAddTraits(.isHeader)
             HStack {

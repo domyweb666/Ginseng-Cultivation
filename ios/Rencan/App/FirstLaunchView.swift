@@ -119,7 +119,7 @@ struct FirstLaunchView: View {
     private var bottomButtons: some View {
         VStack(spacing: 0) {
             if health.isAvailable {
-                Button("從健康 app 帶入身高與性別") {
+                Button("把身高與性別從健康 app 帶進來") {
                     Task { await fillFromHealth(isAskedByUser: true) }
                 }
                 .font(RencanType.headline)

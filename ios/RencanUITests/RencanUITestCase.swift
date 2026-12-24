@@ -178,12 +178,12 @@ extension RencanUITestCase {
     }
 
     /// 等境界碑出現（有任何一筆紀錄之後，境界頁最上面那張深色卡）。認的是立繪的旁白文字；
-    /// 一筆紀錄都沒有時那張立繪唸「人蔘精立繪」，沒有「期」字，不會認錯。
+    /// 一筆紀錄都沒有時那張立繪唸「人蔘精的圖」，沒有「期」字，不會認錯。
     @discardableResult
     func seeStele(
         timeout: TimeInterval = 15, file: StaticString = #filePath, line: UInt = #line
     ) -> XCUIElement {
-        let query = anyElements(containing: "期人蔘立繪")
+        let query = anyElements(containing: "期人蔘精的圖")
         return requireVisible(query, "境界碑", timeout: timeout, file: file, line: line)
     }
 
@@ -312,10 +312,10 @@ extension RencanUITestCase {
 // MARK: 出處頁
 
 extension RencanUITestCase {
-    /// 點現在畫面上的「計算依據與出處」，看出處頁有醫療提醒和連結，截圖，再關掉。
+    /// 點現在畫面上的「算法與資料來源」，看出處頁有醫療提醒和連結，截圖，再關掉。
     /// 不點連結，點了會跳到瀏覽器。
     func checkSourcesPage(shotName: String, scrolls: Int = 0) {
-        requireVisible(idQuery("health-sources"), "「計算依據與出處」那一列").tap()
+        requireVisible(idQuery("health-sources"), "「算法與資料來源」那一列").tap()
         let disclaimer = idQuery("health-sources-disclaimer")
         requireVisible(disclaimer, "出處頁的醫療提醒")
         requireVisible(anyElements(containing: "Kouri"), "出處頁的第一筆連結")

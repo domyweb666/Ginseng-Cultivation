@@ -103,7 +103,7 @@ final class AnalysisHeadlineRealmTests: XCTestCase {
         )
         let realm = try headline([], measurements: [measurement], today: "2026-03-11").realm
         XCTAssertEqual(realm.conclusion, "築基後期，往金丹初期走了 43%")
-        XCTAssertEqual(realm.detail, "走勢、突破紀錄、天梯")
+        XCTAssertEqual(realm.detail, "變化、突破紀錄、天梯")
     }
 
     func test只記修煉沒量過就不寫走勢() throws {
@@ -126,7 +126,7 @@ final class AnalysisHeadlineRealmTests: XCTestCase {
             stagePercent: 100
         )
         let realm = AnalysisHeadline.realm(top, hasTrend: true)
-        XCTAssertEqual(realm.conclusion, "飛升後期，已是最高一期")
+        XCTAssertEqual(realm.conclusion, "飛升後期，已經是最高一期")
     }
 }
 
@@ -143,7 +143,7 @@ final class AnalysisHeadlineDaysTests: XCTestCase {
         let earlier = [lift(.squat, 100, on: "2026-12-01"), lift(.squat, 100, on: "2026-12-14")]
         let sameDay = [lift(.squat, 100, on: "2026-12-15"), lift(.bench, 50, on: "2026-12-15")]
         let result = try headline(earlier + sameDay)
-        XCTAssertEqual(result.days.conclusion, "這週 2 天，累計 3 天")
+        XCTAssertEqual(result.days.conclusion, "這週 2 天，一共 3 天")
         XCTAssertEqual(result.days.detail, "最近練了什麼")
         XCTAssertEqual(result.weekMarks, [true, true, false, false, false, false, false])
     }
@@ -152,14 +152,14 @@ final class AnalysisHeadlineDaysTests: XCTestCase {
         // 12-13 是上週日，不算這一週
         let lifts = [lift(.squat, 100, on: "2026-12-01"), lift(.squat, 100, on: "2026-12-13")]
         let result = try headline(lifts)
-        XCTAssertEqual(result.days.conclusion, "累計 2 天")
+        XCTAssertEqual(result.days.conclusion, "一共 2 天")
         XCTAssertEqual(result.weekMarks, noMarks)
     }
 
     func test週日那天是最後一格() throws {
         let lifts = [lift(.squat, 100, on: "2026-12-14"), lift(.squat, 100, on: "2026-12-20")]
         let result = try headline(lifts, today: "2026-12-20")
-        XCTAssertEqual(result.days.conclusion, "這週 2 天，累計 2 天")
+        XCTAssertEqual(result.days.conclusion, "這週 2 天，一共 2 天")
         XCTAssertEqual(result.weekMarks, [true, false, false, false, false, false, true])
     }
 

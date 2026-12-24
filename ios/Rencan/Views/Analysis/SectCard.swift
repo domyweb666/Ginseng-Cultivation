@@ -42,7 +42,7 @@ struct SectCard: View {
     }
 
     private var progressLabel: String {
-        "宗門晉升進度 \(Formulas.fmt(sect.progressPercent, digits: 0))%"
+        "宗門升級進度 \(Formulas.fmt(sect.progressPercent, digits: 0))%"
     }
 
     private var rankRow: some View {

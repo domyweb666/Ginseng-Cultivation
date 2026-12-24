@@ -23,7 +23,7 @@ private enum ReminderNotice {
     /// 同一個識別碼再排一次會蓋掉舊的，所以改日子不用先取消。
     static let identifier = "monthly-measure"
     static let title = "該量一次了"
-    static let body = "站上體脂秤量一下，回來看境界有沒有動。"
+    static let body = "站上體脂計量一下，回來看境界有沒有動。"
 }
 
 /// 每月量測提醒（片 I1）：問通知權限、查授權狀態、排每月一次的本機通知、取消；

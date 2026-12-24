@@ -86,11 +86,11 @@ enum SupportChatMetric {
 
 /// 這包畫面上的字
 enum SupportChatText {
-    static let title = "支援對話"
+    static let title = "寫給多米"
     static let emptyTitle = "有話直接跟多米說"
     static let emptyBody = "哪裡壞了、哪裡看不懂、想要什麼功能，寫在這裡就好。"
         + "多米會親自看，回覆也會出現在這一頁。"
-    static let emptyNote = "送出時會附上 app 版本、iOS 版本和機型，方便找問題。"
+    static let emptyNote = "送出時會附上 app 版本、iOS 版本和手機型號，方便找問題。"
         + "不用留名字，也不用留信箱。"
     static let placeholder = "寫下你的想法"
     static let replier = "多米"

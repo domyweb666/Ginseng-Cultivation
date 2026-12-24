@@ -119,7 +119,7 @@ struct SteleView: View {
                 }
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(standing.realm.name)期人蔘立繪")
+            .accessibilityLabel("\(standing.realm.name)期人蔘精的圖")
             .accessibilityAddTraits(.isImage)
             .onChange(of: scenePhase) { _, _ in
                 isLowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
@@ -236,7 +236,7 @@ struct SteleView: View {
                 }
             } else {
                 // 沒有下一期就是最高的那一期，名字照規則引擎給的寫。
-                Text("已達" + standing.label)
+                Text("到了" + standing.label)
                     .font(RencanType.headline)
                     .foregroundStyle(Color.rencan.realmName)
             }
