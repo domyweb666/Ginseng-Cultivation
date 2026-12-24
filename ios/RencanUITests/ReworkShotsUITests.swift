@@ -12,7 +12,9 @@ import XCTest
 //   空土用 -rencanSeed away：修煉都在 40 天前，土裡沒東西、沒有大招、沒拔過。
 
 final class ReworkShotsUITests: RencanUITestCase {
-    /// 同一頁看幾種樣子。深色只有境界頁截，它不是啟動參數，是把模擬器切成深色。
+    /// 同一頁看幾種樣子。深色只有境界頁截：用 app 自己的外觀設定（設定頁「外觀」選深色存的那個值，
+    /// VeggieKit 的 Appearance.storageKey），從啟動參數帶進去，不寫進模擬器。
+    /// 2026-12-24 試過 XCUIDevice.shared.appearance = .dark，檢查線上截出來還是淺色。
     private enum Variant {
         case regular
         case small
@@ -35,8 +37,10 @@ final class ReworkShotsUITests: RencanUITestCase {
 
         var arguments: [String] {
             switch self {
-            case .regular, .dark:
+            case .regular:
                 return []
+            case .dark:
+                return ["-appearance", "dark"]
             case .small:
                 return ["-rencanTowerSmall"]
             case .xxxl:
@@ -60,17 +64,10 @@ final class ReworkShotsUITests: RencanUITestCase {
         shootPages(.xxxl)
     }
 
-    /// 模擬器不管哪一支測試切過深色，測完都切回淺色，後面的截圖才不會跟著變深色。
-    override func tearDown() {
-        XCUIDevice.shared.appearance = .light
-        super.tearDown()
-    }
-
     /// 深色模式的境界頁。立繪與下面那一塊深淺色長一樣，要看的是浮在立繪上的分享鍵、
     /// 狀態列的字、下面幾張卡與分頁列。
     func test境界頁深色() {
-        XCUIDevice.shared.appearance = .dark
-        launch(["-rencanSeed", "demo"])
+        launch(["-rencanSeed", "demo"] + Variant.dark.arguments)
         seeStele(timeout: 60)
         shootRealm(.dark)
     }
