@@ -1,15 +1,11 @@
 import RencanCore
 import SwiftUI
 
-/// 版面數值照設計畫布「七個境界的深色卡」（390 寬；畫布是舊七境時畫的，版面沒變）。
+/// 境界碑自己的版面數值。排法照設計畫布「C 出血到邊，字在圖下」
+/// （.uiux/境界頁調整/立繪滿版-2026-12-24）；印章與進度條的大小是原本的，沒有跟著畫布改。
 private enum Metrics {
-    /// 立繪四周露出底色的寬度、立繪的圓角（卡片圓角 24 減掉這一圈 7）、立繪與字之間
-    static let framePadding: CGFloat = 7
-    static let portraitCornerRadius: CGFloat = 17
-    static let captionSpacing: CGFloat = 6
-    /// 立繪下面的字與進度那一塊：左右的內距、上下的內距（也是字與印章之間）
-    static let captionLeading: CGFloat = 14
-    static let captionPadding: CGFloat = 10
+    /// 立繪下面那一塊字只有下面兩個角是圓的
+    static let captionCornerRadius: CGFloat = 28
     /// 境界名與小字之間、境界名與期別之間、三角符號與小字之間
     static let nameSpacing: CGFloat = 2
     static let stageSpacing: CGFloat = 6
@@ -21,26 +17,17 @@ private enum Metrics {
     /// 2026-11-19 多米改的：原本一境一個代表字（氣、基、丹……），他要每張卡統一。
     /// 更早刻壹到柒（第幾境），他看真機覺得看不懂。
     static let sealGlyph = "境"
-    /// 立繪只露一條橫幅（2026-12-23 多米定案的畫布）：寬撐滿卡內，高是寬除以這個數。
-    /// 整張立繪 420 高，會把「今天」卡擠出第一屏。
-    static let bannerRatio: CGFloat = 2.4
-    /// 立繪原圖的高是寬的幾倍（4:5）
-    static let portraitRatio = fullSize.height / fullSize.width
-    private static let fullSize = RencanLayout.largePortraitSize
-    /// 橫幅的正中間對著立繪由上往下幾成的地方，一境一個，要看得到人蔘精的臉。
-    /// 築基的人蔘精畫在下半張（上面是鍋），所以對得比較低；金丹照畫布露出鍋蓋的牙齒與臉；
-    /// 元嬰以後臉都在上面三分之一，連頭上的紅果一起露出來。影片與靜態圖同一個裁法。
-    static let bannerFocus: [CGFloat] = [0.56, 0.37, 0.33, 0.33, 0.33, 0.33]
     /// 三期進度條：還沒走到的那段是境界名的顏色調淡；根基不穩時走過的那段也調淡
     static let trackOpacity: Double = 0.25
     static let mutedOpacity: Double = 0.55
     static let fullPercent: Double = 100
 }
 
-/// 境界碑：一張深色卡（2026-12-23 多米定案介面重排，原本下面還有一張白卡）。
-/// 立繪當主角；下面是境界與期別、紅印章，一行宗門身分（原本在頁面頂列）、一行根基，
+/// 境界碑：一塊深色的底（2026-12-23 多米定案介面重排，原本下面還有一張白卡）。
+/// 立繪當主角，整張 4:5 不裁，寬貼齊螢幕左右邊、上緣伸到狀態列底下（2026-12-24 多米選的排法 C，
+/// 原本只露一條橫幅）；緊接在下面是境界與期別、紅印章，一行宗門身分（原本在頁面頂列）、一行根基，
 /// 再下面是這一期的進度：離下一期、走了幾成、三期進度條。
-/// 深色卡的底色跟著境界換，深淺色模式長一樣，所以卡上的字與進度條都用境界碑自己的顏色。
+/// 底色跟著境界換，深淺色模式長一樣，所以上面的字與進度條都用境界碑自己的顏色。
 /// 境界看修為（2026-12-09，.vibe/修為制規則.md）：記過一筆修煉就有境界，還沒量過體組成時沒有根基那一句。
 /// 體脂超過門檻時標「根基不穩」，最下面多一行說明；境界與進度照常，只是那次量測不算進體魄。
 struct SteleView: View {
@@ -67,27 +54,30 @@ struct SteleView: View {
     private var sex: Sex? { digest.sex }
 
     private var hero: some View {
-        VStack(spacing: Metrics.captionSpacing) {
+        VStack(spacing: 0) {
             portrait
             VStack(alignment: .leading, spacing: RencanLayout.groupSpacing) {
                 caption
                 progress
             }
-            .padding(.horizontal, Metrics.captionLeading)
-            .padding(.vertical, Metrics.captionPadding)
+            .padding(.top, RencanLayout.groupSpacing)
+            .padding(.horizontal, RencanLayout.screenMargin)
+            .padding(.bottom, RencanLayout.cardPadding)
         }
-        .padding(Metrics.framePadding)
         .frame(maxWidth: .infinity)
-        // 陰影只掛在底色那塊圓角上。原本包住整張卡，立繪每換一格陰影就跟著重算（2026-11-26 性能審查）。
+        // 陰影只掛在底色那一塊上。原本包住整張卡，立繪每換一格陰影就跟著重算（2026-11-26 性能審查）。
         // 立繪與字都在底色裡面，看起來一樣。不要加 .drawingGroup()：影片是 UIKit 的圖層，畫不進暫存畫布。
         .background {
-            RoundedRectangle(cornerRadius: RencanLayout.heroCornerRadius)
-                .fill(Color.rencan.realmBase(standing.realmIndex))
-                .shadow(
-                    color: Color.rencan.shadow.opacity(RencanLayout.shadowOpacity),
-                    radius: RencanLayout.shadowRadius,
-                    y: RencanLayout.shadowY
-                )
+            UnevenRoundedRectangle(
+                bottomLeadingRadius: Metrics.captionCornerRadius,
+                bottomTrailingRadius: Metrics.captionCornerRadius
+            )
+            .fill(Color.rencan.realmBase(standing.realmIndex))
+            .shadow(
+                color: Color.rencan.shadow.opacity(RencanLayout.shadowOpacity),
+                radius: RencanLayout.shadowRadius,
+                y: RencanLayout.shadowY
+            )
         }
         // 先標成容器：不標的話「stele」會蓋掉裡面宗門那一行自己的 identifier（realm-sect）。
         .accessibilityElement(children: .contain)
@@ -106,22 +96,20 @@ struct SteleView: View {
     }
 
     /// 立繪只是一張圖，點了沒有反應（2026-12-09 付費造型拿掉，原本點了開選造型頁）。
-    /// 只露一條橫幅（2026-12-23）：寬跟著卡片，四周露出的底色一樣寬（2026-11-17 多米要的）；
-    /// 立繪照橫幅的寬等比放大，上下多出來的裁掉。
+    /// 整張不裁（2026-12-24 排法 C）：寬跟著境界碑撐到螢幕左右邊，高照原圖的 4:5 跟著算，沒有圓角。
+    /// 靜態圖一直墊在底下，要動時影片疊在上面：影片第一格就是這張圖，第一格解出來之前看到的也是它，
+    /// 動靜切換畫面不跳；影片找不到或播不出來，看到的就是靜態圖。影片跟靜態圖一樣大，也是整張。
     /// 影片與靜態圖合成一個旁白元素，唸「某某期人蔘立繪」，UI 測試也認這句。
     private var portrait: some View {
-        Color.clear
-            .aspectRatio(Metrics.bannerRatio, contentMode: .fit)
+        Image(RencanPortrait.name(realmIndex: standing.realmIndex))
+            .resizable()
+            .scaledToFit()
             .overlay {
-                GeometryReader { proxy in
-                    fullPortrait(width: proxy.size.width)
-                        .offset(y: -hiddenAbove(bannerSize: proxy.size))
+                if isAnimating, let videoURL {
+                    PortraitVideoView(url: videoURL, isPlaying: isOnScreen)
+                        .allowsHitTesting(false)
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: Metrics.portraitCornerRadius))
-            // 裁掉的只是畫面，立繪被裁掉的上半段還是會接到點擊，會蓋住上面那顆分享鍵
-            // （2026-12-24 檢查線：點了分享鍵沒反應）。立繪本來就點不了，整塊不接點擊。
-            .allowsHitTesting(false)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(standing.realm.name)期人蔘立繪")
             .accessibilityAddTraits(.isImage)
@@ -130,38 +118,12 @@ struct SteleView: View {
             }
     }
 
-    /// 立繪上面有多高被橫幅裁掉。橫幅的正中間對著 bannerFocus 那個位置，
-    /// 夾在不露出空白的範圍裡；離譜的境界序號用最後一境的位置。
-    private func hiddenAbove(bannerSize: CGSize) -> CGFloat {
-        let focuses = Metrics.bannerFocus
-        let focus = focuses[max(0, min(focuses.count - 1, standing.realmIndex))]
-        let fullHeight = bannerSize.width * Metrics.portraitRatio
-        let wanted = fullHeight * focus - bannerSize.height / 2
-        return max(0, min(fullHeight - bannerSize.height, wanted))
-    }
-
-    /// 整張立繪，照給的寬排成 4:5。靜態圖一直墊在底下，要動時影片疊在上面：
-    /// 影片第一格就是這張圖，第一格解出來之前看到的也是它，動靜切換畫面不跳；
-    /// 影片找不到或播不出來，看到的就是靜態圖。兩個疊在一起再裁，裁到的是同一段。
-    private func fullPortrait(width: CGFloat) -> some View {
-        Image(RencanPortrait.name(realmIndex: standing.realmIndex))
-            .resizable()
-            .scaledToFill()
-            .frame(width: width, height: width * Metrics.portraitRatio)
-            .overlay {
-                if isAnimating, let videoURL {
-                    PortraitVideoView(url: videoURL, isPlaying: isOnScreen)
-                        .allowsHitTesting(false)
-                }
-            }
-    }
-
     private var videoURL: URL? {
         RencanPortrait.videoURL(realmIndex: standing.realmIndex)
     }
 
     private var caption: some View {
-        HStack(alignment: .center, spacing: Metrics.captionPadding) {
+        HStack(alignment: .center, spacing: RencanLayout.groupSpacing) {
             VStack(alignment: .leading, spacing: Metrics.nameSpacing) {
                 HStack(alignment: .firstTextBaseline, spacing: Metrics.stageSpacing) {
                     Text(standing.realm.name)
@@ -242,7 +204,7 @@ struct SteleView: View {
         }
     }
 
-    /// 這一期的進度，接在同一張深色卡的下半部（2026-12-23，原本是另一張白卡）。
+    /// 這一期的進度，接在同一塊深色底的下半部（2026-12-23，原本是另一張白卡）。
     private var progress: some View {
         VStack(alignment: .leading, spacing: RencanLayout.itemSpacing) {
             if let gap = realm.gap {
@@ -310,7 +272,7 @@ struct SteleView: View {
         .accessibilityLabel(progressLabel)
     }
 
-    /// 一格進度條。深色卡深淺色模式長一樣，共用的 ProgressBar 底色會跟著模式換，所以這裡自己畫。
+    /// 一格進度條。境界碑深淺色模式長一樣，共用的 ProgressBar 底色會跟著模式換，所以這裡自己畫。
     private func stageBar(percent: Double) -> some View {
         let fraction = max(0, min(Metrics.fullPercent, percent)) / Metrics.fullPercent
         return GeometryReader { proxy in

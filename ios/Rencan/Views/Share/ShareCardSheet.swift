@@ -281,7 +281,8 @@ struct ShareCardSheet: View {
     }
 }
 
-/// 頁首右上角的分享圖示（2026-11-19 多米選「一」：境界頁、分析頁同一個位置）。點了打開修煉卡頁。
+/// 分享圖示（2026-11-19 多米選「一」），點了打開修煉卡頁。分析頁放在頁首右上角；
+/// 境界頁 2026-12-24 起浮在立繪右上角，圓底與位置是 RealmView 加的。
 struct ShareCardButton: View {
     @Environment(AppFlow.self) private var flow
 

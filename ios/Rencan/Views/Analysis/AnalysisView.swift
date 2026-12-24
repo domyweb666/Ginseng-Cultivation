@@ -52,7 +52,7 @@ struct AnalysisView: View {
         }
     }
 
-    /// 換頁改由底部分頁列負責，頁首是標題，右上角分享修煉卡（跟境界頁同一個位置；還沒有境界時不放）。
+    /// 換頁改由底部分頁列負責，頁首是標題，右上角分享修煉卡（還沒有境界時不放）。
     private var header: some View {
         HStack {
             Text("分析")

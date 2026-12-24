@@ -88,7 +88,7 @@ final class PerfUITests: RencanUITestCase {
     /// 修煉卡頁打八個英文字的道號。每打一個字都會重畫卡片。
     private func measureDaoNameTyping() {
         let open = app.buttons.matching(identifier: "share-card-open")
-        requireVisible(open, "頁首的分享圖示", timeout: 60).tap()
+        requireVisible(open, "立繪右上角的分享鍵", timeout: 60).tap()
         let field = requireVisible(
             app.textFields.matching(identifier: "share-card-dao-name"), "道號那一欄", timeout: 60
         )

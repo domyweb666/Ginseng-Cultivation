@@ -4,9 +4,14 @@ import SwiftUI
 
 private enum Metrics {
     /// 空狀態那張卡離頂端多少（2026-11-18 多米看真機說太貼頂，沒有安全距離）。
-    /// 有境界時最上面是分享那一列，44 高、圖示在中間，本身就離狀態列有一段，不再另外加這 16
-    /// （2026-12-23：幫第一屏擠出高度，讓「今天」卡露出來）。
+    /// 有境界時最上面是貼到螢幕頂的立繪，不加這 16。
     static let emptyTopInset: CGFloat = 16
+    /// 浮在立繪右上角的分享鍵（2026-12-24 多米選的排法 C）：離狀態列下緣多遠、底的不透明度、陰影
+    static let shareTopGap: CGFloat = 8
+    static let shareFillOpacity: Double = 0.92
+    static let shareShadowRadius: CGFloat = 4
+    static let shareShadowY: CGFloat = 2
+    static let shareShadowOpacity: Double = 0.18
 }
 
 /// 什麼時候重看一次土裡有哪幾塊：存完一筆、回到前景、換回這一頁、換日、拔了一隻、清掉重來。
@@ -20,8 +25,11 @@ private struct BedCheckTrigger: Equatable {
 }
 
 /// 境界頁（分頁列最左那格；2026-12-23 多米定案介面重排，畫布在 .uiux/介面重排-2026-12-23）。
-/// 由上到下：右上角的分享修煉卡、境界碑（宗門身分與這一期的進度都收在裡面）、體組成那一列、
-/// 「今天」卡、週報入口卡。原本頂列的宗門那一行、本週與累計兩格天數、頁面最下面的今天的修煉清單都拿掉：
+/// 由上到下：境界碑（立繪貼齊螢幕左右邊、上緣伸到狀態列底下，分享修煉卡浮在立繪右上角；
+/// 宗門身分與這一期的進度收在立繪下面那一塊）、體組成那一列、「今天」卡、週報入口卡
+/// （2026-12-24 多米選的排法 C，畫布在 .uiux/境界頁調整/立繪滿版-2026-12-24）。
+/// 境界碑跟著頁面一起捲；下面幾張卡照舊離螢幕左右各一個頁面邊距。
+/// 原本頂列的宗門那一行、本週與累計兩格天數、頁面最下面的今天的修煉清單都拿掉：
 /// 天數搬去分析頁，清單改從「今天」卡第三列彈出（TodayLiftsSheet）。
 /// 有任何一筆紀錄就有境界碑（2026-12-09 境界改看修為）；一筆都沒有時是空狀態那張卡，
 /// 沒有體組成列與週報卡。週報卡固定留在這一頁，不再看園子開關（開關 2026-12-23 拿掉）。
@@ -43,11 +51,17 @@ struct RealmView: View {
     let latestSource: RecordSource?
     /// 健康 app 這條線現在怎麼樣（RootTabView 回到前景時去讀一次）。
     let healthStatus: HealthLinkStatus
+    /// 狀態列多高（PagesView 量的）。立繪伸到狀態列底下，浮在上面的分享鍵要排在狀態列下面。
+    let statusBarHeight: CGFloat
 
-    init(digest: Digest, latestSource: RecordSource?, healthStatus: HealthLinkStatus) {
+    init(
+        digest: Digest, latestSource: RecordSource?, healthStatus: HealthLinkStatus,
+        statusBarHeight: CGFloat
+    ) {
         self.digest = digest
         self.latestSource = latestSource
         self.healthStatus = healthStatus
+        self.statusBarHeight = statusBarHeight
         // 過了午夜 digest.today 會換，RootTabView 重畫時這裡跟著換成新的一天。
         let today = digest.today
         let isToday = #Predicate<LiftRecord> { $0.day == today }
@@ -58,21 +72,13 @@ struct RealmView: View {
         ScrollView {
             VStack(spacing: RencanLayout.groupSpacing) {
                 if let realm = digest.realm {
-                    shareRow
                     SteleView(realm: realm, digest: digest)
-                    SourceRow(
-                        measurement: digest.body?.measurement, source: latestSource,
-                        today: digest.today, status: healthStatus
-                    )
-                } else {
-                    emptyStele
+                        .overlay(alignment: .topTrailing) {
+                            shareButton
+                        }
                 }
-                todaySection
-                if digest.realm != nil {
-                    WeeklyEntryCard(digest: digest)
-                }
+                cards
             }
-            .padding(.horizontal, RencanLayout.screenMargin)
             .padding(.top, digest.realm == nil ? Metrics.emptyTopInset : 0)
             .padding(.bottom, RencanLayout.sectionSpacing)
         }
@@ -81,14 +87,39 @@ struct RealmView: View {
         }
     }
 
-    /// 右上角的分享修煉卡（2026-11-19 多米選「一」）。2026-12-23 頂列的宗門那一行收進境界碑，
-    /// 多米說這顆留在原位；所以這一列只剩它，靠右。還沒有境界碑時不放，這一列也不佔高度。
-    private var shareRow: some View {
-        HStack {
-            Spacer(minLength: 0)
-            ShareCardButton()
+    /// 境界碑下面的幾張卡，離螢幕左右各一個頁面邊距。一筆紀錄都沒有時只有空狀態那張。
+    private var cards: some View {
+        VStack(spacing: RencanLayout.groupSpacing) {
+            if digest.realm != nil {
+                SourceRow(
+                    measurement: digest.body?.measurement, source: latestSource,
+                    today: digest.today, status: healthStatus
+                )
+            } else {
+                emptyStele
+            }
+            todaySection
+            if digest.realm != nil {
+                WeeklyEntryCard(digest: digest)
+            }
         }
-        .frame(minHeight: RencanLayout.tapTarget)
+        .padding(.horizontal, RencanLayout.screenMargin)
+    }
+
+    /// 分享修煉卡（2026-11-19 多米選「一」，2026-12-23 多米說留著）。2026-12-24 排法 C：
+    /// 浮在立繪右上角的圓鈕，排在狀態列下面一點，跟著立繪一起捲；原本頁面最上面那一列拿掉。
+    /// 圓鈕固定 44，圖示不跟著最大字級放大，不然會撐出圓外。
+    private var shareButton: some View {
+        ShareCardButton()
+            .dynamicTypeSize(...DynamicTypeSize.xLarge)
+            .background(Color.rencan.surface.opacity(Metrics.shareFillOpacity), in: Circle())
+            .shadow(
+                color: Color.rencan.shadow.opacity(Metrics.shareShadowOpacity),
+                radius: Metrics.shareShadowRadius,
+                y: Metrics.shareShadowY
+            )
+            .padding(.top, statusBarHeight + Metrics.shareTopGap)
+            .padding(.trailing, RencanLayout.screenMargin)
     }
 
     /// 「今天」卡。三列都沒有就整張不放，連小標也沒有。它跟上面是不同的兩段，

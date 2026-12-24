@@ -20,11 +20,11 @@ extension RencanUITestCase {
 final class DemoRealmUITests: RencanUITestCase {
     func test示範資料境界頁與分析境界那一層() {
         launch(["-rencanSeed", "demo"])
-        seeStele(timeout: 30)
+        checkPortraitFillsTop(seeStele(timeout: 30))
         requireVisible(anyElements(containing: "根基穩固・體脂 14.2%"), "境界碑上修為與根基那一行")
         let sect = requireVisible(idQuery("realm-sect"), "境界碑上的宗門身分")
         XCTAssertTrue(sect.label.contains("外門弟子"), "宗門那一行唸的是：\(sect.label)")
-        requireVisible(idQuery("share-card-open"), "境界頁右上角的分享鍵")
+        requireVisible(idQuery("share-card-open"), "浮在立繪右上角的分享鍵")
         shot("境界頁")
         scrollAboveTabBar(idQuery("today-lifts"), "「今天」卡最下面那一列")
         require(element(id: "today-card"), "「今天」卡")
@@ -76,12 +76,22 @@ final class DemoRealmUITests: RencanUITestCase {
         requireVisible(idQuery("today-ripe"), "從園子回來的境界頁")
     }
 
+    /// 立繪貼齊螢幕左右邊、上緣在螢幕頂，整張 4:5 沒有裁（2026-12-24 多米選的排法 C）。
+    private func checkPortraitFillsTop(_ portrait: XCUIElement) {
+        let frame = portrait.frame
+        let screen = app.frame
+        XCTAssertEqual(frame.minX, screen.minX, accuracy: 1, "立繪左邊沒有貼齊螢幕")
+        XCTAssertEqual(frame.maxX, screen.maxX, accuracy: 1, "立繪右邊沒有貼齊螢幕")
+        XCTAssertEqual(frame.minY, screen.minY, accuracy: 1, "立繪上緣沒有伸到螢幕頂")
+        XCTAssertEqual(frame.height, frame.width * 5 / 4, accuracy: 1, "立繪不是整張 4:5")
+    }
+
     /// 修煉卡頁。2026-11-21 多米看存下來的圖，外框上下比左右窄；這裡留一張圖，在檢查線的截圖裡看四邊是不是一樣寬。
     func test修煉卡頁() {
         launch(["-rencanSeed", "demo"])
         seeStele(timeout: 30)
         let open = app.buttons.matching(identifier: "share-card-open")
-        requireVisible(open, "頁首的分享圖示").tap()
+        requireVisible(open, "立繪右上角的分享鍵").tap()
         requireVisible(app.buttons.matching(identifier: "share-card-save"), "修煉卡頁的「存到相簿」")
         shot("修煉卡頁")
         // 打一個道號，看卡上只有名字、沒有「道號」那行小字（2026-11-21 多米選的）

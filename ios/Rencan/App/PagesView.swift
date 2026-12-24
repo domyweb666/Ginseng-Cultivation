@@ -35,8 +35,11 @@ struct PagesView: View {
         @Bindable var flow = flow
         // 分頁列要沉進底部 Home 條的區域一點才像原生的位置，沉多少得看這支手機底部留多少，
         // 所以在這裡量一次，分頁列的位置跟每頁要讓出的高度都從同一個數字算。
+        // 狀態列多高也在這裡量：三頁伸到狀態列底下之後，頁裡面量到的不一定是它。
         GeometryReader { proxy in
-            pages(safeAreaBottom: proxy.safeAreaInsets.bottom)
+            pages(
+                safeAreaTop: proxy.safeAreaInsets.top, safeAreaBottom: proxy.safeAreaInsets.bottom
+            )
         }
         // UI 測試看小螢幕：四頁連分頁列一起框小，框裡量到的安全區是 0，等於沒有 Home 條的手機
         .modifier(TowerTestFrame())
@@ -137,21 +140,28 @@ struct PagesView: View {
     }
 
     /// 三頁翻頁、疊在上面的園子、再上面浮著的分頁列。分頁列中間的加號開記一筆修煉，哪一頁都按得到。
-    private func pages(safeAreaBottom: CGFloat) -> some View {
+    /// 三頁那一層伸到狀態列底下（2026-12-24 境界頁的立繪要貼到螢幕頂），每一頁再各自讓出狀態列；
+    /// 只有境界頁有立繪時不讓。園子與分頁列掛在外面，照舊排在狀態列下面。
+    private func pages(safeAreaTop: CGFloat, safeAreaBottom: CGFloat) -> some View {
         let clearance = RencanTabBar.clearance(safeAreaBottom: safeAreaBottom)
         let isGarden = flow.page == .garden
+        let realmTop = digest.realm == nil ? safeAreaTop : 0
         return TabView(selection: swipeSelection) {
-            RealmView(digest: digest, latestSource: latestSource, healthStatus: healthStatus)
-                .tabPage(.realm, current: flow.page, clearance: clearance)
-                .tag(RencanPage.realm)
+            RealmView(
+                digest: digest, latestSource: latestSource, healthStatus: healthStatus,
+                statusBarHeight: safeAreaTop
+            )
+            .tabPage(.realm, current: flow.page, clearance: clearance, topInset: realmTop)
+            .tag(RencanPage.realm)
             AnalysisView(digest: digest)
-                .tabPage(.analysis, current: flow.page, clearance: clearance)
+                .tabPage(.analysis, current: flow.page, clearance: clearance, topInset: safeAreaTop)
                 .tag(RencanPage.analysis)
             SettingsView(digest: digest)
-                .tabPage(.settings, current: flow.page, clearance: clearance)
+                .tabPage(.settings, current: flow.page, clearance: clearance, topInset: safeAreaTop)
                 .tag(RencanPage.settings)
         }
         .tabViewStyle(.page(indexDisplayMode: .never))
+        .ignoresSafeArea(edges: .top)
         // 園子蓋著時底下三頁點不到，旁白也不唸
         .allowsHitTesting(!isGarden)
         .accessibilityHidden(isGarden)
@@ -218,7 +228,12 @@ extension View {
     /// 翻頁裡的一頁：自己鋪暖米白底，底部讓出分頁列的高度（內容還是捲得到分頁列後面）。
     /// 小提示與復原列只掛在目前那一頁，同一時間只有一份（兩份會各自倒數）；
     /// 目前是園子時三頁都不掛，園子自己有一份（PagesView.garden）。
-    func tabPage(_ page: RencanPage, current: RencanPage, clearance: CGFloat) -> some View {
+    /// topInset 是這一頁從螢幕頂往下讓出多少：三頁那一層伸到狀態列底下，要從狀態列下面開始的頁
+    /// 給狀態列的高度，內容捲上去照舊在那裡被切掉（clipped）；要貼到螢幕頂的給 0。
+    /// 最後那個 ignoresSafeArea 把頁裡面自己量到的狀態列高度歸零，才不會讓兩次。
+    func tabPage(
+        _ page: RencanPage, current: RencanPage, clearance: CGFloat, topInset: CGFloat
+    ) -> some View {
         background(Color.rencan.canvas.ignoresSafeArea())
             .overlay(alignment: .bottom) {
                 if page == current {
@@ -229,5 +244,8 @@ extension View {
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 Color.clear.frame(height: clearance)
             }
+            .clipped()
+            .padding(.top, topInset)
+            .ignoresSafeArea(edges: .top)
     }
 }

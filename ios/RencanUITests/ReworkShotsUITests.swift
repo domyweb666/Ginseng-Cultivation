@@ -2,6 +2,7 @@ import XCTest
 
 // 給多米看的截圖（2026-12-23 介面重排）：境界、園子、分析、功法那一層、設定，每一頁三種：
 // 一般尺寸、小螢幕（-rencanTowerSmall，四頁連分頁列框成 375×667）、最大的輔助字級。
+// 境界頁另外有深色模式（2026-12-24 立繪改成貼齊螢幕邊、整張不裁，分享鍵浮在立繪上）與空狀態。
 // 這一組不驗行為（行為在各頁自己的測試），只把人帶到那一頁、等該在的東西出來就截。
 // 檔名不加類別名與流水號，直接是 rework-〈哪一頁〉〈-small／-xxxl〉.png（plainShot），找圖不用猜號碼。
 // 只跑這一組：檢查線手動執行時 only 填 RencanUITests/ReworkShotsUITests。
@@ -11,11 +12,12 @@ import XCTest
 //   空土用 -rencanSeed away：修煉都在 40 天前，土裡沒東西、沒有大招、沒拔過。
 
 final class ReworkShotsUITests: RencanUITestCase {
-    /// 同一頁看三種樣子。
+    /// 同一頁看幾種樣子。深色只有境界頁截，它不是啟動參數，是把模擬器切成深色。
     private enum Variant {
         case regular
         case small
         case xxxl
+        case dark
 
         /// 接在檔名最後面。
         var suffix: String {
@@ -26,12 +28,14 @@ final class ReworkShotsUITests: RencanUITestCase {
                 return "-small"
             case .xxxl:
                 return "-xxxl"
+            case .dark:
+                return "-dark"
             }
         }
 
         var arguments: [String] {
             switch self {
-            case .regular:
+            case .regular, .dark:
                 return []
             case .small:
                 return ["-rencanTowerSmall"]
@@ -54,6 +58,21 @@ final class ReworkShotsUITests: RencanUITestCase {
 
     func test四頁最大字級() {
         shootPages(.xxxl)
+    }
+
+    /// 模擬器不管哪一支測試切過深色，測完都切回淺色，後面的截圖才不會跟著變深色。
+    override func tearDown() {
+        XCUIDevice.shared.appearance = .light
+        super.tearDown()
+    }
+
+    /// 深色模式的境界頁。立繪與下面那一塊深淺色長一樣，要看的是浮在立繪上的分享鍵、
+    /// 狀態列的字、下面幾張卡與分頁列。
+    func test境界頁深色() {
+        XCUIDevice.shared.appearance = .dark
+        launch(["-rencanSeed", "demo"])
+        seeStele(timeout: 60)
+        shootRealm(.dark)
     }
 
     /// 一筆紀錄都沒有的境界頁：只有空狀態那張卡，沒有分享鍵、體組成列、「今天」卡、週報卡。
@@ -84,9 +103,10 @@ final class ReworkShotsUITests: RencanUITestCase {
         plainShot("rework-settings" + variant.suffix)
     }
 
-    /// 境界頁比一屏長，截三張：第一屏（右上分享鍵、境界碑）、體組成那一列、「今天」卡與週報卡。
+    /// 境界頁比一屏長，截三張：第一屏（貼到螢幕頂的立繪、浮在右上角的分享鍵、立繪下面那一塊字）、
+    /// 體組成那一列、「今天」卡與週報卡。
     private func shootRealm(_ variant: Variant) {
-        requireVisible(idQuery("share-card-open"), "境界頁右上角的分享鍵")
+        requireVisible(idQuery("share-card-open"), "浮在立繪右上角的分享鍵")
         require(element(id: "realm-sect"), "境界碑上的宗門身分")
         plainShot("rework-realm" + variant.suffix)
 
