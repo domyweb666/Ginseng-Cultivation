@@ -3,8 +3,9 @@
 - 改了什麼：立繪整張 4:5 貼齊螢幕左右邊、上緣伸到狀態列底下，字那一塊接在圖下面（下面兩角圓角 28），分享鍵變成浮在立繪右上角的圓鈕。橫幅那套（bannerRatio、bannerFocus）刪了，下面寫到橫幅與 `allowsHitTesting(false)` 的幾行已經過時。
 - 提交 5b60a53（畫面）、f31d6cb（深色截圖的測試）。檢查線 run 51494124398 全綠：swift-format、SwiftLint、UI 測試 66 條 0 紅。截圖在 main 資料夾的 `.uiux/境界頁調整/立繪滿版-2026-12-24/CI截圖/`。
 - 做法：三頁的 TabView 伸到狀態列底下（`PagesView.pages`），分析、設定、境界空狀態由 `tabPage(topInset:)` 各自讓出狀態列。
-- 還沒真機看過：左右滑換頁時上緣會不會跳、往下拉回彈時立繪上面露出的底色、立繪影片播起來的樣子。捲下去之後卡片上的字會從狀態列的時間底下經過；深色模式的白色狀態列字、渡劫那張的深色字壓在圖上比較淡。
-- 下次出版前 `ios.yml` 的 TESTFLIGHT_NOTES 第五點（「只露一條」）要改。沒出版、沒併 main。
+- 還沒真機看過：左右滑換頁時上緣會不會跳、往下拉回彈時立繪上面露出的底色、立繪影片播起來的樣子、狀態列底色淡入那一小段的手感；深色模式的白色狀態列字、渡劫那張的深色字壓在圖上比較淡。
+- 狀態列底色已加（25941e1）：立繪捲過狀態列後，狀態列底下墊一條頁面底色（`RealmView.statusBacking`），立繪下緣離狀態列下緣 24 點內淡入，字不再跟時鐘疊在一起。最低 iOS 17，用 `onGeometryChange` 在 `SteleView` 量立繪下緣。檢查線 run 51510767061 全綠（UI 測試 67 條 0 紅）。一般字級整頁捲到底立繪還蓋著狀態列，那條不會出來，只有最大字級看得到（`rework-realm-today-xxxl`、新加的 `-today-dark-xxxl`，d909222）；小螢幕測試框沒有狀態列，看不到。
+- 測試說明已改（6cfd0e6）：`ios.yml` 的 TESTFLIGHT_NOTES 第五點寫成現況。出版用 `gh workflow run ios.yml --ref work/ui-rework-1223`，build 號是 ios.yml 的執行次數，下一次是 60。沒出版、沒併 main。
 
 ---
 # Handoff：介面重排做進 app，TestFlight 1.2（59）已出、等真機，沒併 main（work/ui-rework-1223，2026-12-24）
