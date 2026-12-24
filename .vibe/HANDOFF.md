@@ -1,3 +1,12 @@
+# 境界頁立繪改貼邊整張（排法 C，2026-12-24，work/ui-rework-1223）
+
+- 改了什麼：立繪整張 4:5 貼齊螢幕左右邊、上緣伸到狀態列底下，字那一塊接在圖下面（下面兩角圓角 28），分享鍵變成浮在立繪右上角的圓鈕。橫幅那套（bannerRatio、bannerFocus）刪了，下面寫到橫幅與 `allowsHitTesting(false)` 的幾行已經過時。
+- 提交 5b60a53（畫面）、f31d6cb（深色截圖的測試）。檢查線 run 51494124398 全綠：swift-format、SwiftLint、UI 測試 66 條 0 紅。截圖在 main 資料夾的 `.uiux/境界頁調整/立繪滿版-2026-12-24/CI截圖/`。
+- 做法：三頁的 TabView 伸到狀態列底下（`PagesView.pages`），分析、設定、境界空狀態由 `tabPage(topInset:)` 各自讓出狀態列。
+- 還沒真機看過：左右滑換頁時上緣會不會跳、往下拉回彈時立繪上面露出的底色、立繪影片播起來的樣子。捲下去之後卡片上的字會從狀態列的時間底下經過；深色模式的白色狀態列字、渡劫那張的深色字壓在圖上比較淡。
+- 下次出版前 `ios.yml` 的 TESTFLIGHT_NOTES 第五點（「只露一條」）要改。沒出版、沒併 main。
+
+---
 # Handoff：介面重排做進 app，TestFlight 1.2（59）已出、等真機，沒併 main（work/ui-rework-1223，2026-12-24）
 
 - 分支 `work/ui-rework-1223`（從 work/garden-1223 的 5ce67b2 開），已推，沒併 main。
