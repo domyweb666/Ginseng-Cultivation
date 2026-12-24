@@ -24,7 +24,7 @@ struct AnalysisDaysSection: View {
             if digest.weekCount >= 1 {
                 StatCell(value: String(digest.weekCount), unit: "天", caption: "本週")
             }
-            StatCell(value: String(digest.trainDays), unit: "天", caption: "一共修煉")
+            StatCell(value: String(digest.trainDays), unit: "天", caption: "累計修煉")
         }
     }
 }

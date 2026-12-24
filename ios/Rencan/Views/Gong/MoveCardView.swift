@@ -183,7 +183,7 @@ extension MoveCard {
         case .seconds:
             return "最佳撐 \(best.lift.reps) 秒"
         case .load:
-            return "大概最重 \(Formulas.fmt(best.estimatedOneRepMaxKg, digits: 0)) 公斤"
+            return "1RM \(Formulas.fmt(best.estimatedOneRepMaxKg, digits: 0)) 公斤"
         }
     }
 
@@ -220,7 +220,7 @@ extension MoveCard {
         case .seconds:
             return "秒數"
         case .load:
-            return "大概最重"
+            return "1RM"
         }
     }
 

@@ -30,7 +30,7 @@ final class AnalysisEmptyUITests: RencanUITestCase {
         let noteText = daysNote.label
         XCTAssertTrue(noteText.contains("還沒有修煉紀錄"), "修煉天數空狀態的字不對：\(noteText)")
         XCTAssertNil(
-            visibleElement(in: anyElements(containing: "一共修煉")), "一天都沒練過，不該擺 0 天"
+            visibleElement(in: anyElements(containing: "累計修煉")), "一天都沒練過，不該擺 0 天"
         )
         shot("修煉天數空狀態")
     }
@@ -57,7 +57,7 @@ final class AnalysisLayersUITests: RencanUITestCase {
         let realmCard = requireVisible(idQuery("analysis-card-realm"), "境界卡")
         XCTAssertTrue(realmCard.label.contains("金丹"), "境界卡唸的是：\(realmCard.label)")
         let daysCard = requireVisible(idQuery("analysis-card-days"), "修煉天數卡")
-        XCTAssertTrue(daysCard.label.contains("一共 9 天"), "修煉天數卡唸的是：\(daysCard.label)")
+        XCTAssertTrue(daysCard.label.contains("累計 9 天"), "修煉天數卡唸的是：\(daysCard.label)")
         let entry = requireVisible(idQuery("achievements-entry"), "成就卡")
         XCTAssertLessThanOrEqual(entry.frame.maxY, tabBarTop, "第一屏放不下四張卡")
         requireVisible(idQuery("share-card-open"), "分析頁右上角的分享鍵")
@@ -78,7 +78,7 @@ final class AnalysisLayersUITests: RencanUITestCase {
         requireVisible(idQuery("analysis-card-days"), "修煉天數卡").tap()
         requireVisible(back, "修煉天數那一層的返回")
         seeText("最近修煉")
-        requireVisible(anyElements(containing: "一共修煉"), "修煉天數那一層的累計")
+        requireVisible(anyElements(containing: "累計修煉"), "修煉天數那一層的累計")
         shot("修煉天數第二層")
         openTab("分析")
         requireVisible(gong, "再點一次分頁列「分析」之後的第一層")

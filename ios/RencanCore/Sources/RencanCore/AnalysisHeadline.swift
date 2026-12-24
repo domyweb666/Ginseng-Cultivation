@@ -15,8 +15,8 @@ import Foundation
 //   已是最後一期 →「〈境界期別〉，已經是最高一期」。
 //   小字寫第二層有哪幾塊；沒量過體組成就沒有走勢圖，那時不寫「走勢」。
 // 修煉天數：
-//   沒練過 →「還沒開始修煉」。這週練過 →「這週 N 天，一共 M 天」；
-//   這週還沒練、以前練過 → 只寫「一共 M 天」，不寫「這週 0 天」（2026-11-25 多米定）。
+//   沒練過 →「還沒開始修煉」。這週練過 →「這週 N 天，累計 M 天」；
+//   這週還沒練、以前練過 → 只寫「累計 M 天」，不寫「這週 0 天」（2026-11-25 多米定）。
 // 成就：
 //   一張都沒拿到 →「還沒拿到成就」。拿到 →「拿到 N 張」，有還沒點開看過的 →「拿到 N 張，有 K 張新的」。
 
@@ -122,7 +122,7 @@ public struct AnalysisHeadline: Equatable {
         guard trainDays >= 1 else {
             return CardHeadline(conclusion: "還沒開始修煉", detail: "練完按下面的加號記一筆")
         }
-        let total = "一共 \(trainDays) 天"
+        let total = "累計 \(trainDays) 天"
         let conclusion = weekCount >= 1 ? "這週 \(weekCount) 天，" + total : total
         return CardHeadline(conclusion: conclusion, detail: "最近練了什麼")
     }

@@ -45,7 +45,7 @@ struct SettingsDataExportSheet: View {
     /// 這張表單是設定頁自己開的，所以另外寫，用系統的 dismiss 關。
     private var header: some View {
         ZStack {
-            Text("備份紀錄")
+            Text("匯出紀錄")
                 .font(RencanType.headline)
                 .accessibilityAddTraits(.isHeader)
             HStack {

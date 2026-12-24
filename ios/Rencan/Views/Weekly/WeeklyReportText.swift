@@ -101,7 +101,7 @@ enum WeeklyReportText {
     }
 
     static func gainCaption(_ gain: WeeklyGain) -> String {
-        gain.move.name + "大概最重"
+        gain.move.name + "推估最大"
     }
 
     /// 「100 → 105」
@@ -175,7 +175,7 @@ enum WeeklyReportText {
     static func shortNote(_ report: WeeklyReport) -> String? {
         if let gain = report.topGain {
             let range = LiftText.kg(gain.previousBestKg) + " 到 " + LiftText.kg(gain.weekBestKg)
-            return gain.move.name + "大概最重從 " + range + " 公斤。"
+            return gain.move.name + "推估最大從 " + range + " 公斤。"
         }
         guard let lift = report.nextStep.flatMap(stepLift) else { return nil }
         let move = findMove(lift)

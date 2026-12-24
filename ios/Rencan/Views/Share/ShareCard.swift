@@ -222,7 +222,7 @@ struct ShareCard: View {
             Text(content.sectTitle)
                 .font(RencanType.cardDisplay(Metrics.bandTitleSize))
             Spacer(minLength: 0)
-            Text("一共修煉 \(content.trainDays) 天")
+            Text("累計修煉 \(content.trainDays) 天")
                 .font(RencanType.cardText(Metrics.bandTextSize))
         }
         .foregroundStyle(Color.rencan.onCardBand)

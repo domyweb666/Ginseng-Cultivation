@@ -13,9 +13,9 @@ import Foundation
 /// 小工具上的天數：本週的還是累計的，幾天。
 public struct WidgetDayCount: Equatable {
     public static let weekCaption = "本週"
-    static let totalCaption = "一共"
+    static let totalCaption = "累計"
 
-    /// 「本週」或「一共」。
+    /// 「本週」或「累計」。
     public let caption: String
     public let days: Int
 

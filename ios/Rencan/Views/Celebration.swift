@@ -5,7 +5,7 @@ import RencanCore
 /// 這裡只把判定結果寫成畫面上的字，文案照網頁版 index.html 的 celebrate 呼叫與設計畫布 Celebrate。
 struct Celebration: Identifiable, Equatable {
     let id = UUID()
-    /// 最上面那行小字：踏入仙途、境界突破、大境界突破、宗門升級、第一筆修煉、功法突破、回來修煉。
+    /// 最上面那行小字：踏入仙途、境界突破、大境界突破、宗門晉升、第一筆修煉、功法突破、回來修煉。
     let heading: String
     /// 立繪的資源名；記修煉的慶祝只有宗門晉升與境界突破有圖。
     /// 宗門晉升放使用者現在境界那張（2026-12-10 換成人蔘精，沒有長老圖了）。
@@ -31,7 +31,7 @@ extension Celebration {
     /// 隔了 21 天回來又破紀錄的那一筆照樣放「出關」，多寫一句破了紀錄。
     static func make(for judgement: LiftJudgement, move: Move) -> Celebration? {
         let moveText = "\(move.artName)・\(move.name)"
-        let daysText = "一共修煉 \(judgement.trainDaysAfter) 天"
+        let daysText = "累計修煉 \(judgement.trainDaysAfter) 天"
         // 不是出關時是空字串，畫面不佔位置。
         let returnText = judgement.isReturn ? "出關後的第一筆" : ""
         switch judgement.outcome {
@@ -40,7 +40,7 @@ extension Celebration {
         case .sectPromotion:
             let extra = promotionText(judgement, move: move)
             return Celebration(
-                heading: "宗門升級",
+                heading: "宗門晉升",
                 portrait: RencanPortrait.name(realmIndex: judgement.standing.realmIndex),
                 title: judgement.sectAfter.title, stage: nil,
                 lines: [daysText, extra, returnText], particleCount: 150

@@ -170,14 +170,14 @@ final class WidgetSnapshotTests: XCTestCase {
     func test這一週還沒練以前練過寫累計() throws {
         let made = try snapshot(lifts: [squat(on: "2026-03-02"), squat(on: "2026-02-01")])
         XCTAssertEqual(made.trainDays, 2)
-        XCTAssertEqual(try made.dayCount(today: today), count("一共", 2))
+        XCTAssertEqual(try made.dayCount(today: today), count("累計", 2))
     }
 
     func test跨到下一週沒打開app自己從本週換成累計() throws {
         let lifts = [squat(on: "2026-03-02"), squat(on: "2026-03-09"), squat(on: "2026-03-11")]
         let made = try snapshot(lifts: lifts)
         XCTAssertEqual(try made.dayCount(today: "2026-03-15"), count("本週", 2))
-        XCTAssertEqual(try made.dayCount(today: "2026-03-16"), count("一共", 3))
+        XCTAssertEqual(try made.dayCount(today: "2026-03-16"), count("累計", 3))
     }
 
     func test從沒修煉過照舊寫本週0天() throws {

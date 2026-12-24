@@ -73,7 +73,7 @@ struct GongRulesCard: View {
 
     /// 卡片底下常駐的那一句（畫布原文）。
     private var summaryText: String {
-        let method = "每一筆都先算出大概最重，再除以當時體重。"
+        let method = "每一筆都換算成 1RM，再除以當時體重。"
         return method + "未入門、入門、小成、大成、圓滿、化境，共六級。"
     }
 
@@ -81,7 +81,7 @@ struct GongRulesCard: View {
     private var formulaText: String {
         let divisor = Formulas.fmt(Tables.epleyRepsDivisor, digits: 0)
         let method = "用你那組的重量和次數，大概算出一次最多能舉多重"
-        let formula = "（大概最重 = 重量 ×（1 + 次數 ÷ \(divisor)）），"
+        let formula = "（1RM = 重量 ×（1 + 次數 ÷ \(divisor)）），"
         let bodyweight = "再除以當天體重。引體向上、雙槓撐體把自己的體重算進去。"
         // 2026-12-12 加的居家七門：徒手只看次數，棒式看秒數（Formulas.strength）。
         return method + formula + bodyweight + "居家功法只看一組做幾下，棒式看撐幾秒。"

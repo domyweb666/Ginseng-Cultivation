@@ -178,12 +178,12 @@ extension RencanUITestCase {
     }
 
     /// 等境界碑出現（有任何一筆紀錄之後，境界頁最上面那張深色卡）。認的是立繪的旁白文字；
-    /// 一筆紀錄都沒有時那張立繪唸「人蔘精的圖」，沒有「期」字，不會認錯。
+    /// 一筆紀錄都沒有時那張立繪唸「人蔘精立繪」，沒有「期」字，不會認錯。
     @discardableResult
     func seeStele(
         timeout: TimeInterval = 15, file: StaticString = #filePath, line: UInt = #line
     ) -> XCUIElement {
-        let query = anyElements(containing: "期人蔘精的圖")
+        let query = anyElements(containing: "期人蔘立繪")
         return requireVisible(query, "境界碑", timeout: timeout, file: file, line: line)
     }
 
