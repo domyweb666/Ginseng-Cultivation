@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """人蔘修煉商店展示圖合成（從茄記 E:\茄記\qieji-1.1\.aso\tools\store_shots.py 複製改的）：
-截圖（1206×2622，Limrun 模擬器拍的，.vibe/tools/limrun_store.mjs）＋大標＋描述句 → 6.3 吋與 6.9 吋兩種尺寸。
+截圖（1206×2622，Limrun 模擬器拍的，.vibe/tools/limrun_store.mjs）＋大標＋描述句 → 6.9 吋（1320×2868，6.3 吋 Apple 會自己縮）。
 
 跑法（在專案根目錄）：
     python .vibe/tools/store_shots.py
@@ -8,6 +8,7 @@
 版型（多米 2026-11-15 定）：整組同一個茄色漸層底；每張一句大標、一句描述；第一張是主視覺大字。
 plate()、mask() 另外給預覽影片的 preview_cut.py 用。
 """
+import json
 import os
 import shutil
 import sys
@@ -30,31 +31,53 @@ OUT = "ios/ci/store"
 # 2026-12-13 第二版只出 6.9 吋，6.3 吋 Apple 會用 6.9 那組縮
 SIZES = {"6.9": (1320, 2868)}
 
-# name 檔名｜raw 真機截圖｜title 大標（兩行，第二行金色）｜sub 描述句｜badge 小標｜top 手機上緣（1206 寬時的 y）
-# 2026-11-27 多米說太醜、重點不凸顯（參考茄記、蒜日子、豆鍵）。第二輪他說不用每張都浮，必要的就好：
-# 只留第 3、4 張（標題講的就是那個數字）。第 1 張手機縮小露出境界名那行字；第 2 張兩側畫震動波浪
+# name 檔名｜raw 真機截圖｜title 大標（兩行，第二行金色）｜sub 描述句｜top 手機上緣（1206 寬時的 y）
+# 2026-11-27 多米說太醜、重點不凸顯（參考茄記、蒜日子、豆鍵）。第二輪他說不用每張都浮，必要的就好。
 # phone 手機畫面多寬（1206 寬時，預設 1000）｜shake 手機兩側畫震動波浪，值是波浪中心的 y（1206 寬時）
 # pop_center 放大那一塊改放到哪個高度（1206 寬時的 y），原位置在畫面外時用
 # pop 把截圖裡的一塊放大、跳出手機外：(x0, y0, x1, y1, 倍率, 圓角)，座標是真機截圖上的像素｜ring 圈出一顆鈕 (x, y, 半徑)
-# 2026-12-13 第二版八張（docs/上架文稿.md 第五節）。原圖 ios/ci/store/raw/ 是 Limrun 拍的（.vibe/tools/limrun_store.mjs）。
-# 第 4 張健康 app 來源列在測試模式拍不到，改拍手動輸入體組成表單，字跟著改成講「沒有體脂秤也能手打」。
+# 2026-12-25 新介面八張（docs/上架文稿.md 第五節）。原圖 ios/ci/store/raw/ 是 Limrun 拍的（.vibe/tools/limrun_store.mjs），
+# 建置 1.2（63）。要放大的那一塊不再手量：limrun_store.mjs 把元件位置記在 raw/frames.json，這裡用 box() 換成像素。
+# 放大只留三張（第 2 張預估 1RM、第 3 張四顆大招鈕、第 7 張下週一件事），其他整支手機就是主角。
+# 第 4 張是早上 8 點、土裡那隻可以拔的畫面；院子裡站著拔過的那些只有還不能拔的時候才看得到，兩個不會同時出現。
+# 第 5 張從 5-celebration.mp4（原尺寸錄影）取煙火散開的那一格，截圖趕不上 1.9 秒的煙火。
+with open(os.path.join(ROOT, RAW, "frames.json"), encoding="utf-8") as handle:
+    FRAMES = json.load(handle)
+PX = 1206 / FRAMES["screen"]["width"]  # 點換像素（402 點寬的機器是 3）
+
+
+def box(shot, ids, zoom, radius, pad=(0, 0), full_width=None):
+    """frames.json 裡幾個元件合起來的外框，換成截圖像素，四邊各加 pad 點；full_width 給左右留白（點）時橫向改用整個螢幕寬。"""
+    rects = [FRAMES["frames"][shot][key] for key in ids]
+    x0 = min(r["x"] for r in rects) - pad[0]
+    y0 = min(r["y"] for r in rects) - pad[1]
+    x1 = max(r["x"] + r["width"] for r in rects) + pad[0]
+    y1 = max(r["y"] + r["height"] for r in rects) + pad[1]
+    if full_width is not None:
+        x0, x1 = full_width, FRAMES["screen"]["width"] - full_width
+    return (int(x0 * PX), int(y0 * PX), int(x1 * PX), int(y1 * PX), zoom, radius)
+
+
 SHOTS = [
     dict(name="01-realm", raw="01-realm.png", hero=True, title=["練到哪一境", "打開就知道"],
          sub="重訓和體組成換算成修仙境界", pills=["不用註冊", "男女各一套標準", "健康 app 自動帶入"], phone=860),
-    dict(name="02-celebration", raw="02-celebration.png", title=["突破那一刻", "手機會震一下"],
+    dict(name="02-log", raw="02-log.png", title=["練完記三格", "馬上算等級"],
+         sub="重量、次數、組數，記完就估 1RM 算等級", phone=900,
+         pop=box("2-log-full", ["lift-preview"], 1.2, 48), pop_raw="02-log-full.png", pop_center=2360),
+    dict(name="03-tower", raw="03-tower.png", title=["練幾組", "就有幾發大招"],
+         sub="記完直接去打關主，打中牠怕的部位一發抵兩發", phone=900,
+         pop=box("3-tower", ["tower-slot-腿", "tower-slot-推", "tower-slot-拉", "tower-slot-居家"], 1.12, 60, pad=(10, 8)), pop_center=2256),
+    dict(name="04-garden", raw="04-garden.png", title=["練完種下一隻", "隔天早上來拔"],
+         sub="練腿長大腿蔘，練推長胸肌蔘，破紀錄那天長金的", phone=900),
+    dict(name="05-celebration", raw="05-celebration.png", title=["突破那一刻", "手機會震一下"],
          sub="升一期、跨大境界、功法升級，都有全螢幕慶祝", phone=880, shake=1150),
-    dict(name="03-log", raw="03-log.png", title=["練完記三格", "馬上算等級"],
-         sub="重量、次數、組數，記完就估 1RM 算等級", pop=(61, 1922, 1145, 2105, 1.2, 40)),
-    dict(name="04-measure", raw="04-measure.png", title=["體脂秤量完", "填兩格就算好"],
-         sub="健康 app 有同步就自動帶入，沒有也能手打", pop=(61, 402, 1145, 911, 1.15, 40)),
-    dict(name="05-home", raw="05-home.png", title=["十九門功法", "在家也能練"],
-         sub="腿、推、拉、居家四排，雷達圖一次看一排", pop=(61, 1848, 1145, 2375, 1.15, 40), pop_center=2345),
-    dict(name="06-achievements", raw="06-achievements.png", title=["三十張貼紙", "練越久收越多"],
-         sub="累計天數、功法化境、體脂進門檻，還有三張秘密的", pop=(61, 911, 585, 1535, 1.3, 50)),
-    dict(name="07-ladder", raw="07-ladder.png", title=["六個境界", "從築基到飛升"],
-         sub="築基「還是小菜雞」，飛升「練到天花板了」", pop=(84, 1375, 1126, 1512, 1.2, 40)),
-    dict(name="08-widget", raw="08-widget.png", title=["不開 app", "也看得到境界"],
-         sub="主畫面看境界，鎖定畫面看這週練了幾天", pop=(80, 270, 1129, 764, 1.25, 110)),
+    dict(name="06-analysis", raw="06-analysis.png", title=["練得怎麼樣", "四張卡講完"],
+         sub="功法練到哪、境界走了幾成、這週練幾天、成就拿幾張", phone=900),
+    dict(name="07-weekly", raw="07-weekly.png", title=["每週一份週報", "下週練什麼先講好"],
+         sub="每週一出，寫上一週練了幾天、哪一門破了紀錄", phone=900,
+         pop=box("7-weekly", ["nextTitle", "nextBody"], 1.12, 60, pad=(0, 18), full_width=20)),
+    dict(name="08-sources", raw="08-sources.png", title=["每個數字", "都查得到出處"],
+         sub="FFMI、1RM 怎麼算，出處一條一條列出來", phone=900),
 ]
 
 
@@ -151,7 +174,7 @@ def waves(im, w, left, right, cy, k):
 
 
 def compose(size, raw, title, sub, badge=None, top=None, ring=None, pop=None, hero=False, pills=None, name=None,
-            phone=1000, shake=None, pop_center=None):
+            phone=1000, shake=None, pop_center=None, pop_raw=None):
     w, h = size
     k = w / 1206
     im = gradient(size)
@@ -200,7 +223,9 @@ def compose(size, raw, title, sub, badge=None, top=None, ring=None, pop=None, he
     if pop:
         # 把重點那一塊放大，疊在原位置上，超出手機邊框
         x0, y0, x1, y1, zoom, rad = pop
-        piece = shot.crop((x0, y0, x1, y1))
+        # pop_raw：放大的那一塊從另一張原圖裁（同一頁捲到底的那張），手機裡放沒捲到底的
+        source = Image.open(os.path.join(ROOT, RAW, pop_raw)).convert("RGB") if pop_raw else shot
+        piece = source.crop((x0, y0, x1, y1))
         if ring:
             rx, ry, rr = ring
             ImageDraw.Draw(piece).ellipse([rx - x0 - rr, ry - y0 - rr, rx - x0 + rr, ry - y0 + rr], outline=GOLD, width=10)
